@@ -1,0 +1,38 @@
+// More checks, after bot.js: bot.news() for lines, crystals, combos and pickups, bot.lesson() for the whole tutorial.
+"use strict";
+(() => {
+  const P = G.player, U = Math, { set, tap, run, head, stop, fight } = bot;
+  bot.news = () => {
+    document.querySelector("#title").style.display = "none"; const out = [], ok = (n, v, x = "") => out.push(`${v ? "ok" : "FAIL"} ${n} ${x}`); G.foes.roam = () => {}; G.story.fresh(); run(0.4);
+    // Every line and bar behind the doors: ride, fall off, come back, ride again
+    let rides = 0, bad = []; for (const d of G.DOORS) { d.state = "open"; G.temple.enter(d); run(0.2); for (const r of G.space.rooms) { r.done = true; r.on = false; } for (const l of G.space.rails) for (let n = 0; n < 3; n++) { const a = l.pts[0], f = l.dir(0), y = G.foes.floorAt(a.x - f.x * 0.5, a.z - f.z * 0.5, a.y); P.put(a.x - f.x * 0.5, y + 0.05, a.z - f.z * 0.5, 0); P.hp = P.max; run(0.1); if (n < 2) { G.input.eat(); run(0.05); if (!G.prompt || !G.prompt.label.startsWith("Ride")) { bad.push(`${d.id} no prompt`); break; } tap("a"); } else { head(a.x + f.x * 4, a.z + f.z * 4); run(0.6, () => P.ride); stop(); } if (P.ride?.kind !== "rail") { bad.push(`${d.id} ride ${n}`); break; } rides++; run(0.4); tap("y"); run(0.1); G.space.fall(); if (P.ride) bad.push(`${d.id} still riding`); if (l.off > 0) bad.push(`${d.id} still off`); }
+      for (const b of G.space.bars) { b.off = 0.6; } G.space.fall(); if (G.space.bars.some((b) => b.off > 0)) bad.push(`${d.id} bars`); G.temple.leave(); run(0.1); }
+    ok("lines ride again after a fall", !bad.length && rides > 5, `${rides} rides ${bad}`);
+    // One press breaks a crystal, from any side and a few steps off
+    G.story.fresh(); run(0.3); G.foes.roam = () => {}; for (const e of [...G.space.enemies]) G.foes.remove(e); const x0 = G.START.x, z0 = G.START.z; let hit = 0, tries = 0, miss = []; for (const dist of [1.4, 2.5, 3.6, 4.8]) for (const off of [0, 0.5, -0.9, 1.1]) for (const mid of [0, 1]) { P.put(x0, G.world.ground(x0, z0) + 0.05, z0, 0); run(0.1); const a = off, x = x0 - U.sin(a) * dist, z = z0 - U.cos(a) * dist, t = G.scenery.gem(x, G.world.ground(x, z), z, { kind: "hp" }); G.cam.yaw = 0; if (mid) { tap("y"); run(0.12); } tries++; tap("x"); run(0.75); if (t.gone) hit++; else { miss.push(`${dist}/${off}/${mid ? "air" : "ground"}`); t.take(); } run(0.3); } ok("first swing hits a crystal", hit >= tries * 0.95, `${hit}/${tries} ${miss}`);
+    // A shade nearby still comes first
+    P.put(x0, G.world.ground(x0, z0) + 0.05, z0, 0); run(0.2); const e = G.foes.spawn("shade", G.v3(x0 + 3, G.world.ground(x0 + 3, z0), z0), { wait: 99 }); const t = G.scenery.gem(x0 - 2, G.world.ground(x0 - 2, z0), z0, { kind: "hp" }); run(0.2); tap("x"); ok("shades come before crystals", P.act?.to === e, String(P.act?.to?.kind)); run(0.5); t.gone || t.take(); G.foes.remove(e);
+    // Combos turn up with levels
+    const c = G.combos; P.lv = 1; const one = c.list.filter((q) => c.can(q.id)).length; P.lv = 10; ok("combos by level", one < 8 && c.list.every((q) => c.can(q.id)), `${one} of ${c.list.length} at level 1`);
+    const tryIt = (lv, f, id) => { c.load(); P.lv = lv; P.env = 99; P.put(x0, G.world.ground(x0, z0) + 0.05, z0, 0); for (const q of [...G.space.enemies]) G.foes.remove(q); const y = G.world.ground(x0, z0 - 3), q = G.foes.spawn("brute", G.v3(x0, y, z0 - 3), { wait: 99, hp: 60 }); q.hold = true; run(0.3); f(q); run(1.2); const got = c.known.has(id); ok(`${id} at ${lv}`, got === (lv >= c.list.find((w) => w.id === id).lv), [...c.known].join()); };
+    const hold = (k, s) => { set(k, 1); run(s); set(k, 0); }, xx = () => { tap("x"); run(0.24); tap("x"); run(0.2); };
+    tryIt(1, () => hold("x", 0.5), "launch"); tryIt(3, () => hold("x", 0.5), "launch"); tryIt(4, () => { xx(); tap("a"); }, "whirl"); tryIt(6, () => { xx(); tap("a"); }, "whirl"); tryIt(8, () => { xx(); hold("x", 0.6); }, "crescent"); tryIt(9, () => { set("b", 1); run(0.05); set("b", 0); run(0.35); hold("x", 0.5); }, "rush"); tryIt(10, (q) => { q.pos.z -= 12; head(x0, z0 - 40); tap("l3"); run(0.9); hold("x", 0.5); stop(); }, "comet"); tryIt(10, () => { tap("y"); run(0.2); tap("y"); run(0.25); tap("a"); }, "meteor");
+    // Pickups say so
+    P.lv = 3; G.fx.spill(12, P.mid(), 2, 2); run(1.8); ok("pickup notes", document.querySelectorAll("#got .got").length === 3, document.querySelector("#got").textContent); return out;
+  };
+  bot.lesson = () => {
+    document.querySelector("#title").style.display = "none"; let done = false, last = "", log = [], t = 0, at = 0; G.tutorial.start(() => { done = true; G.story.fresh(); });
+    while (!done && t++ < 60 * 150) { const s = document.querySelector("#lesson b")?.textContent; if (s !== last) { log.push(`${s} ${((t - at) / 60).toFixed(1)}s`); last = s; at = t; } for (const k of "abxy") set(k, 0); set("rt", 0); set("l3", 0); if (P.ride) { bot.run(0.02); if (P.ride?.kind === "hang") head(P.pos.x - U.sin(P.yaw) * 4, P.pos.z - U.cos(P.yaw) * 4); continue; }
+      const foes = G.space.enemies.filter((e) => !e.gone); if (s === "Get moving") { head(0, -8); } else if (s === "Jump the gap" || s === "Catch the ledge") { head(0, P.pos.z - 9); const e = s[0] === "J" ? -7.6 : -20.9; if (P.grounded && P.pos.z < e + 0.6 && P.pos.z > e - 1.2) { set("y", 1); bot.run(0.28); set("y", 0); bot.run(0.06); if (!P.ride && s[0] !== "J") { set("y", 1); bot.run(0.3); } } } else if (s === "Sprint") { head(0, P.pos.z > -50 && !bot.back ? -66 : -33); if (P.pos.z < -62) bot.back = 1; if (P.pos.z > -36) bot.back = 0; if (!P.sprint && t % 10 === 0) set("l3", 1); } else if (s === "Spin") { stop(); if (t % 24 === 0) { set("a", 1); } else if (foes[0]) head(foes[0].pos.x, foes[0].pos.z); } else if (s === "Dodge") { stop(); const e = foes.find((q) => q.act); if (foes[0] && G.flat(foes[0].pos, P.pos) > 3) head(foes[0].pos.x, foes[0].pos.z); if (e && e.act.t / e.act.dur > e.act.clip.wind - 0.12) set("b", 1); } else if (s === "Storm") { stop(); if (P.rage > 0) fight(0); else if (t % 20 === 0) set("rt", 1); } else if (s === "Take the zipline") { head(0, -68.4); if (G.prompt?.label.startsWith("Ride")) { stop(); set("a", 1); } if (P.pos.z < -80) stop(); } else if (s === "Shut the door") { head(0, P.pos.z - 9); if (G.prompt) { stop(); set("a", 1); } } else fight(0.7);
+      bot.run(0.016); } stop(); for (const k of "abxy") set(k, 0); return [done ? "done" : `STUCK at ${P.pos.toArray().map((v) => v.toFixed(1))} ${P.state}`, (t / 60).toFixed(0) + "s", ...log];
+  };
+})();
+(() => {
+  // One press from far off or high up should always close in on the nearest shade. Mashing should land a hit
+  const P = G.player, { tap, run } = bot;
+  bot.reach = () => {
+    document.querySelector("#title").style.display = "none"; G.foes.roam = () => {}; G.story.fresh(); run(0.4); P.lv = 1; const X = -40, Z = 0, out = [], g = G.world.ground;
+    for (const [up, away] of [[0, 9], [0, 18], [4, 3], [8, 2], [15, 0.5], [15, 10], [30, 4], [30, 20], [50, 1], [50, 25]]) { for (const q of [...G.space.enemies]) G.foes.remove(q); for (const c of Object.values(G.scenery.gems)) c.take(); P.put(X, g(X, Z) + 0.05 + up, Z, 1); if (up) { P.grounded = false; P.state = "air"; } const e = G.foes.spawn("shade", G.v3(X, g(X, Z - away), Z - away), { wait: 99, hp: 9 }), d0 = P.pos.distanceTo(e.pos), hp = e.hp; G.input.eat(); run(0.05); tap("x"); run(0.12); const d1 = P.pos.distanceTo(e.pos); let n = 1, t = 0; while (e.hp === hp && t++ < 14) { run(0.12); if (e.hp !== hp) break; tap("x"); n++; } out.push(`${e.hp < hp ? "ok" : "FAIL"} up ${up} away ${away}: first press closed ${(d0 - d1).toFixed(1)} of ${d0.toFixed(1)}, hit after ${n}`); G.foes.remove(e); run(0.5); }
+    return out;
+  };
+})();

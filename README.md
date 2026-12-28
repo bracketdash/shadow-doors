@@ -1,0 +1,93 @@
+# Shadow Doors
+
+A 3D action game for the browser, made for an Xbox controller. The Doorwright has opened twelve doors to the shadow realm. Rowan has a staff, and shuts them all.
+
+## How to play
+
+1. Plug in or pair the controller, then open `index.html` in Chrome or Edge. It works from disk and offline.
+2. Press any button to wake the controller. The title screen says when it's ready.
+3. Choose **New game** for the story. It starts with a short tutorial, which View skips; **Tutorial** on the title screen plays it again. **Practice** is endless waves in a ring.
+4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order.
+5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end.
+6. When all twelve are shut, go to the middle of the island for the Doorwright.
+
+| Button | Does | Keyboard and mouse |
+| --- | --- | --- |
+| X | Attack. Keep pressing for a combo and a finisher | Left click |
+| A | Spin, or slam in the air. Also enters doors, seals them and takes lines | F, and E to use |
+| B or RB | Dodge. You can't be hurt at the start of it | Q or right click |
+| Y | Jump, and again in the air | Space |
+| RT | Storm, once the gold ring is full. Until then, spin | F |
+| Left stick | Move. Click it to sprint, and again to go faster | WASD, Shift |
+| Right stick | Look. Press it to look ahead | Mouse, Z |
+| Menu, View | Pause, Map | P or Esc, M |
+
+- Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
+- There are 23 combos to find. You start with six, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
+- X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
+- X uses what's around you too: Rowan runs up a wall and drops on them, swings round a pillar, or bats a crystal at them. Shades you send flying knock over others, smash crystals and set off violet crystals.
+- It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges they jump to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
+- Bars, rails, zip lines and cannons need no button: jump at them.
+- Floating crystals hold EXP (blue), health (green) and Storm (gold). X aims for them when no shade is in reach. A note on the left says what you picked up.
+- Zip lines start at a glowing ring: walk into it, or press A.
+- Dodge just before a hit lands for a perfect dodge: the shades slow down, and X puts you behind one.
+- Hits fill the gold ring round the mini-map. Storm sends out a shockwave, then makes you faster for nine seconds.
+- On the map, LB and RB zoom, the left stick moves, and the right stick turns and tilts.
+- The violet diamonds on the map are rifts. Go near one and shades pour out; clear them for EXP. It opens again after five minutes.
+- A yellow glow at the side of the screen means a shade is close but out of view. Turn the camera that way to see it.
+- The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
+- Swing as a caster's shot arrives to knock it back.
+- A guard's shield stops light hits from the front. Finishers, spins and slams break it.
+- The green ring round the mini-map is health, the thin blue one is EXP, and the number is your level. Each level adds health and strength.
+- Health comes back when a fight is over.
+- If it's too hard, set Difficulty to Relaxed on the pause screen. Hits then take half as much.
+
+## The island
+
+- Six outer lands ring the middle: the Glass Fields, the Cap Wood, the Bone Dunes, the Blossom Hills, the Ash Coast and the White Shelf. Each has its own ground, plants, shades, and one great thing to climb with a chest on top.
+- 15 watchtowers have a beacon to light and a line to ride down. Ten chains of islands in the sky each end at a chest. Rails of light run between places, and bounce flowers throw you up.
+- Old rings, with pillars and crystals, are good places for a fight.
+- The shades are imps, shades, casters, guards and brutes, plus:
+  - bombers, which run at you and go off. Knock them into the others
+  - lancers, which charge the length of the room. A wall stops them
+  - wisps, which fly and swoop
+  - dancers, which step behind you in the middle of a combo
+  - rollers, which roll at you and fly a long way when hit
+  - hounds, which leap and bite
+  - chanters, which call more shades. Get to them first
+  - reapers, with a long scythe
+  - colossi, which shake the ground
+- A few shades are gilded: tougher, and worth more.
+- A beaten shade bursts into a dark cloud, which is pulled into a portal.
+- 14 kinds of animal live in different places, from horses in the Blossom Hills to penguins on the White Shelf. Trees near an open door go gray, and come back when it's shut.
+
+## What it leaves out
+
+This version is about the fighting and getting about. There are no villages or people. The first draft had a bow with sixteen arrows, armor, skills, gliding, puzzle temples and dialogue. All of that is out, and kept in `archive/first-draft-with-bow.zip`. `archive/second-draft-staff.zip` is the first staff version, before launchers, air combos, Storm and rifts. `archive/third-draft-combos.zip` is the one before ledges, scenery in fights and the bigger island. `archive/fourth-draft-big-island.zip` is the one before the tutorial, the five extra doors and the current models.
+
+## How it works
+
+Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js in `vendor/`.
+
+- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. Start here to change how hard it is.
+- `src/moves.js`, `src/moves2.js`, `src/moves3.js` and `src/moves4.js` have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
+- `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
+- `src/shapes.js` makes the smooth shapes and surfaces, `src/looks.js` builds Rowan and every shade from them in a chibi style (big heads, few bold shapes, clean color), and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off).
+- `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
+- `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
+- `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
+- `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the towers, sky islands and everything to climb outside.
+- `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow and color over the whole picture (off when Picture is set to Fast).
+- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the last fight and the save.
+- `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
+- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/input.js` reads the controller, `src/audio.js` makes the sounds.
+
+## Tests
+
+Paste a file into the browser's console on the title screen, then run one of these.
+
+- `tests/bot.js` plays with a pretend controller, and replaces the saved game. `bot.checks()` tries each move and screen, `bot.story(0.7)` plays the story (the number is how often it dodges, 0 to 1), and `bot.walks()` walks from the first ring to every door. `bot.story()` skips the walks. `bot.tour("hill")` does only the jumping behind one door, and `bot.climb([[x, y, z], …], [x, y, z, 0])` climbs a list of places from a start.
+- `tests/bot2.js` (paste it after `bot.js`): `bot.news()` checks combos by level, crystals and lines after a fall, `bot.lesson()` plays the tutorial, and `bot.reach()` checks that X reaches shades far off or below.
+- `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
+- `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.
+- `tests/sounds.js` plays every sound silently and measures it: `await sounds()` lists how loud and long each one is, and marks any that clip or are too quiet. Reload the page afterwards.

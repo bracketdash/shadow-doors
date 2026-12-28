@@ -1,0 +1,41 @@
+// The numbers to tune first: levels, doors, and what waits behind each one.
+"use strict";
+(() => {
+  G.LEVELS = 12;
+  G.need = (lv) => Math.round(60 * Math.pow(lv, 1.35)); // EXP to get from this level to the next
+  G.maxHp = (lv) => 100 + (lv - 1) * 14;
+  G.power = (lv) => 1 + (lv - 1) * 0.11;
+  // Every door is open from the start and can be shut in any order. Shades get tougher as more are shut.
+  // rooms: each is a list of waves, and each wave a list of shades
+  G.DOORS = [
+    ["meadow", "Meadow Door", -130, 190, [[["shade", "shade", "imp"], ["shade", "shade", "imp", "bomber"]], [["imp", "imp", "imp", "bomber", "shade"], ["shade", "shade", "shade", "imp", "imp"]]]],
+    ["hill", "Hill Door", -230, 380, [[["imp", "imp", "imp", "imp", "imp"], ["imp", "imp", "shade", "shade", "shade"]], [["shade", "shade", "wisp", "imp"], ["imp", "bomber", "imp", "caster", "shade", "shade"], ["brute", "imp", "imp"]]]],
+    ["wood", "Wood Door", 250, 130, [[["caster", "shade", "shade", "shade"], ["wisp", "wisp", "imp", "bomber", "imp"]], [["guard", "imp", "imp", "shade"], ["guard", "shade", "shade", "caster"], ["guard", "guard", "shade", "imp", "imp"]]]],
+    ["mesa", "Mesa Door", -330, 120, [[["guard", "shade", "shade", "imp"], ["roller", "guard", "imp", "imp", "imp"]], [["lancer", "shade", "shade", "shade", "caster"], ["brute", "bomber", "bomber", "imp"], ["brute", "guard", "shade", "shade"]]]],
+    ["pine", "Pine Door", 200, -220, [[["shade", "shade", "guard", "imp", "imp"], ["brute", "caster", "lancer", "imp"]], [["imp", "imp", "bomber", "imp", "bomber", "imp", "guard"], ["brute", "guard", "caster", "shade", "shade"], ["brute", "brute", "shade", "shade"]]]],
+    ["glass", "Glass Door", 560, -430, [[["lancer", "lancer", "imp", "imp"], ["dancer", "shade", "shade", "caster"]], [["dancer", "dancer", "bomber", "bomber"], ["lancer", "guard", "dancer", "wisp"], ["brute", "dancer", "lancer"]]]],
+    ["cap", "Cap Door", 640, 380, [[["wisp", "wisp", "bomber", "imp"], ["roller", "bomber", "bomber", "shade"]], [["bomber", "bomber", "bomber", "imp", "imp"], ["roller", "roller", "wisp", "wisp"], ["brute", "roller", "bomber", "bomber"]]]],
+    ["tide", "Tide Door", 410, 640, [[["hound", "hound", "hound", "imp"], ["hound", "hound", "caster", "shade"]], [["hound", "hound", "hound", "hound"], ["chanter", "shade", "shade", "guard"], ["brute", "hound", "hound", "caster"]]]],
+    ["bone", "Bone Door", -860, 170, [[["roller", "roller", "imp", "imp"], ["hound", "hound", "lancer", "lancer"]], [["reaper", "imp", "imp", "imp"], ["roller", "roller", "roller", "bomber"], ["reaper", "brute", "hound", "hound"]]]],
+    ["petal", "Petal Door", -470, 700, [[["dancer", "dancer", "wisp", "imp"], ["chanter", "dancer", "shade", "shade"]], [["wisp", "wisp", "wisp", "bomber", "bomber"], ["reaper", "dancer", "dancer"], ["chanter", "brute", "dancer", "wisp"]]]],
+    ["frost", "Frost Door", -220, -840, [[["guard", "guard", "imp", "imp"], ["hound", "hound", "hound", "lancer"]], [["lancer", "lancer", "wisp", "wisp"], ["chanter", "guard", "guard", "hound"]], [["reaper", "reaper", "imp", "imp"], ["colossus", "imp", "imp", "imp"]]]],
+    ["ash", "Ember Door", -70, 870, [[["bomber", "bomber", "bomber", "guard"], ["reaper", "bomber", "bomber", "shade"]], [["roller", "roller", "hound", "hound"], ["chanter", "brute", "bomber", "bomber"]], [["reaper", "dancer", "lancer", "imp"], ["colossus", "hound", "hound", "chanter"]]]],
+  ].map(([id, name, x, z, rooms], i) => ({ id, name, x, z, rooms, i, state: "open", found: true }));
+  G.FINAL = { x: 0, z: -60, r: 33 };
+// Old fighting rings: level ground, columns and walls. You start in the first, and the others have a rift in the middle
+  G.RUINS = [{ name: "The Old Ring", x: -40, z: 310 }, { name: "Fern Ring", x: 385, z: -60 }, { name: "Salt Ring", x: 190, z: 490 }, { name: "Sand Ring", x: -760, z: 70 }, { name: "Blossom Ring", x: -560, z: 610 }, { name: "Ash Ring", x: 40, z: 800 }];
+  // Lands with a look of their own. ground, grass (0 to 1), the color of a shade's edge, and who's about
+  G.REGIONS = [
+    { id: "glass", name: "The Glass Fields", x: 570, z: -430, r: 330, ground: 0x7d78a6, ground2: 0xa79fce, grass: 0.12, rim: 0x9ff0ff, packs: [["lancer", "imp", "imp"], ["dancer", "shade", "imp", "imp"], ["reaper", "lancer", "imp"], ["lancer", "dancer", "caster"]] },
+    { id: "caps", name: "The Cap Wood", x: 650, z: 390, r: 330, ground: 0x3f7a62, ground2: 0x5f9a58, grass: 0.95, rim: 0x8affc4, packs: [["wisp", "bomber", "imp"], ["roller", "wisp", "imp"], ["bomber", "bomber", "wisp", "shade"], ["chanter", "roller", "imp"]] },
+    { id: "dunes", name: "The Bone Dunes", x: -770, z: 70, r: 340, ground: 0xe3bd72, ground2: 0xd29a55, grass: 0, rim: 0xffd27a, packs: [["roller", "imp", "imp"], ["lancer", "lancer", "imp"], ["roller", "roller", "bomber"], ["hound", "hound", "hound"], ["reaper", "imp", "imp"]] },
+    { id: "bloom", name: "The Blossom Hills", x: -560, z: 600, r: 330, ground: 0x9cbf62, ground2: 0xc7cf7a, grass: 1, rim: 0xffa8d0, packs: [["dancer", "imp", "imp"], ["dancer", "wisp", "shade"], ["dancer", "dancer", "wisp"], ["chanter", "dancer", "imp"], ["hound", "hound", "dancer"]] },
+    { id: "ash", name: "The Ash Coast", x: 40, z: 810, r: 290, ground: 0x3b3640, ground2: 0x5a4b4d, grass: 0, rim: 0xff7a3a, packs: [["bomber", "bomber", "shade"], ["roller", "bomber", "guard"], ["brute", "bomber", "bomber"], ["reaper", "bomber", "bomber"], ["colossus", "imp", "imp"]] },
+    { id: "ice", name: "The White Shelf", x: -130, z: -800, r: 340, ground: 0xe4f2fa, ground2: 0xb9d9ea, grass: 0, rim: 0xc6efff, packs: [["guard", "imp", "imp"], ["lancer", "wisp", "shade"], ["guard", "lancer", "wisp"], ["hound", "hound", "hound", "imp"], ["reaper", "guard"]] },
+  ];
+  // Where the great thing to climb stands in each: level ground, no trees
+  for (const [id, dx, dz, r, b] of [["caps", -60, -70, 18, 40], ["glass", 70, 90, 16, 38], ["ash", 110, -40, 14, 34], ["bloom", -80, 60, 16, 38], ["dunes", 90, -114, 36, 60], ["ice", 60, 90, 18, 40]]) { const q = G.REGIONS.find((v) => v.id === id); q.spot = { x: q.x + dx, z: q.z + dz, r, b }; }
+  G.TOWERS = [[-60, 90], [120, 250], [-260, -150], [330, 40], [-400, 380], [330, -330], [80, -160], [-420, 40], [300, 400], [560, -240], [720, 200], [-640, -110], [-400, 520], [200, 720], [-60, -640]];
+  G.regionAt = (x, z) => G.REGIONS.find((r) => Math.hypot(x - r.x, z - r.z) < r.r * 0.86);
+  G.START = { x: -34, z: 322 };
+})();

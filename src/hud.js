@@ -1,0 +1,78 @@
+// Everything drawn over the game while you play: the health ring and mini-map, prompts, bars, combo count and cards.
+"use strict";
+(() => {
+  const P = G.player, W = G.world, U = Math, $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const H = (G.hud = { flash: 0 }), over = $("#over"), o = over.getContext("2d"), mini = $("#mini"), m = mini.getContext("2d");
+  H.toast = (title, text = "") => { const t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<b>${esc(title)}</b><span>${esc(text)}</span>`; const box = $("#toasts"); box.append(t); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.remove(), 3600); };
+  // What you just picked up, at the left. More of the same adds to the one that's showing
+  const GOT = { exp: ["EXP", "#6ff3ff"], hp: ["Health", "#7dff8a"], heat: ["Storm", "#ffc23d"] }, got = {};
+  H.got = (kind, n) => { if (G.space.door?.tutorial && kind === "exp") return; let q = got[kind]; if (!q) { const e = document.createElement("div"); e.className = "got"; e.style.setProperty("--c", GOT[kind][1]); $("#got").append(e); q = got[kind] = { e, n: 0 }; } q.n += n; q.e.innerHTML = `<i></i>${GOT[kind][0]} <b>+${q.n}</b>`; q.e.firstElementChild.animate([{ transform: "rotate(45deg) scale(1.9)" }, { transform: "rotate(45deg) scale(1)" }], 180); clearTimeout(q.t); q.t = setTimeout(() => { delete got[kind]; q.e.classList.add("off"); setTimeout(() => q.e.remove(), 350); }, 1700); };
+  // The buttons of a combo
+  H.keys = (l) => l.map((k) => { const m = k.match(/^(.*?)([XYAB])$/); return m && (m[1] === "" || /[a-z] $/i.test(m[1])) ? `${m[1] ? `<span>${m[1].trim()}</span> ` : ""}<kbd class="btn ${m[2].toLowerCase()}">${m[2]}</kbd>` : `<span>${k}</span>`; }).join(" ");
+  H.found = (c) => { const t = document.createElement("div"); t.className = "toast combo"; t.innerHTML = `<small>Combo found</small><b>${c.name}</b><span class="how">${H.keys(c.keys)}</span>`; const box = $("#toasts"); box.append(t); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.remove(), 4600); };
+  const flashUp = (id, ms) => { let t; return (f) => { const e = $(id); f(e); for (const o of ["#place", "#card"]) $(o).classList.toggle("on", o === id); clearTimeout(t); t = setTimeout(() => e.classList.remove("on"), ms); }; }, place = flashUp("#place", 3200), card = flashUp("#card", 3800);
+  H.place = (name, text = "") => place((p) => { p.children[0].textContent = name; p.children[1].textContent = text; }); H.card = (big, small, text) => card((c) => { c.children[0].textContent = small; c.children[1].textContent = big; c.children[2].textContent = text; });
+  const pop = (text, cls) => { const e = $("#say"); e.textContent = text; e.className = cls || ""; e.getAnimations().forEach((a) => a.cancel()); e.animate([{ opacity: 0, transform: "scale(1.7)" }, { opacity: 1, transform: "scale(1)", offset: 0.12 }, { opacity: 1, transform: "scale(1)", offset: 0.75 }, { opacity: 0, transform: "scale(0.96)" }], { duration: 1500, easing: "ease-out" }); };
+  H.say = (t, c) => pop(t, c); H.level = (lv) => pop(`Level ${lv}`, "gold");
+  H.quiet = () => { for (const o of ["#place", "#card"]) $(o).classList.remove("on"); };
+  H.fade = () => $("#fade").animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], 600);
+  let teach = 0; H.teach = () => { teach = 45; };
+  const css = (el, k, v) => { if (el["_" + k] !== v) { el["_" + k] = v; el.style[k] = v; } }, html = (el, v) => { if (el._h !== v) { el._h = v; el.innerHTML = v; return true; } };
+  H.size = () => { over.width = innerWidth; over.height = innerHeight; };
+  H.project = (p, cam = G.camera) => { const v = p.clone().project(cam); return v.z > 1 || v.z < -1 ? null : [(v.x * 0.5 + 0.5) * over.width, (0.5 - v.y * 0.5) * over.height, v.z]; };
+
+  // ---- Mini-map, compass and the ring ----
+  const fog = document.createElement("canvas"); fog.width = fog.height = 48; const fc = fog.getContext("2d"), fd = fc.createImageData(48, 48); let fogT = 0;
+  const veil = () => { for (let i = 0; i < 48 * 48; i++) { const g = W.gloomAt(((i % 48) / 47 - 0.5) * W.SIZE, (U.floor(i / 48) / 47 - 0.5) * W.SIZE); fd.data.set([44, 18, 74, U.max(0, g - 0.3) * 260], i * 4); } fc.putImageData(fd, 0, 0); };
+  H.veil = fog; H.refreshVeil = veil;
+  let lag = 1, xp = 0, heat = 0;
+  const drawMini = (dt) => {
+    const c = 240, R = 172, z = 1.05; m.clearRect(0, 0, 480, 480); if ((fogT -= dt) < 0) { fogT = 2; veil(); }
+    m.save(); m.beginPath(); m.arc(c, c, R, 0, 7); m.clip(); m.fillStyle = "#123447"; m.fillRect(0, 0, 480, 480); m.translate(c, c); m.rotate(G.cam.yaw);
+    const px = (x, y) => [(x - P.pos.x) * z, (y - P.pos.z) * z];
+    if (G.space.outside) { const s = W.SIZE * z, [x, y] = px(-W.SIZE / 2, -W.SIZE / 2); m.drawImage(W.picture, x, y, s, s); m.drawImage(fog, x, y, s, s); }
+    else { m.fillStyle = "#2a2344"; m.fillRect(-300, -300, 600, 600); m.scale(3, 3); m.fillStyle = "#8b93b5"; for (const b of G.space.boxes) { if (b.max.y > P.pos.y + 3.5 || b.max.y < P.pos.y - 14 || b.moves) continue; const k = b.max.y - P.pos.y; m.globalAlpha = k > 0.6 ? 0.35 : 0.8; m.fillRect((b.min.x - P.pos.x) * z, (b.min.z - P.pos.z) * z, (b.max.x - b.min.x) * z, (b.max.z - b.min.z) * z); } m.globalAlpha = 1; const e = G.space.exit; if (e) { m.fillStyle = "#c48bff"; m.beginPath(); m.arc((e.position.x - P.pos.x) * z, (e.position.z - P.pos.z) * z, 3, 0, 7); m.fill(); } m.scale(1 / 3, 1 / 3); }
+    const spot = (x, y, draw, edge) => { let [a, b] = px(x, y); const l = U.hypot(a, b), k = R - 16; if (l > k) { if (!edge) return; a *= k / l; b *= k / l; } m.save(); m.translate(a, b); m.rotate(-G.cam.yaw); draw(l > k); m.restore(); };
+    if (G.space.outside) {
+      for (const v of G.RUINS) spot(v.x, v.z, () => { m.strokeStyle = "#fff"; m.lineWidth = 3.5; m.setLineDash([6, 4]); m.beginPath(); m.arc(0, 0, 9, 0, 7); m.stroke(); m.setLineDash([]); });
+      for (const t of W.towers) spot(t.x, t.z, () => { m.fillStyle = t.lit ? "#ffc25a" : "#e9e2d6"; m.strokeStyle = "#2a2038"; m.lineWidth = 2.5; m.beginPath(); m.moveTo(-5, 10); m.lineTo(-4, -4); m.lineTo(-8, -4); m.lineTo(-8, -10); m.lineTo(8, -10); m.lineTo(8, -4); m.lineTo(4, -4); m.lineTo(5, 10); m.closePath(); m.fill(); m.stroke(); });
+      for (const t of G.courses.isles) spot(t.x, t.z, () => { m.fillStyle = t.lit ? "#8fc77a" : "#7ff3e0"; m.strokeStyle = "#17323a"; m.lineWidth = 2.5; m.beginPath(); m.ellipse(0, -3, 11, 4, 0, 0, 7); m.moveTo(-8, -1); m.lineTo(0, 11); m.lineTo(8, -1); m.fill(); m.stroke(); });
+      if (G.story.final !== "open") for (const r of G.rifts.list) if (r.shut <= 0) spot(r.x, r.z, () => { m.fillStyle = "#c77bff"; m.strokeStyle = "#fff"; m.lineWidth = 2.5; m.beginPath(); m.moveTo(0, -11); m.lineTo(6, 0); m.lineTo(0, 11); m.lineTo(-6, 0); m.closePath(); m.fill(); m.stroke(); });
+      const goal = G.story.goal(); for (const d of G.DOORS) spot(d.x, d.z, () => door(m, d, d === goal ? 1.35 : 1), d === goal);
+      if (G.story.final !== "hidden") spot(G.FINAL.x, G.FINAL.z, () => door(m, { state: G.story.final, found: true, big: true }, 1.5), true);
+    }
+    for (const e of G.space.enemies) if (e.aware && !e.gone) spot(e.pos.x, e.pos.z, () => { m.fillStyle = "#ff5a5a"; m.beginPath(); m.arc(0, 0, 5, 0, 7); m.fill(); });
+    m.restore(); m.save(); m.translate(c, c); m.rotate(G.cam.yaw - P.yaw); m.fillStyle = "#fff"; m.strokeStyle = "#1c1330"; m.lineWidth = 4; m.beginPath(); m.moveTo(0, -15); m.lineTo(10, 11); m.lineTo(0, 5); m.lineTo(-10, 11); m.closePath(); m.stroke(); m.fill(); m.restore();
+    // Compass band
+    m.strokeStyle = "rgba(18,13,30,.86)"; m.lineWidth = 26; m.beginPath(); m.arc(c, c, R + 9, 0, 7); m.stroke(); m.font = "700 21px 'Segoe UI'"; m.textAlign = "center"; m.textBaseline = "middle"; ["N", "E", "S", "W"].forEach((l, i) => { const a = -U.PI / 2 + (i * U.PI) / 2 + G.cam.yaw; m.fillStyle = i ? "#d9d3e6" : "#ff8a6a"; m.fillText(l, c + U.cos(a) * (R + 9), c + U.sin(a) * (R + 9) + 1); });
+    // Health round the outside, EXP in a thin line beyond it, and your level
+    const k = G.clamp(P.hp / P.max); lag = lag < k ? k : G.damp(lag, k, 2.4, dt); xp = G.damp(xp, P.lv >= G.LEVELS ? 1 : P.exp / G.need(P.lv), 8, dt); m.lineCap = "butt"; const arc = (r, a, color, w) => { m.strokeStyle = color; m.lineWidth = w; m.beginPath(); m.arc(c, c, r, -U.PI / 2, -U.PI / 2 + a * U.PI * 2); m.stroke(); };
+    arc(R + 38, 1, "rgba(12,8,22,.88)", 32); if (lag > k + 0.002) arc(R + 34, lag, "rgba(255,255,255,.8)", 16); arc(R + 34, k, P.low ? (U.sin(performance.now() / 90) > 0 ? "#ff4a4a" : "#ff9a7a") : k < 0.55 ? "#ffc93c" : "#6fe06a", 16); arc(R + 49, xp, "#6ff3ff", 6); heat = P.rage > 0 ? P.rage / 9 : G.damp(heat, P.heat / 100, 10, dt); const full = P.rage > 0 || P.heat >= 100; arc(R + 60, 1, "rgba(12,8,22,.7)", 11); arc(R + 60, heat, full && U.sin(performance.now() / 70) > 0 ? "#fff3c4" : "#ffb020", 8);
+    m.fillStyle = "#1a1230"; m.strokeStyle = "#ffd98a"; m.lineWidth = 4; m.beginPath(); m.arc(c, c + R + 34, 29, 0, 7); m.fill(); m.stroke(); m.fillStyle = "#ffe7b0"; m.font = "800 32px 'Segoe UI'"; m.textAlign = "center"; m.textBaseline = "middle"; m.fillText(P.lv, c, c + R + 36);
+  };
+  const door = (H.door = (x, d, s) => { x.save(); x.scale(s, s); x.fillStyle = d.state === "sealed" ? "#ffd25a" : "#8a35e8"; x.strokeStyle = d.state === "sealed" ? "#6b4a08" : "#f0dcff"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-8, 11); x.lineTo(-8, -3); x.arc(0, -3, 8, U.PI, 0); x.lineTo(8, 11); x.closePath(); x.fill(); x.stroke(); x.fillStyle = d.state === "sealed" ? "#6b4a08" : "#fff"; x.font = "800 14px 'Segoe UI'"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(d.state === "sealed" ? "✓" : d.found ? "!" : "?", 0, 1); x.restore(); });
+
+  // Shades close by but out of view: which side to turn the camera, and how pressing it is. Brighter when they're close or about to hit
+  const edge = [0, 0], v = G.v3(); H.edge = edge;
+  const edges = (dt) => { const cam = G.camera, wide = U.tan((cam.fov * U.PI) / 360) * cam.aspect, want = [0, 0], f = cam.getWorldDirection(G.v3()), yaw = U.atan2(f.x, -f.z);
+    if (P.state !== "dead" && !G.cam.scene) for (const e of G.space.enemies) { const d = G.flat(e.pos, P.pos); if (e.gone || e.talk || e.state === "daze" || d > (e.aware ? 22 : 12) || U.abs(e.pos.y - P.pos.y) > 14) continue; const a = G.wrap(U.atan2(e.pos.x - cam.position.x, -(e.pos.z - cam.position.z)) - yaw); v.set(e.pos.x, e.pos.y + e.h * 0.5, e.pos.z).applyMatrix4(cam.matrixWorldInverse); if (v.z < 0 && U.abs(v.x) < -v.z * wide + e.r * 0.3) { e.edge = null; continue; } if (e.edge == null || U.abs(a) < 2.7) e.edge = a > 0 ? 1 : 0; // Right behind you, it keeps to one side
+      want[e.edge] = U.max(want[e.edge], G.lerp(0.85, 0.4, G.clamp(d / 18)) + (e.act ? 0.15 + U.sin(performance.now() / 60) * 0.1 : 0)); }
+    ["#edgeL", "#edgeR"].forEach((k, i) => { edge[i] = G.damp(edge[i], want[i], want[i] > edge[i] ? 14 : 7, dt); css($(k), "opacity", edge[i] < 0.01 ? "0" : edge[i].toFixed(2)); }); };
+
+  // ---- Per frame ----
+  H.update = (dt) => {
+    o.clearRect(0, 0, over.width, over.height); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play); if (G.mode === "menu") return; H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; if (G.space.door?.tutorial) teach = 0; drawMini(dt); edges(dt); teach -= dt; const pad = G.input.pad, story = !G.space.door?.practice;
+    css($("#low"), "opacity", P.low ? (0.45 + U.sin(performance.now() / 180) * 0.25).toFixed(2) : "0"); css($("#flash"), "opacity", U.min(1, H.flash).toFixed(2));
+    const pr = G.prompt; css($("#prompt"), "display", pr ? "block" : "none"); if (pr) html($("#prompt"), `<kbd class="btn a">${pad ? "A" : "E"}</kbd>${esc(pr.label)}`);
+    html($("#keys"), teach > 0 ? [["x", "Click", "Attack. Keep pressing for a combo"], ["a", "F", "Spin. In the air, slam"], ["b", "Q", "Dodge"], ["y", "Space", "Jump. You catch ledges by yourself"], ["ls", "Shift", "Click the stick to sprint, again to go faster"]].map(([k, n, t]) => `<span><kbd class="btn ${k}">${pad ? (k === "ls" ? "L3" : k.toUpperCase()) : n}</kbd> ${t}</span>`).join("") : "");
+    css($("#storm"), "display", P.heat >= 100 ? "block" : "none"); if (P.heat >= 100) html($("#storm"), `<kbd class="btn">${pad ? "RT" : "F"}</kbd>Storm`);
+    const c = $("#combo"); css(c, "opacity", P.chain > 2 && !G.cam.scene ? "1" : "0"); if (P.chain > 2 && html(c, `<b>${P.chain}</b> hits`)) c.firstChild.animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], 140);
+    const b = G.story.boss(); css($("#bossbar"), "display", b && !b.talk ? "block" : "none"); if (b) css($("#bossbar i"), "width", U.round((b.hp / b.max) * 1000) / 10 + "%");
+    for (const e of G.space.enemies) { if (e.boss || e.gone || (e.hp >= e.max && e.state !== "daze")) continue; const d = e.pos.distanceTo(P.pos); if (d > 26) continue; const q = H.project(G.v3(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z)); if (!q) continue; const w = e.kind === "colossus" ? 130 : e.tough ? 84 : 50, x = q[0] - w / 2, y = q[1]; if (e.state === "daze") continue; o.fillStyle = "rgba(10,6,18,.82)"; o.fillRect(x - 2, y - 2, w + 4, 8); o.fillStyle = e.gild ? "#ffc84a" : "#c98bff"; o.fillRect(x, y, w * G.clamp(e.hp / e.max), 4); }
+    // A mark on the one X will go for
+    const tg = G.foes.fight && P.state !== "dead" && P.aimFor(8, P.grounded ? 3.2 : 6); if (tg) { const q = H.project(G.v3(tg.pos.x, tg.pos.y + tg.h + 0.62, tg.pos.z)); if (q) { const y = q[1] - 8 + U.sin(performance.now() / 130) * 2; o.fillStyle = tg.state === "daze" ? "#ffe36b" : "#8ff5ff"; o.strokeStyle = "rgba(10,6,18,.85)"; o.lineWidth = 3; o.lineJoin = "round"; o.beginPath(); o.moveTo(q[0] - 8, y - 9); o.lineTo(q[0] + 8, y - 9); o.lineTo(q[0], y + 1); o.closePath(); o.stroke(); o.fill(); } }
+    // An arrow at the edge of the screen toward the next door
+    const goal = story && G.space.outside && !b && !G.foes.fight && G.story.goal(); if (goal && G.flat(goal, P.pos) > 14) { const q = H.project(G.v3(goal.x, W.ground(goal.x, goal.z) + 9, goal.z)); if (q) { const x = G.clamp(q[0], 40, over.width - 40), y = G.clamp(q[1], 110, over.height * 0.7); o.save(); o.translate(x, y); H.door(o, { state: "open", found: true }, 1.1); o.font = "700 14px 'Segoe UI'"; o.textAlign = "center"; o.lineWidth = 4; o.strokeStyle = "rgba(12,6,20,.85)"; const t = `${U.round(G.flat(goal, P.pos))} m`; o.strokeText(t, 0, 32); o.fillStyle = "#fff"; o.fillText(t, 0, 32); o.restore(); } }
+  };
+  H.over = o; H.size();
+})();

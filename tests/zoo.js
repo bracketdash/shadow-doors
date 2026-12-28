@@ -1,0 +1,7 @@
+// Stands models on a plain stage. zoo(["stag", "bear"]) for animals, zoo(["oak", "log"], 0, 3) for plants and scenery with 3 m between them.
+"use strict";
+window.zoo = (who, turn = 0.9, gap = 2.1, up = 0.5) => {
+  const T = THREE, s = new T.Scene(), n = who.length; G.frame = G.draw = () => {}; document.querySelector("#title").style.display = document.querySelector("#hud").style.display = "none"; s.background = new T.Color(0x9db0c4); const sun = new T.DirectionalLight(0xfff0d8, 3.2); sun.position.set(-3, 6, 5); s.add(sun, new T.HemisphereLight(0xcfe0ff, 0x7a6a5a, 1.5)); const fl = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshLambertMaterial({ color: 0x7f8a74 })); fl.rotation.x = -Math.PI / 2; s.add(fl); const mat = (window.zooMat ||= G.flora.materials(G.world.U, G.world.GLSL).near);
+  who.forEach((k, i) => { let o; if (G.flora.kinds[k] || G.flora.small[k]) { o = new T.InstancedMesh(G.flora.kinds[k]?.near || G.flora.small[k], mat, 1); o.setMatrixAt(0, new T.Matrix4()); o.frustumCulled = false; o.receiveShadow = false; } else { o = G.life.make(k).root; o.scale.setScalar(1); } s.add(o); o.position.set((i - (n - 1) / 2) * gap, 0, 0); o.rotation.y = turn; });
+  const c = new T.PerspectiveCamera(26, innerWidth / innerHeight, 0.1, 200), d = Math.max(2, (n * gap) / 2 / Math.tan(0.227) / c.aspect + 0.6); c.position.set(0, d * 0.24 + up, d); c.lookAt(0, up + gap * 0.12, 0); G.world.U.uCenter.value.set(0, 0, 0); G.renderer.setRenderTarget(null); G.renderer.render(s, c); G.renderer.render(s, c); return n;
+};
