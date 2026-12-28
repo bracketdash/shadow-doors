@@ -16,7 +16,7 @@
   // How far down is it? True when stepping there would be a real fall
   const deep = (P.deep = (x, z, y = P.pos.y) => G.foes.floorAt(x, z, y) < y - DEEP);
   const take = (kind, o) => { P.act = null; P.ride = { kind, t: 0, ...o }; P.state = kind; P.grounded = false; P.vel.set(0, 0, 0); P.lip = null; P.jumped = P.airHits = 0; P.airDone = P.dove = P.dashed = false; for (const k in buf) buf[k] = 0; R.cut(0.07); return P.ride; };
-  const free = (x, y, z, jumped = 1) => { P.ride = null; P.state = "air"; P.grounded = false; P.vel.set(x, y, z); P.jumped = jumped; P.coyote = 0; P.holdY = false; P.leapPose = null; P.skip = 0.3; R.now[AT.tilt] = G.wrap(R.now[AT.tilt]); R.cut(0.1); };
+  const free = (x, y, z, jumped = 1) => { P.ride = null; P.peak = P.pos.y; P.hops = 0; P.state = "air"; P.grounded = false; P.vel.set(x, y, z); P.jumped = jumped; P.coyote = 0; P.holdY = false; P.leapPose = null; P.skip = 0.3; R.now[AT.tilt] = G.wrap(R.now[AT.tilt]); R.cut(0.1); };
 
   // ---- Ledges ----
   const holds = (b) => b.solid && !b.thin && !b.tree && b.max.x - b.min.x > 0.6 && b.max.z - b.min.z > 0.6;

@@ -53,7 +53,8 @@
       // Tops of columns, some too high to land on
       pillars() { let z = K.z; for (const [x, h] of [[0.4, 0.6], [-2, 2.6], [1.6, -0.9], [-1.2, 2.7], [1, 0.4]]) { z -= 3.5; K.y += h; const b = box(X + x, K.y - 9, z, 2.3, 9, 2.3); b.solid = true; M(g.box(2.7, 0.3, 2.7), top, X + x, K.y - 0.14, z, scene); z -= 1.1; } K.z = z - 2.2; },
     });
-    void W; return K;
+    // The rest are in worlds.js, one for each world
+    Object.assign(W, G.moreWays(K, o)); return K;
   };
   const winds = {}, windMat = (color) => (winds[color] ||= new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uTime: G.world.U.uTime, c: { value: new T.Color(color) } }, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "uniform float uTime; uniform vec3 c; varying vec2 v; void main(){ float a=sin(v.x*37.7+v.y*5.)*.5+.5, b=fract(v.y*2.+a*1.7-uTime*.9); float s=smoothstep(0.,.5,b)*smoothstep(1.,.6,b)*pow(a,3.); gl_FragColor=vec4(c*(.12+s*.9),(.1+s*.5)*smoothstep(1.,.7,v.y)*smoothstep(0.,.15,v.y)); }" }));
   void AT;

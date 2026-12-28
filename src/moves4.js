@@ -9,6 +9,16 @@
     whirl([[0, { ...ready, ...set, yaw: 0, p: [0.3, 0.2, -0.16], d: [1, 0.02, -0.05], torso: [-0.12, -0.3, 0] }], [0.7, { yaw: 8 * PI, legL: [0.4, 0, -0.45, -0.7, 0.2], legR: [-0.35, 0, 0.45, -0.7, 0.4] }, "l"], [0.86, { yaw: 10 * PI, p: [0.1, 0.5, -0.4], d: [0.4, 0.4, -0.8], torso: [-0.2, 0.5, 0] }, "l"], [1, { yaw: 10 * PI, ...ready, ...set }]], { name: "whirlwind" }),
     whirl([[0, { ...ready, ...set, yaw: 0, wL: 0, p: [0.12, 0.86, -0.06], d: [1, 0.04, 0], armL: [0.3, 0, -1.2, 0.3], torso: [0, 0, 0] }], [0.34, { yaw: 4 * PI }, "l"], [0.4, { p: [0.3, 0.1, -0.2], d: [1, -0.1, 0], ...low, torso: [-0.4, 0, 0] }], [0.78, { yaw: 9 * PI }, "l"], [0.88, { yaw: 10 * PI, bob: 0.2, p: [0, 0.5, -0.42], d: [-0.5, 0.5, -0.7] }, "l"], [1, { yaw: 10 * PI, bob: 0, ...ready, ...set, wL: 1 }]], { name: "high and low" }),
   ];
+  // The third jump in a row, and rolling out of a long fall
+  const ball = { legL: [1.9, 0, -0.1, -2.1, 0.3], legR: [1.8, 0, 0.1, -2.1, 0.3], torso: [-0.9, 0, 0], head: [-0.6, 0, 0], pl: 0, wL: 1, wR: 1, p: [0.02, 0.1, -0.36], d: [1, 0.1, 0] };
+  M.triple = [
+    C(0.86, [[0, { ...split, flip: 0, torso: [0.25, 0, 0], armL: [2.8, 0, -0.4, 0.2], wL: 0, p: [0.3, 0.6, 0], d: [0.3, 0.9, 0.2] }], [0.16, { ...ball }], [0.86, { flip: -4 * PI }, "o"], [1, { flip: -4 * PI, ...split, torso: [0, 0, 0], head: [0, 0, 0] }]]),
+    C(0.9, [[0, { ...split, side: 0, flip: 0, torso: [0.2, 0, 0], armL: [2.8, 0, -1, 0.1], wL: 0, p: [0.35, 0.5, 0], d: [0.5, 0.85, 0] }], [0.45, { yaw: 2 * PI, flip: 0, ...tuck, wL: 1, p: [0, 0.2, -0.36], d: [1, 0, 0] }], [0.9, { yaw: 2 * PI, flip: -2 * PI }, "o"], [1, { yaw: 2 * PI, flip: -2 * PI, ...split }]]),
+  ];
+  M.tumble = [
+    C(0.46, [[0, { ...low, torso: [-0.7, 0, 0], head: [-0.3, 0, 0], p: [0.02, 0.1, -0.36], d: [1, 0.1, 0], flip: 0, bob: 0 }], [0.16, { ...ball, bob: -0.25, flip: -0.5 }], [0.78, { flip: -2 * PI, bob: -0.35 }, "l"], [1, { flip: -2 * PI, bob: 0, pl: 1, ...low, torso: [-0.3, 0, 0], head: [0.1, 0, 0] }]]),
+    C(0.5, [[0, { ...low, torso: [-0.7, 0.4, 0], head: [-0.3, 0, 0], p: [0.02, 0.1, -0.36], d: [1, 0.1, 0], flip: 0, roll: 0, bob: 0 }], [0.18, { ...ball, bob: -0.25, flip: -0.5, roll: 0.45 }], [0.78, { flip: -2 * PI, bob: -0.35, roll: 0.2 }, "l"], [1, { flip: -2 * PI, bob: 0, pl: 1, roll: 0, ...low, torso: [-0.3, -0.2, 0], head: [0.1, 0, 0] }]]),
+  ];
   // Crescent: a swing so hard it carries on without you
   const cres = (keys, o) => C(0.7, keys, { hit: [0.5], next: 0.7, free: 0.8, reach: 3.2, arc: -0.1, dmg: 24, knock: 12, lift: 5, stop: 0.09, heavy: true, from: "side", swing: [0.34, 0.68], ...o });
   M.crescent = [

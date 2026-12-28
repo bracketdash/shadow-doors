@@ -41,7 +41,7 @@
   // ---- Rowan ----
   // Leaner than the shades: a traveler with a staff. Four and a half heads tall
   {
-    const Z = size({ hip: 0.75, thigh: 0.345, shin: 0.36, chest: 0.365, wide: 0.178, arm: 0.255, neck: 0.465, stance: 0.088 }), skin = S(0xf0b78c, "skin"), hair = S(0x8f2f14, "hair", 0xc9501f, (x, y) => sm(0.16, 0.36, y)), coat = cloth(0x14705f), dark = cloth(0x0d4c46), shirt = cloth(0xe9dcc0), pants = cloth(0x30344f), boot = S(0x5f3a24, "leather"), strap = S(0x7d4e2c, "leather"), scarf = cloth(0xe08a22), brass = metal(0xd9a441);
+    const Z = size({ hip: 0.75, thigh: 0.345, shin: 0.36, chest: 0.365, wide: 0.178, arm: 0.255, neck: 0.465, stance: 0.088 }), skin = S(0xf0b78c, "skin"), hair = S(0x8f2f14, "hair", 0xc9501f, (x, y) => sm(0.16, 0.36, y)), coat = cloth(0x2458a6), dark = cloth(0x173a73), shirt = cloth(0xe9dcc0), pants = cloth(0x3b3740), boot = S(0x5f3a24, "leather"), strap = S(0x7d4e2c, "leather"), scarf = cloth(0xe08a22), brass = metal(0xd9a441);
     const FACE = (y) => 1 - 0.3 * sm(0.0, -1, y) + 0.02 * sm(0.2, 0.8, y);
     L.rowan = { key: "rowan", rim: 0xfff0d8, rimPower: 0.32, size: Z, parts(add, shine) {
       for (const [n, s] of SIDES) {
@@ -61,7 +61,7 @@
       // Head
       const h = { W: 0.152, H: 0.172, D: 0.164, y: 0.165, z: 0, f: FACE }, ALMOND = (u, v) => [u, v > 0 ? v * (1 - 0.35 * u * u) : v * (0.8 - 0.45 * u * u)]; skull(add, h, skin, "ro");
       for (const s of [-1, 1]) {
-        add("head", paint(h, s * 0.4, -0.08, 0.031, 0.025, 0.0012, ALMOND), WHITE); add("head", paint(h, s * 0.385, -0.07, 0.0165, 0.0225, 0.0024), satin(0x1f7d62)); add("head", paint(h, s * 0.385, -0.07, 0.0085, 0.013, 0.0034), satin(0x0b1518)); shine("head", paint(h, s * 0.385 - 0.035, -0.0, 0.0045, 0.0055, 0.0046), 0xffffff);
+        add("head", paint(h, s * 0.4, -0.08, 0.031, 0.025, 0.0012, ALMOND), WHITE); add("head", paint(h, s * 0.385, -0.07, 0.0165, 0.0225, 0.0024), satin(0x3a78b8)); add("head", paint(h, s * 0.385, -0.07, 0.0085, 0.013, 0.0034), satin(0x0b1518)); shine("head", paint(h, s * 0.385 - 0.035, -0.0, 0.0045, 0.0055, 0.0046), 0xffffff);
         draw(add, "head", h, [[s * 0.18, -0.04], [s * 0.29, 0.055], [s * 0.45, 0.075], [s * 0.6, 0.0], [s * 0.66, -0.06]], [0.001, 0.0034, 0.0046, 0.0036, 0.001], INK, 0.001); draw(add, "head", h, [[s * 0.15, 0.15], [s * 0.38, 0.235], [s * 0.68, 0.225]], [0.0075, 0.0095, 0.003], S(0x74240e, "hair"), 0.0015);
         add("lids", paint(h, s * 0.4, -0.07, 0.036, 0.03, 0.0062), skin); draw(add, "lids", h, [[s * 0.18, -0.12], [s * 0.4, -0.2], [s * 0.62, -0.11]], [0.002, 0.0045, 0.002], INK, 0.0062); add("head", egg("ear", 0.022, 0.038, 0.024), skin, s * 0.15, h.y - 0.018, 0.018, 0, s * 0.4, s * -0.12); }
       { const m = g.sculpt("nose", (x, y, z) => [x * 0.013 * (1 - 0.4 * y), h.y - 0.044 + y * 0.034, front(h, 0, h.y - 0.05) + 0.004 + z * 0.015 * (1 - 0.45 * y)], 16, 14); m.flat = true; add("head", m, skin); } draw(add, "head", h, [[-0.17, -0.53], [0.02, -0.565], [0.2, -0.5]], [0.0012, 0.0042, 0.0012], satin(0x8a3f2a), 0.0012);

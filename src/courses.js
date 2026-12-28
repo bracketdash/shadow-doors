@@ -34,7 +34,7 @@
   spots.forEach((s, i) => {
     const isle = { ...s, lit: false }; X.isles.push(isle); course(s.x, s.z - 45, (root, ticks, parts, c) => {
       const tones = [0x7ff3e0, 0xffd36b, 0x9fd4ff, 0xffa35a, 0xc48bff], q = mats(tones[i % 5]), GRASS = G.toon(0x7fb04a), DIRT = 0x8a6f52;
-      const floor = (x, z, w, d, top) => { parts.push([g.box(w, 0.35, d), 0x7fb04a, x, top - 0.17, z], [g.box(w * 0.96, 0.95, d * 0.96), DIRT, x, top - 0.8, z]); const k = U.min(w, d); parts.push([g.ico(1, 0), 0x8f8278, x, top - 1.2, z, 0.3, i, 0, w * 0.48, k * 0.6, d * 0.48], [g.ico(1, 0), 0x7d7168, x + w * 0.12, top - 1.4 - k * 0.3, z, 1, 0.4, 0, w * 0.26, k * 0.5, d * 0.26]); return sp.add(x, top - 1.2, z, w, 1.2, d); };
+      const floor = (x, z, w, d, top) => { parts.push([g.box(w, 0.35, d), 0x7fb04a, x, top - 0.17, z], [g.box(w * 0.96, 0.95, d * 0.96), DIRT, x, top - 0.8, z]); const k = U.min(w, d); parts.push([g.cyl(0.47, 0.2, 1, 8), 0x8f8278, x, top - 1.2 - k * 0.16, z, 0, 0, 0, w, k * 0.34, d], [g.cyl(0.2, 0.03, 1, 7), 0x7d7168, x, top - 1.2 - k * 0.45, z, 0, 0, 0, w, k * 0.28, d]); return sp.add(x, top - 1.2, z, w, 1.2, d); };
       const top = s.hi + 10, K = G.kit({ sp, scene: root, ticks, r, ...q, top: GRASS, floor, x: s.x, y: top }), rest = (d = 6) => { const cz = K.z - d / 2; floor(s.x, cz, 7, d, K.y); K.z -= d; return cz; };
       // A wind to get up there, then across
       K.fan(s.x, s.h - 0.5, s.z, 3.2, top + 3.2); for (let k = 0; k < 11; k++) { const a = k * 0.571; parts.push([g.ico(0.5, 0), 0x9d9995, s.x + U.cos(a) * 3.6, ground(s.x + U.cos(a) * 3.6, s.z + U.sin(a) * 3.6) + 0.1, s.z + U.sin(a) * 3.6, k, k]); }

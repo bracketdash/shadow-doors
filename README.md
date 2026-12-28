@@ -16,7 +16,7 @@ A 3D action game for the browser, made for an Xbox controller. The Doorwright ha
 | X | Attack. Keep pressing for a combo and a finisher | Left click |
 | A | Spin, or slam in the air. Also enters doors, seals them and takes lines | F, and E to use |
 | B or RB | Dodge. You can't be hurt at the start of it | Q or right click |
-| Y | Jump, and again in the air | Space |
+| Y | Jump, and again in the air. Three in a row on the run go higher each time | Space |
 | RT | Storm, once the gold ring is full. Until then, spin | F |
 | Left stick | Move. Click it to sprint, and again to go faster | WASD, Shift |
 | Right stick | Look. Press it to look ahead | Mouse, Z |
@@ -26,21 +26,23 @@ A 3D action game for the browser, made for an Xbox controller. The Doorwright ha
 - There are 23 combos to find. You start with six, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
 - X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
 - X uses what's around you too: Rowan runs up a wall and drops on them, swings round a pillar, or bats a crystal at them. Shades you send flying knock over others, smash crystals and set off violet crystals.
+- Keep running and press Y again just as you land: the second jump is higher, and the third is a big flip, higher than a double jump. Pressing Y in the air starts the count again.
+- Drop further than a double jump and Rowan rolls out of the landing, still at full speed. You can attack, jump or dodge out of the roll.
 - It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges they jump to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
 - Bars, rails, zip lines and cannons need no button: jump at them.
 - Floating crystals hold EXP (blue), health (green) and Storm (gold). X aims for them when no shade is in reach. A note on the left says what you picked up.
 - Zip lines start at a glowing ring: walk into it, or press A.
 - Dodge just before a hit lands for a perfect dodge: the shades slow down, and X puts you behind one.
 - Hits fill the gold ring round the mini-map. Storm sends out a shockwave, then makes you faster for nine seconds.
-- On the map, LB and RB zoom, the left stick moves, and the right stick turns and tilts.
+- On the map, RT zooms in and LT zooms out: a light press is slow, all the way down is fast. LB and RB zoom at one steady speed. The left stick moves, and the right stick turns and tilts.
 - The violet diamonds on the map are rifts. Go near one and shades pour out; clear them for EXP. It opens again after five minutes.
 - A yellow glow at the side of the screen means a shade is close but out of view. Turn the camera that way to see it.
 - The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
 - Swing as a caster's shot arrives to knock it back.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
-- The green ring round the mini-map is health, the thin blue one is EXP, and the number is your level. Each level adds health and strength.
+- The rings round the mini-map are labelled beside it: green for health, thin blue for EXP and gold for Storm. The number is your level. Each level adds health and strength.
 - Health comes back when a fight is over.
-- If it's too hard, set Difficulty to Relaxed on the pause screen. Hits then take half as much.
+- If it's too hard, open **Settings** on the pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
 
 ## The island
 
@@ -61,6 +63,25 @@ A 3D action game for the browser, made for an Xbox controller. The Doorwright ha
 - A beaten shade bursts into a dark cloud, which is pulled into a portal.
 - 14 kinds of animal live in different places, from horses in the Blossom Hills to penguins on the White Shelf. Trees near an open door go gray, and come back when it's shut.
 
+## Behind the doors
+
+Each door leads to a world with its own sky, scenery, rooms and route, and a way across that no other world has. You meet it once to learn it, and again later in a harder form.
+
+| Door | Its own way across |
+| --- | --- |
+| Meadow | Wheels that lie flat and carry you round |
+| Hill | Steps that climb round the outside of a tower |
+| Wood | Platforms that swing on ropes |
+| Mesa | Columns that rise and sink |
+| Pine | A sled that sets off once you're on it |
+| Glass | Platforms that take turns to be there |
+| Cap | Mushrooms that throw you up |
+| Tide | Jets of wind to float between |
+| Bone | A long back to run along, which later crumbles |
+| Petal | Petals that rise without end, and leaves that drift by in rows |
+| Frost | Chutes of ice with gaps to jump |
+| Ember | Fire that comes and goes across the path. Dodging through is safe |
+
 ## What it leaves out
 
 This version is about the fighting and getting about. There are no villages or people. The first draft had a bow with sixteen arrows, armor, skills, gliding, puzzle temples and dialogue. All of that is out, and kept in `archive/first-draft-with-bow.zip`. `archive/second-draft-staff.zip` is the first staff version, before launchers, air combos, Storm and rifts. `archive/third-draft-combos.zip` is the one before ledges, scenery in fights and the bigger island. `archive/fourth-draft-big-island.zip` is the one before the tutorial, the five extra doors and the current models.
@@ -69,7 +90,7 @@ This version is about the fighting and getting about. There are no villages or p
 
 Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js in `vendor/`.
 
-- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. Start here to change how hard it is.
+- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
 - `src/moves.js`, `src/moves2.js`, `src/moves3.js` and `src/moves4.js` have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
 - `src/shapes.js` makes the smooth shapes and surfaces, `src/looks.js` builds Rowan and every shade from them: few bold shapes, clean color, a dark outline. The shades have big heads; Rowan is leaner. If Rowan's size changes, check the hands still meet ledges, bars and lines (`up` in `P.ridePose`), and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off).
@@ -77,6 +98,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
 - `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the towers, sky islands and everything to climb outside.
+- `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
 - `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow and color over the whole picture (off when Picture is set to Fast).
 - `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.

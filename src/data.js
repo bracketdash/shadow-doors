@@ -5,6 +5,8 @@
   G.need = (lv) => Math.round(60 * Math.pow(lv, 1.35)); // EXP to get from this level to the next
   G.maxHp = (lv) => 100 + (lv - 1) * 14;
   G.power = (lv) => 1 + (lv - 1) * 0.11;
+  // How much of a hit you take. Shades take the same number of hits to beat either way
+  G.hurts = { normal: 1.4, relaxed: 0.5 };
   // Every door is open from the start and can be shut in any order. Shades get tougher as more are shut.
   // rooms: each is a list of waves, and each wave a list of shades
   G.DOORS = [
