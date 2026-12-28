@@ -39,8 +39,8 @@
     const pad = pads.find((p) => p.mapping === "standard") || pads[0];
     let mv = { x: 0, y: 0 }, lk = { x: 0, y: 0 };
     if (pad) {
-      I.padName = pad.id;
-      for (const k in PAD) { const b = pad.buttons[PAD[k]]; now[k] = !!b && (b.pressed || b.value > 0.35); if (now[k]) I.pad = true; }
+      const woke = I.padName !== pad.id; I.padName = pad.id;
+      for (const k in PAD) { const b = pad.buttons[PAD[k]]; now[k] = !!b && (b.pressed || b.value > 0.35); if (now[k]) I.pad = true; /* the press that wakes it does nothing else */ if (woke && now[k]) I.held[k] = true; }
       mv = stick(pad.axes[0] || 0, pad.axes[1] || 0); lk = stick(pad.axes[2] || 0, pad.axes[3] || 0);
       if (mv.x || mv.y || lk.x || lk.y) I.pad = true;
     } else I.padName = "";

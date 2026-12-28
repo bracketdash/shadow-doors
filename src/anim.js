@@ -19,7 +19,7 @@
   A.at = (c, t, out) => { const k = c.keys; let i = 0; while (i < k.length - 1 && t > k[i + 1][0]) i++; const a = k[i], b = k[U.min(i + 1, k.length - 1)], u = b === a ? 0 : b[2](G.clamp((t - a[0]) / (b[0] - a[0]))); for (let n = 0; n < N; n++) out[n] = a[1][n] + (b[1][n] - a[1][n]) * u; return out; };
 
   // ---- Characters are banded light, a bright rim, and a dark outline ----
-  const line = (A.ink = new T.MeshBasicMaterial({ color: 0x1a1028, side: T.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", "vec3 transformed=position+normal*.007;"); };
+  const line = (A.ink = new T.MeshBasicMaterial({ color: 0x1a1028, side: T.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 surf;").replace("#include <begin_vertex>", "vec3 transformed=position+normal*.0065*(1.-surf.z);"); };
   A.skin = (rim = 0xbfd8ff, power = 0.35) => { const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: G.steps }), u = (m.userData.u = { rim: { value: new T.Color(rim).multiplyScalar(power) }, flash: { value: 0 }, fade: { value: new T.Color(0xffffff) } }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rim,fade; uniform float flash;").replace("#include <opaque_fragment>", "float rr=pow(clamp(1.-dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=rim*smoothstep(.25,.7,rr); outgoingLight=mix(outgoingLight,fade*1.05,flash);\n#include <opaque_fragment>"); }; return m; };
 
   // ---- A body. parts(add) fills in the look: add(joint, geometry, color, x, y, z, rx, ry, rz, sx, sy, sz) ----

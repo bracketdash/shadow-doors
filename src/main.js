@@ -18,9 +18,9 @@
       // A shade that bursts does it right away, even while the hit holds everything else
       G.popT = U.max(0, (G.popT || 0) - dt); G.fxDt = G.popT > 0 ? U.max(w, dt * 0.7) : 0;
       P.update(w, dt); if (G.mode !== "play") { G.cam.update(dt); return; }
-      G.slowFoe -= dt; G.foes.update(G.slowFoe > 0 ? w * 0.16 : w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.story.update(w, dt); if (G.space.outside) { G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
+      G.slowFoe -= dt; G.foes.update(G.slowFoe > 0 ? w * 0.16 : w, G.fxDt || w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.story.update(w, dt); if (G.space.outside) { G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
     } else if (m === "menu") { G.menu.step(dt); if (G.mode === "menu" && G.menu.blade === "map") W.update(0.0001, G.menu.mapCam, P.pos); }
-    else if (m === "dying" || m === "over") { P.pose(dt); G.fx.update(dt * 0.3); if (G.space.outside) W.update(dt * 0.3, G.camera, P.pos); G.cam.update(dt); if (m === "over") G.menu.overStep(dt); }
+    else if (m === "dying" || m === "over") { P.drop(dt * 0.7); P.pose(dt); G.fx.update(dt * 0.3); if (G.space.outside) W.update(dt * 0.3, G.camera, P.pos); G.cam.update(dt); if (m === "over") G.menu.overStep(dt); }
     else if (m === "title") { const t = (G.titleT = (G.titleT || 0) + dt) * 0.04 + 2.3, c = G.RUINS[0], x = c.x + U.cos(t) * 62, z = c.z + U.sin(t) * 62; W.time = 0.16; W.update(dt, G.camera, G.v3(c.x, c.y, c.z)); G.camera.position.set(x, U.max(W.ground(x, z), c.y) + 15, z); G.camera.lookAt(c.x, c.y + 8, c.z); P.pose(dt); G.menu.titleStep(dt); }
     G.post.update(dt); G.audio.update(G.space.outside ? W.g || 0 : 0.6, G.foes.fight && m === "play", G.space.outside ? W.wet : 0);
   });

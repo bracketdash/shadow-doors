@@ -72,7 +72,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. Start here to change how hard it is.
 - `src/moves.js`, `src/moves2.js`, `src/moves3.js` and `src/moves4.js` have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
-- `src/shapes.js` makes the smooth shapes and surfaces, `src/looks.js` builds Rowan and every shade from them in a chibi style (big heads, few bold shapes, clean color), and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off).
+- `src/shapes.js` makes the smooth shapes and surfaces, `src/looks.js` builds Rowan and every shade from them: few bold shapes, clean color, a dark outline. The shades have big heads; Rowan is leaner. If Rowan's size changes, check the hands still meet ledges, bars and lines (`up` in `P.ridePose`), and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off).
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
@@ -88,6 +88,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 
 - `tests/bot.js` plays with a pretend controller, and replaces the saved game. `bot.checks()` tries each move and screen, `bot.story(0.7)` plays the story (the number is how often it dodges, 0 to 1), and `bot.walks()` walks from the first ring to every door. `bot.story()` skips the walks. `bot.tour("hill")` does only the jumping behind one door, and `bot.climb([[x, y, z], …], [x, y, z, 0])` climbs a list of places from a start.
 - `tests/bot2.js` (paste it after `bot.js`): `bot.news()` checks combos by level, crystals and lines after a fall, `bot.lesson()` plays the tutorial, and `bot.reach()` checks that X reaches shades far off or below.
+- `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door.
 - `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
 - `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.
 - `tests/sounds.js` plays every sound silently and measures it: `await sounds()` lists how loud and long each one is, and marks any that clip or are too quiet. Reload the page afterwards.

@@ -29,12 +29,14 @@
   const spot = (e, out, up = 0) => { const b = e.b, x = e.nx ? (e.nx > 0 ? b.max.x : b.min.x) : (b.min.x + b.max.x) / 2 + e.along, z = e.nx ? (b.min.z + b.max.z) / 2 + e.along : e.nz > 0 ? b.max.z : b.min.z; return G.v3(x + e.nx * out, G.topAt(b, x, z) + up, z + e.nz * out); };
   // Somewhere to stand once you're up
   const room = (e) => { const q = spot(e, -0.45); for (const b of G.space.near(q.x, q.z, 0.3)) if (b !== e.b && b.solid && q.x > b.min.x - 0.2 && q.x < b.max.x + 0.2 && q.z > b.min.z - 0.2 && q.z < b.max.z + 0.2 && b.min.y < q.y + 1.5 && G.topAt(b, q.x, q.z) > q.y + 0.45) return false; return !G.space.outside || G.space.ground(q.x, q.z) < q.y + 0.4; };
-  const grab = (e, fell) => { const from = P.pos.clone(), w = P.vel.length(); const r = take("hang", { e, from, fell, sway: U.min(1, w / 12) + 0.25, ph: 0 }); r.yaw = face(-e.nx, -e.nz); sound("grab"); I.rumble(0.25, 0.5, 90); const q = spot(e, 0); F.puff(q, { n: 8, color: 0xd9cdb0, dark: 0.6, speed: 2, size: 0.22, life: 0.35 }); return true; };
+  const grab = (e, fell) => { const from = P.pos.clone(), w = P.vel.length(); P.rush = 0; P.sprint = false; const r = take("hang", { e, from, fell, sway: U.min(1, w / 12) + 0.25, ph: 0 }); r.yaw = face(-e.nx, -e.nz); sound("grab"); I.rumble(0.25, 0.5, 90); const q = spot(e, 0); F.puff(q, { n: 8, color: 0xd9cdb0, dark: 0.6, speed: 2, size: 0.22, life: 0.35 }); return true; };
   const climb = (r, low) => { const e = r.e; let c = (low ? vaults : climbs)(); if (U.random() < 0.5) c = c.flip; Object.assign(r, { kind: "climb", t: 0, clip: c, from: P.pos.clone(), low }); P.state = "climb"; R.cut(0.05); sound("climb"); };
 
   // In the air: is there anything to hold on to?
   P.seek = (dt, wx, wz) => {
     P.skip = (P.skip || 0) - dt; if (P.lip) P.lip.t += dt; const a = P.act, sp = G.space, push = U.hypot(wx, wz);
+    // A slam goes through, unless there's nothing below to hit
+    if (a?.name === "slam" && !deep(P.pos.x, P.pos.z)) return false;
     if (P.skip > 0 || P.hang > 0 || a?.kind === "hurt" && a.t < 0.2 || a?.kind === "attack" && a.t / a.clip.dur < a.clip.free) return false;
     if (seekBar() || seekRail(wx, wz)) return true;
     // Walked off by mistake: turn round and catch the edge
@@ -82,7 +84,7 @@
       if (u >= 1 || (u > 0.72 && mag > 0.4 && h > 0.7)) { P.ride = null; P.pos.y = q.y; P.state = "ground"; P.grounded = true; P.jumped = 0; P.coyote = 0.1; const v = mag > 0.3 ? 8.5 : 0; P.vel.set(wx * v, 0, wz * v); R.now[AT.flip] = G.wrap(R.now[AT.flip]); R.cut(0.09); }
     } else if (r.kind === "bar") {
       const b = r.b, top = U.cos(r.a); r.w = G.damp(r.w, 9.6 + top * 2.4, 5, dt); r.a += r.w * dt; const L = HANG + 0.04, x = b.p.x + b.dir.x * r.s, z = b.p.z + b.dir.z * r.s; P.pos.set(x + r.f.x * U.sin(r.a) * L, b.p.y - U.cos(r.a) * L, z + r.f.z * U.sin(r.a) * L); P.yaw = r.yaw; const n = U.floor((r.a + U.PI) / (2 * U.PI)); if (n > r.turns) { r.turns = n; sound("swing", n); }
-      const go = mag > 0.3 && (wx * r.f.x + wz * r.f.z) / mag, at = r.a % (2 * U.PI); if (buf.y > 0) r.go = true; if (go < -0.4 && !r.go) { r.f.x *= -1; r.f.z *= -1; r.a = -r.a; r.yaw += U.PI; return; }
+      const go = mag > 0.3 && (wx * r.f.x + wz * r.f.z) / mag, at = r.a % (2 * U.PI); if (buf.y > 0) r.go = true; if (go < -0.4 && !r.go) { r.f.x *= -1; r.f.z *= -1; r.a = -G.wrap(r.a); r.turns = 0; r.yaw += U.PI; return; }
       if ((r.go || (go > 0.3 && r.a > 5)) && at > 0.75 && at < 1.5) { b.off = 0.6; const f = r.f; buf.y = 0; free(f.x * 11.5, 10.5, f.z * 11.5); P.pos.y = U.max(P.pos.y, b.p.y - 1.2); const c = G.pick(M.flip); P.start("flip", U.random() < 0.5 ? c : c.flip, { fade: 0.08 }); sound("spring"); I.rumble(0.2, 0.6, 100); F.puff(P.mid(), { n: 10, color: [0x9ff5ff, 0xffffff], speed: 4, size: 0.2, life: 0.35 }); }
     } else if (r.kind === "rail") {
       const l = r.rail; r.v = G.damp(r.v, l.hang ? 25 : 19, 1.6, dt); r.s += r.v * dt; const d = l.dir(r.s); l.at(U.min(r.s, l.len), P.pos); if (l.hang) P.pos.y -= DROP; else P.pos.y += 0.06; if (r.t < 0.2) { const k = r.t / 0.2; P.pos.lerpVectors(r.from, P.pos.clone(), k * (2 - k)); } r.lean = G.damp(r.lean || 0, G.clamp(G.wrap(face(d.x, d.z) - P.yaw) * 6, -0.6, 0.6), 7, dt); P.yaw = G.dampAng(P.yaw, face(d.x, d.z), 14, dt); if (C.idle > 0.4) C.yaw = G.dampAng(C.yaw, P.yaw, 2.6, dt);
@@ -96,7 +98,7 @@
   };
   P.ridePose = (out, t) => {
     // The body rises to meet whatever the hands are on
-    const r = P.ride, up = { hang: 0.42, bar: 0.44 }[r.kind] || (r.kind === "rail" && r.rail.hang ? 0.62 : 0); R.lift = G.lerp(R.lift || 0, up, 0.4); if (r.kind === "climb") return A.at(r.clip, G.clamp(r.t / r.clip.dur), out);
+    const r = P.ride, up = { hang: 0.02, bar: 0.04 }[r.kind] || (r.kind === "rail" && r.rail.hang ? 0.28 : 0); R.lift = G.lerp(R.lift || 0, up, 0.4); if (r.kind === "climb") return A.at(r.clip, G.clamp(r.t / r.clip.dur), out);
     if (r.kind === "fly") { const u = r.t / r.T, n = G.clamp((u - 0.1) / 0.75); return A.at(r.clip, n, out); }
     out.set(poses[r.kind === "rail" ? (r.rail.hang ? "zip" : "rail") : r.kind]);
     if (r.kind === "hang") { const s = U.sin(r.t * 7.5) * r.sway + U.sin(t * 1.7) * 0.04; out[AT.legL] += s * 0.8; out[AT.legR] += s * 0.65; out[AT.hips] += s * 0.25; const q = U.sin(r.ph); out[AT.armL + 2] -= 0.22 * U.max(0, q); out[AT.armR + 2] += 0.22 * U.max(0, -q); out[AT.legL + 2] -= 0.2 * U.abs(U.cos(r.ph)) * (r.ph ? 1 : 0); }

@@ -8,7 +8,7 @@
     shade: { hp: 60, r: 0.36, h: 1.55, speed: 6.4, moves: ["chop", "swipe", "stab", "whirl"], jumps: "leap", near: 2.7, exp: 9, rest: [0.35, 1.05] },
     caster: { hp: 42, r: 0.34, h: 1.6, speed: 5, moves: ["cast"], near: 15, far: true, exp: 10, rest: [1.3, 2.4] },
     guard: { hp: 84, r: 0.44, h: 1.65, speed: 5, moves: ["bash", "stab"], near: 2.6, exp: 15, shield: true, rest: [0.7, 1.6] },
-    brute: { hp: 260, r: 0.8, h: 2.8, speed: 4.4, moves: ["pound", "backhand"], jumps: "drop", near: 3.4, exp: 36, tough: true, rest: [0.6, 1.2] },
+    brute: { hp: 260, r: 0.8, h: 2.4, speed: 4.4, moves: ["pound", "backhand"], jumps: "drop", near: 3.4, exp: 36, tough: true, rest: [0.6, 1.2] },
     // Runs at you and goes off. Knock it into the others
     bomber: { hp: 18, r: 0.36, h: 1.05, speed: 9.4, moves: ["fuse"], near: 2.2, exp: 8, bomb: true, rest: [0.2, 0.5] },
     // Keeps its distance, then charges the length of the room
@@ -26,7 +26,7 @@
     // A scythe that comes all the way round. Jump it, or get in close
     reaper: { hp: 130, r: 0.4, h: 1.95, speed: 6.4, moves: ["reap", "swipe"], near: 3.3, exp: 24, blink: true, glide: true, rest: [0.5, 1.2] },
     // The biggest. Its jump sends out a ring
-    colossus: { hp: 760, r: 1.15, h: 4.1, speed: 3.9, moves: ["pound", "quake", "backhand"], near: 4.8, exp: 90, tough: true, long: 1.45, rest: [0.6, 1.3] },
+    colossus: { hp: 760, r: 1.15, h: 3.6, speed: 3.9, moves: ["pound", "quake", "backhand"], near: 4.8, exp: 90, tough: true, long: 1.45, rest: [0.6, 1.3] },
     boss: { hp: 3800, r: 0.45, h: 1.95, speed: 7.6, moves: ["chop", "swipe", "stab", "whirl"], near: 3, exp: 200, tough: true, boss: true, rest: [0.25, 0.7] },
   };
   const E = (G.foes = { KIND, fight: false }), sealed = () => G.DOORS.filter((d) => d.state === "sealed").length, tier = () => (sealed() * 7) / G.DOORS.length, mid = (e) => G.v3(e.pos.x, e.pos.y + e.h * 0.55, e.pos.z), fwd = (e) => G.v3(-U.sin(e.yaw), 0, -U.cos(e.yaw));
@@ -66,7 +66,7 @@
   const reacts = {}; for (const k in M.react) reacts[k] = G.shuffle(M.react[k], 1);
   const react = (e, kind, flip, dur) => { const c = reacts[kind](); e.react = { kind, clip: flip ? c.flip : c, t: 0, dur: dur || c.dur }; e.act = null; e.rig.cut(0.035); };
   E.hit = (e, o) => {
-    if (e.gone || e.born > 0 || e.safe) return false; const R = e.rig, big = e.tough && !e.stagger; e.aware = true; for (const f of e.sp.enemies) if (G.flat(f.pos, e.pos) < 12) f.aware = true;
+    if (e.gone || e.born > 0 || e.safe || e.talk) return false; const R = e.rig, big = e.tough && !e.stagger; e.aware = true; for (const f of e.sp.enemies) if (G.flat(f.pos, e.pos) < 12) f.aware = true;
     // A shield stops the light ones from the front. A heavy one breaks it.
     if (e.shield && e.state !== "daze") { const f = fwd(e), front = -(o.dir.x * f.x + o.dir.z * f.z) > 0.2; if (o.heavy) { e.shield = false; const s = R.shield, w = G.v3(); s.getWorldPosition(w); s.parent.remove(s); s.position.copy(w); let v = 6; F.add(s, 1.2, (k, dt) => { v -= 20 * dt; s.position.y += v * dt; s.position.addScaledVector(o.dir, 5 * dt); s.rotation.x += 12 * dt; s.rotation.y += 9 * dt; }); G.audio.play("clang"); G.hud.say("Shield broken"); } else if (front && !e.act) { e.vel.addScaledVector(o.dir, 3); R.flash(0.6, 0xffe7a0); e.lit = 0.08; F.burst(mid(e).addScaledVector(o.dir, -0.4), 0xffe7a0, 0.9); return "block"; } }
     e.hp -= o.dmg; e.lit = 0.1; R.flash(0.95, 0xffffff); R.sq = o.from === "down" ? -0.3 : o.from === "up" ? 0.24 : -0.13; F.puff(mid(e), { n: o.heavy ? 18 : 8, color: [0xb04dff, 0x6b34a8, 0xe0b8ff], speed: o.heavy ? 8 : 5, size: 0.24, life: 0.4 }); e.hits++;
@@ -90,7 +90,7 @@
     G.popT = 0.3; F.cloud(m, h, G.clamp(big, 0.7, 2.6), { dir: d, tall: e.h }); F.burst(m, 0xa04dff, 1 + big * 0.35); e.hole = [h, 0.5 + big * 0.42]; if (e.bomb && !e.went) G.scenery.boom(e.pos.clone().setY(e.pos.y + 0.5), 3.8, 30, 0xff8a2a); G.audio.play("poof", e.pos);
   };
   E.banish = banish;
-  const fliers = (dt) => { const real = U.max(dt, G.fxDt || 0); for (let i = gone.length - 1; i >= 0; i--) { const e = gone[i], r = e.rig.root; e.t -= real; if (e.fade > 0) { e.fade -= real; r.scale.setScalar(e.size0 * (1 + (0.075 - e.fade) * 3.2)); if (e.fade <= 0 || e.sp !== G.space) { e.fade = 0; e.sp.scene.remove(r); } } if (e.hole && !e.door && e.t < 0.58 && e.sp === G.space) e.door = portal(...e.hole, 0.74); if (e.t <= 0) { gone.splice(i, 1); if (e.sp === G.space && e.door) pay(e); } } };
+  const fliers = (real) => { for (let i = gone.length - 1; i >= 0; i--) { const e = gone[i], r = e.rig.root; e.t -= real; if (e.fade > 0) { e.fade -= real; r.scale.setScalar(e.size0 * (1 + (0.075 - e.fade) * 3.2)); if (e.fade <= 0 || e.sp !== G.space) { e.fade = 0; e.sp.scene.remove(r); } } if (e.hole && !e.door && e.t < 0.58 && e.sp === G.space) e.door = portal(...e.hole, 0.74); if (e.t <= 0) { gone.splice(i, 1); if (e.sp === G.space && e.door) pay(e); } } };
   // The last wisps are in: it snaps shut, and gives up what it was carrying
   const pay = (e) => { const c = e.door.position; { F.puff(c, { n: 14, color: [0x9b3dff, 0xffffff], life: 0.35, speed: 6, size: 0.24 }); F.ring(c, 1.2 + e.h * 0.25, 0x9b3dff, 0.26); G.audio.play("banish"); F.spill(U.round(e.exp * (1 + tier() * 0.12)), c, P.hp < P.max * 0.55 || U.random() < 0.18 ? (e.tough ? 4 : 1) : 0, U.random() < 0.3 ? (e.tough ? 3 : 1) : 0); } };
 
@@ -108,19 +108,20 @@
     if (a.name === "cast") { const n = a.fan || 1, from = mid(e).addScaledVector(f, 0.7); from.y += 0.25; const v = a.speed || 13, l = from.distanceTo(P.pos), to = P.mid().addScaledVector(G.v3(P.vel.x, 0, P.vel.z), U.min(0.45, l / v) * 0.6).sub(from).normalize(); for (let i = 0; i < n; i++) E.shoot(from, to.clone().applyAxisAngle(G.v3(0, 1, 0), (i - (n - 1) / 2) * 0.2), v, 13 * e.power, e.boss ? 0xff4d6d : 0x6fe8ff, e); G.audio.play("shoot", e.pos); return; }
     if (c.boom) { e.went = true; const p = mid(e); G.scenery.boom(p, c.boom, 24, 0xff8a2a, e); if (P.pos.distanceTo(e.pos) < c.boom + 0.2) P.hurt(c.dmg * e.power, e.pos, 11, 6); banish(e, G.v3(e.pos.x - P.pos.x, 0, e.pos.z - P.pos.z).normalize(), 6); return; }
     if (c.call) { const n = U.min(2, 9 - e.sp.enemies.length); G.audio.play("howl", e.pos); F.ring(mid(e), 5, 0xc06bff, 0.6); for (let i = 0; i < n; i++) { const w = G.rand(6.28), p = G.v3(e.pos.x + U.cos(w) * 2.6, 0, e.pos.z + U.sin(w) * 2.6); p.y = floorAt(p.x, p.z, e.pos.y); if (U.abs(p.y - e.pos.y) < 1) E.spawn(U.random() < 0.3 ? "hound" : "imp", p, { pop: true, aware: true, camp: e.camp, gild: false, quiet: e.quiet }); } return; }
-    if (c.ring) { F.crack(e.pos, 4.5, 0xff6a3a); G.world.blast(e.pos, 6); wave(e.pos, c.ring, c.dmg * e.power); if (G.flat(P.pos, e.pos) < e.r + 1.6 && P.pos.y < e.pos.y + 1) P.hurt(c.dmg * e.power, e.pos, 11, 6); return; }
+    if (c.ring) { F.crack(e.pos, 4.5, 0xff6a3a); G.world.blast(e.pos, 6); wave(e.pos, c.ring, c.dmg * e.power); if (G.flat(P.pos, e.pos) < e.r + 1.6 && P.pos.y < e.pos.y + 1 && P.pos.y > e.pos.y - 2) P.hurt(c.dmg * e.power, e.pos, 11, 6); return; }
     if (a.name === "stomp") { wave(e.pos, 15, 20 * e.power); return; }
     G.audio.play(e.tough ? "whoosh" : "swing", e.pos);
     if (c.crack) { F.crack(e.pos.clone().addScaledVector(f, c.area ? 0 : 1.2), c.crack, 0xff6a3a); G.world.blast(e.pos, c.crack + 1); }
-    if (a.area) { const p = e.pos.clone().addScaledVector(f, c.leap ? 0 : 1.7 * s); p.y += 0.1; F.ring(p, a.area + 0.5, 0xff8a4a, 0.4, true); F.puff(p, { n: 26, color: 0x6a5a69, dark: 0.8, speed: 8, size: 0.6 }); G.audio.play("thump", p); F.shake = U.max(F.shake, 0.6); if (G.flat(P.pos, p) < a.area && P.pos.y < p.y + 1) P.hurt(c.dmg * e.power, p, 11, 6); return; }
+    if (a.area) { const p = e.pos.clone().addScaledVector(f, c.leap ? 0 : 1.7 * s); p.y += 0.1; F.ring(p, a.area + 0.5, 0xff8a4a, 0.4, true); F.puff(p, { n: 26, color: 0x6a5a69, dark: 0.8, speed: 8, size: 0.6 }); G.audio.play("thump", p); F.shake = U.max(F.shake, 0.6); if (G.flat(P.pos, p) < a.area && P.pos.y < p.y + 1 && P.pos.y > p.y - 2) P.hurt(c.dmg * e.power, p, 11, 6); return; }
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, l = U.hypot(dx, dz); if (l < a.reach + P.r && U.abs(P.pos.y - e.pos.y) < U.max(1.3, e.h * 0.7) && (l < e.r + 0.7 || (dx * f.x + dz * f.z) / l > c.arc)) P.hurt(c.dmg * e.power, e.pos, c.push || 7);
   };
   // A ring along the ground. Jump it.
   const wave = (E.wave = (at, max, dmg) => { const c = at.clone().add(G.v3(0, 0.25, 0)), m = new T.Mesh(g.ring(1, 0.05, 56), G.glow(0xff4d6d)); m.rotation.x = 1.57; m.position.copy(c); let r = 0.5, hit = false; G.audio.play("thump"); F.shake = 0.5; F.add(m, max / 11, (k, dt) => { r += 11 * dt; m.scale.set(r, r, 5); if (U.random() < 0.7) { const a = G.rand(6.28); F.puff(G.v3(c.x + U.cos(a) * r, c.y, c.z + U.sin(a) * r), { n: 1, color: 0xff7a94, up: 2, speed: 1, size: 0.3, life: 0.35 }); } if (!hit && U.abs(G.flat(P.pos, c) - r) < 0.5 && P.pos.y < c.y + 0.45 && P.pos.y > c.y - 2) { hit = P.hurt(dmg, c, 7, 5); } }); });
 
   // ---- Every frame ----
-  E.update = (dt) => {
-    const sp = G.space; let near = false; const busy = sp.enemies.filter((e) => e.act && !e.far).length; fliers(dt); shots(dt);
+  // real: time as the burst sees it, never slowed by a perfect dodge
+  E.update = (dt, real = dt) => {
+    const sp = G.space; let near = false; const busy = sp.enemies.filter((e) => e.act && !e.far).length; fliers(real); shots(dt);
     for (const e of [...sp.enemies]) {
       const R = e.rig, d = G.flat(e.pos, P.pos); e.ph += dt; if (e.lit > 0 && (e.lit -= dt) <= 0) R.flash(0); if (e.born > 0) { e.born -= dt; }
       if (sp.outside && !e.boss && d > (e.camp ? 150 : 85)) { if (!e.camp) { E.remove(e); continue; } R.root.visible = false; continue; } R.root.visible = true;
@@ -159,7 +160,7 @@
     if (!e.aware) { if (e.wait < 0) { e.wait = G.rand(1.5, 4); e.stroll = U.random() < 0.6 ? G.v3(e.home.x + G.rand(-5, 5), 0, e.home.z + G.rand(-5, 5)) : null; } if (e.stroll && G.flat(e.stroll, e.pos) > 0.7) { turnTo(e, e.stroll, 5, dt); return [f[0], f[1], 1.7]; } return; }
     // Stuck behind something: it steps through a door of its own to where it can see you
     if (P.state !== "dead" && P.grounded) { e.lost = d > 2.5 && G.cast(mid(e), P.mid()) ? (e.lost || 0) + dt : 0; if (e.lost > 2) { e.lost = 1; for (let i = 0; i < 12; i++) { const a = G.rand(6.28), l = e.far ? 8 : 5, p = G.v3(P.pos.x + U.cos(a) * l, 0, P.pos.z + U.sin(a) * l); p.y = floorAt(p.x, p.z, P.pos.y); if (U.abs(p.y - P.pos.y) > 1 || G.space.near(p.x, p.z, 0.8).some((b) => b.solid && b.max.y > p.y + 0.3 && b.min.y < p.y + 1.5 && p.x > b.min.x - 0.7 && p.x < b.max.x + 0.7 && p.z > b.min.z - 0.7 && p.z < b.max.z + 0.7) || G.cast(p.clone().setY(p.y + 1), P.mid())) continue; portal(mid(e), 1.2, 0.4); e.pos.copy(p); e.vel.set(0, 0, 0); e.lost = 0; e.wait = 0.6; portal(mid(e), 1.2, 0.4); G.audio.play("warp", e.pos); return; } } }
-    if (e.blink && P.state !== "dead") { e.blinkT = (e.blinkT || 0) - dt; if (P.act?.kind === "attack" && d < 3.6 && e.blinkT <= 0 && U.random() < dt * 5) { const a = P.yaw + U.PI + G.rand(-0.7, 0.7), p = G.v3(P.pos.x - U.sin(a) * 2.6, 0, P.pos.z - U.cos(a) * 2.6); p.y = floorAt(p.x, p.z, P.pos.y); if (U.abs(p.y - P.pos.y) < 1.2) { e.blinkT = 3.5; F.puff(mid(e), { n: 16, color: [0xff6aa8, 0xffffff], speed: 4, size: 0.3, life: 0.35 }); e.pos.copy(p); e.vel.set(0, 0, 0); F.puff(mid(e), { n: 16, color: [0xff6aa8, 0xffffff], speed: 4, size: 0.3, life: 0.35 }); G.audio.play("blink", e.pos); turnTo(e, P.pos, 99, 1); e.wait = 0.35; return; } } }
+    if (e.blink && P.state !== "dead") { e.blinkT = (e.blinkT || 0) - dt; if (P.act?.kind === "attack" && d < 3.6 && e.blinkT <= 0 && U.random() < dt * 5) { const a = P.yaw + U.PI + G.rand(-0.7, 0.7), p = G.v3(P.pos.x - U.sin(a) * 2.6, 0, P.pos.z - U.cos(a) * 2.6); p.y = floorAt(p.x, p.z, P.pos.y); if (U.abs(p.y - P.pos.y) < 1.2 && !G.cast(P.mid(), p.clone().setY(p.y + 1))) { e.blinkT = 3.5; F.puff(mid(e), { n: 16, color: [0xff6aa8, 0xffffff], speed: 4, size: 0.3, life: 0.35 }); e.pos.copy(p); e.vel.set(0, 0, 0); F.puff(mid(e), { n: 16, color: [0xff6aa8, 0xffffff], speed: 4, size: 0.3, life: 0.35 }); G.audio.play("blink", e.pos); turnTo(e, P.pos, 99, 1); e.wait = 0.35; return; } } }
     if (P.state === "dead") return; turnTo(e, P.pos, 9, dt); const dy = U.abs(P.pos.y - e.pos.y); if (U.random() < dt * 0.4) e.side *= -1; const strafe = [f[1] * e.side, -f[0] * e.side];
     if (e.far) { if (e.wait < 0 && d < e.near) { if (!G.cast(mid(e), P.mid())) { let m = e.next(); if (m === "call" && e.sp.enemies.length > 7) m = "cast"; begin(e, m); return; } return [strafe[0] * 0.9 - f[0] * 0.3, strafe[1] * 0.9 - f[1] * 0.3, e.speed]; } if (d < 5.5) return [-f[0], -f[1], e.speed]; if (d > 11) return [f[0], f[1], e.speed]; return [strafe[0], strafe[1], 2]; }
     const most = 2 + (sealed() > 0) + (sealed() > 3) + (sealed() > 7);
@@ -187,7 +188,7 @@
     if (R.shield?.parent) { R.shield.quaternion.copy(R.j.foreL.getWorldQuaternion(new T.Quaternion()).invert()).multiply(R.root.quaternion); }
     R.show(o, dt); if (e.born > 0) R.root.scale.multiplyScalar(G.smooth(0.5, 0.1, e.born)); R.root.position.copy(e.pos); if (e.lit > 0 && G.stop > 0) { R.root.position.x += G.rand(-0.06, 0.06); R.root.position.z += G.rand(-0.06, 0.06); } R.root.rotation.y = e.yaw; if (R.weapon?.orb) R.weapon.orb.scale.setScalar(e.act ? 1 + U.sin(U.min(1, e.act.t / e.act.dur / 0.6) * U.PI) * 1.4 : 1);
     if (e.trail) { const u = e.act ? e.act.t / e.act.dur : 0; if (e.act && e.act.clip.reach && u > e.act.clip.wind - 0.14 && u < e.act.clip.wind + 0.09) { R.weapon.updateWorldMatrix(true, false); e.trail.add(R.weapon.localToWorld(G.v3(0, 0.2, 0)), R.weapon.localToWorld(G.v3(0, 1, 0))); } e.trail.update(dt); }
-    if (e.cape) { R.j.torso.updateWorldMatrix(true, false); const el = R.j.torso.matrixWorld.elements, back = G.v3(el[8], el[9], el[10]).normalize(), right = G.v3(el[0], el[1], el[2]).normalize(), wind = G.v3(back.x * 5 + U.sin(e.ph) * 2, 0, back.z * 5 + U.cos(e.ph) * 2); e.cape.forEach((c, i) => c.update(dt, R.j.torso.localToWorld(G.v3((i - 1) * 0.17, 0.46, 0.13)), right, back, wind, e.pos.y)); }
+    if (e.cape) { R.j.torso.updateWorldMatrix(true, false); const el = R.j.torso.matrixWorld.elements, back = G.v3(el[8], el[9], el[10]).normalize(), right = G.v3(el[0], el[1], el[2]).normalize(), wind = G.v3(back.x * 5 + U.sin(e.ph) * 2, 0, back.z * 5 + U.cos(e.ph) * 2); e.cape.forEach((c, i) => c.update(dt, R.j.torso.localToWorld(G.v3((i - 1) * 0.12, 0.31, 0.15)), right, back, wind, e.pos.y)); }
     if (e.state === "daze") for (let i = 0; i < 3; i++) if (U.random() < 0.3) { const a = e.ph * 6 + i * 2.09; F.puff(G.v3(e.pos.x + U.cos(a) * 0.42, e.pos.y + e.h + 0.2, e.pos.z + U.sin(a) * 0.42), { n: 1, color: 0xffe36b, speed: 0.1, size: 0.17, life: 0.25, spread: 0.01 }); }
   };
 

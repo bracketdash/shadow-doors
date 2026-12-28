@@ -17,14 +17,14 @@
     floor(0, -27.2, 10, 4.4, 3.4); check(0, 3.4, -27); // a ledge to catch
     X.y = 3.4; floor(0, -49.4, 11, 40, 3.4); check(0, 3.4, -31); // room to run, then to fight
     for (const s of [-1, 1]) for (const z of [-33, -41, -49, -57, -65]) K.pillar(s * 4.9, 3.4, z, 4);
-    X.line = { z: -70.8 }; K.zip(G.v3(0, 7, -68.6), G.v3(0, 1.4, -100)); floor(0, -105, 13, 14, -0.9); check(0, -0.9, -99.5); K.z = -112; K.y = -0.9; X.end = G.v3(0, -0.9, -107);
+    X.line = K.zip(G.v3(0, 7, -68.6), G.v3(0, 1.4, -100)); floor(0, -105, 13, 14, -0.9); check(0, -0.9, -99.5); K.z = -112; K.y = -0.9; X.end = G.v3(0, -0.9, -107);
   };
   const make = () => [
     { title: "Get moving", text: () => `${key("LS")} walks and runs. ${key("RS")} looks around.`, done: () => { st.far = (st.far || 0) + U.hypot(P.vel.x, P.vel.z) / 60; return st.far > 12; } },
     { title: "Jump the gap", text: () => `${key("Y")} jumps. Press it again in the air to go further.`, done: () => P.grounded && P.pos.z < -11.6 },
     { title: "Catch the ledge", text: () => `Jump at the high ledge. Rowan grabs it, and pushing forward climbs up.`, done: () => P.grounded && P.pos.z < -21.6 && P.pos.y > 3 },
     { title: "Sprint", text: () => `Push ${key("LS")} forward and click it ${key("L3")} to run flat out.`, done: () => { if (P.sprint && P.grounded) st.t = (st.t || 0) + 1 / 60; return st.t > 0.7; } },
-    { title: "Hit it", text: () => `${key("X")} attacks. Keep pressing it: the hits join into a combo.<br>When a shade sees stars, one more hit sends it back.`, begin() { foe("shade", 0, P.pos.z - 7 < -62 ? P.pos.z + 7 : P.pos.z - 7); st.t = 0; }, done: () => !foes() && (st.t += 1 / 60) > 0.9 },
+    { title: "Hit it", text: () => `${key("X")} attacks. Keep pressing it: the hits join into a combo.<br>The last hit bursts a shade into smoke.`, begin() { foe("shade", 0, P.pos.z - 7 < -62 ? P.pos.z + 7 : P.pos.z - 7); st.t = 0; }, done: () => !foes() && (st.t += 1 / 60) > 0.9 },
     { title: "Spin", text: () => `They're all round you. ${key("A ")} hits everyone close by. In the air, it slams.`, begin() { for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; foe("imp", G.clamp(P.pos.x + U.cos(a) * 3, -4, 4), G.clamp(P.pos.z + U.sin(a) * 3.2, -66, -32)); } st.t = 0; }, done: () => { if (P.act?.name === "spin" || P.act?.name === "slam") st.spun = true; if (!foes() && !st.spun) steps[n].begin(); return !foes() && st.spun && (st.t += 1 / 60) > 0.8; } },
     { title: "Dodge", text: () => `A red glint means it's about to hit. ${key("B")} dodges.<br>Leave it to the last moment and everything slows down.${st.n ? ` <em>${st.n} of 2</em>` : ""}`, begin() { st.n = 0; foe("shade", 0, P.pos.z - 5 < -64 ? P.pos.z + 5 : P.pos.z - 5, { wait: 1.4, hp: 40, train: true }); }, done: () => { const d = P.act?.kind === "dodge" ? P.act : null; if (d && d !== st.was) { st.was = d; const e = G.space.enemies.find((q) => !q.gone && G.flat(q.pos, P.pos) < 6); if (e?.act) { st.n++; draw(); } } for (const e of G.space.enemies) if (!e.gone && e.wait > 1.3) e.wait = 1.3; if (st.n >= 2) { for (const e of [...G.space.enemies]) G.foes.banish(e, G.v3(0, 0, -1), 6); return true; } return false; } },
     { title: "Storm", text: () => `Hits fill the gold ring by the map. When it's full, ${key("RT")} lets it all go.`, begin() { P.heat = 100; P.rage = 0; for (let i = 0; i < 6; i++) { const a = i * 1.05; foe("imp", G.clamp(P.pos.x + U.cos(a) * 3.6, -4.2, 4.2), G.clamp(P.pos.z + U.sin(a) * 4, -66, -32), { hp: 1.6 }); } st.t = 0; }, done: () => { if (P.rage > 0) st.on = true; else if (!st.on) P.heat = 100; return st.on && !foes() && (st.t += 1 / 60) > 0.6; } },
@@ -35,5 +35,5 @@
   X.start = (then) => { G.story.reset(); after = then; G.mode = "play"; P.sent = 0; P.lv = 1; P.exp = 0; P.max = P.hp = G.maxHp(1); X.on = true; X.sealed = end; G.temple.enter(DOOR); steps = make(); n = -1; next(); I.eat(); };
   X.skip = end;
   X.stop = () => { X.on = false; show(""); n = -1; after = null; };
-  X.update = () => { if (!X.on) return; if (I.hit.view) { I.eat(); return end(); } draw(); if (steps[n]?.done()) good(); };
+  X.update = () => { if (!X.on) return; if (I.hit.view) { I.eat(); return end(); } draw(); if (X.line && n < steps.findIndex((s) => s.title === "Take the zipline")) X.line.off = 0.2; if (steps[n]?.done()) good(); };
 })();

@@ -11,6 +11,7 @@
   const send = (r, kinds) => { G.audio.play("dark"); kinds.forEach((k, i) => { const a = (i / kinds.length) * 6.28 + G.rand(0.5), d = G.rand(3.5, 6.5), x = r.x + U.cos(a) * d, z = r.z + U.sin(a) * d; G.foes.spawn(k, G.v3(x, sp.top(x, z), z), { pop: true, aware: true, camp: "rift", wait: 0.4 + i * 0.25, quiet: true }); }); };
   const mine = () => sp.enemies.filter((e) => e.camp === "rift" && !e.gone);
   const drop = () => { for (const e of mine()) G.foes.remove(e); if (X.active) { X.active.wave = 0; X.active.ring.visible = false; } X.active = null; };
+  X.drop = drop;
   X.reset = () => { drop(); for (const r of X.list) { r.shut = 0; r.wave = 0; } };
   X.update = (dt) => {
     for (const r of X.list) { if (r.shut > 0) r.shut -= dt; const d = G.flat(r, P.pos); r.k = G.damp(r.k, r.shut > 0 ? 0 : X.active === r ? 1.35 : 1, 6, dt); r.m.visible = d < 260 && r.k > 0.02; if (!r.m.visible) continue; const s = 1 + U.sin(W.U.uTime.value * 3 + r.x) * 0.05; r.m.quaternion.copy(G.camera.quaternion); r.m.scale.set(0.95 * r.k * s, 1.75 * r.k * s, 1); if (d < 70 && r.shut <= 0 && U.random() < dt * 24) F.puff(r.m.position, { n: 1, color: 0xb04dff, life: 0.8, pull: 2.6, size: 0.24 }); }
