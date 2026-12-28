@@ -4,19 +4,19 @@
   const C = (G.combos = { known: new Set() });
   // id, name, level, buttons, what it does, and a hint for one not found yet
   C.list = [
-    ["staff", "Staff combo", 1, ["X", "X", "X", "X"], "The last hit sends them flying. It gets longer as you level up", "Keep pressing X"],
+    ["staff", "Staff combo", 1, ["X", "X", "X", "X"], "The last hit sends them flying. It gets longer as you level up", "Keep pressing {x}"],
     ["dash", "Running strike", 1, ["Run", "X"], "Closes the gap. It works out of a dodge too", "Attack while you're moving fast"],
     ["air", "Air combo", 1, ["Y", "X", "X"], "Holds both of you up there, then smashes them down", "Attack off the ground"],
     ["plunge", "Drop strike", 1, ["Above them", "X"], "Down onto their heads", "Attack from higher up"],
     ["rising", "Rising strike", 1, ["Below them", "X"], "Up to one that's in the air", "Attack one that's over your head"],
-    ["slam", "Ground slam", 1, ["Y", "A"], "Straight down, and everyone round you goes up", "A does something else in the air"],
-    ["launch", "Launcher", 2, ["Hold X"], "Up they go, and you go with them", "Don't let go of X"],
+    ["slam", "Ground slam", 1, ["Y", "A"], "Straight down, and everyone round you goes up", "{a} does something else in the air"],
+    ["launch", "Launcher", 2, ["Hold X"], "Up they go, and you go with them", "Don't let go of {x}"],
     ["bat", "Batter up", 2, ["Near a rock or crystal", "X"], "Hits it at whoever's further off", "Some things on the ground can be hit at them"],
     ["behind", "About face", 2, ["Back to them", "X"], "Hits the one behind you without turning first", "Let one get behind you"],
     ["crowd", "Clear the room", 3, ["X", "X", "wait", "X"], "Everything round you", "Stop for a moment in the middle of a combo"],
     ["counter", "Shadow step", 3, ["Late B", "X"], "After a perfect dodge, you're behind them", "Attack right after a perfect dodge"],
     ["wall", "Off the wall", 3, ["Near a wall", "X"], "Up it, off it, and onto them", "Fight close to a wall"],
-    ["smash", "Skyfall", 4, ["Y", "hold X"], "Ends an air combo when you say so", "Hold X up in the air"],
+    ["smash", "Skyfall", 4, ["Y", "hold X"], "Ends an air combo when you say so", "Hold {x} up in the air"],
     ["between", "Both ways", 4, ["Between two", "X"], "One end of the staff for each", "Get one on each side"],
     ["pole", "Maypole", 4, ["Near a pillar", "X"], "Swings round it, feet first", "Fight close to a pillar or a trunk"],
     ["whirl", "Whirlwind", 5, ["X", "X", "A"], "A long spin that you can steer through them", "End a combo with the other button"],
@@ -25,8 +25,8 @@
     ["meteor", "Meteor", 6, ["Y", "Y", "A"], "A slam with twice the reach", "Slam from as high as you can get"],
     ["crescent", "Crescent", 7, ["X", "X", "hold X"], "Throws the swing itself across the field", "Hold the last hit of a combo"],
     ["big", "Giant killer", 7, ["Near a big one", "X"], "Up its front and over its head", "Fight something much taller than you"],
-    ["rush", "Hundred steps", 8, ["B", "hold X"], "Strikes one after another from behind, up to five", "Hold X out of a dodge"],
-    ["comet", "Comet", 9, ["Sprint", "hold X"], "Straight through everyone in the way", "Hold X at a full sprint"],
+    ["rush", "Hundred steps", 8, ["B", "hold X"], "Strikes one after another from behind, up to five", "Hold {x} out of a dodge"],
+    ["comet", "Comet", 9, ["Sprint", "hold X"], "Straight through everyone in the way", "Hold {x} at a full sprint"],
   ].map(([id, name, lv, keys, text, hint]) => ({ id, name, lv, keys, text, hint }));
   const by = Object.fromEntries(C.list.map((c) => [c.id, c]));
   C.can = (id) => !by[id] || G.player.lv >= by[id].lv;

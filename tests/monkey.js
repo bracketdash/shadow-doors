@@ -3,7 +3,7 @@
 window.monkey = (secs = 60, door = 0, seed = 1, o = {}) => {
   const P = G.player, U = Math, bad = {}, note = (k, x = "") => { (bad[k] ||= { n: 0, first: `${t.toFixed(1)}s ${P.state}/${P.act?.name || P.act?.kind || "-"}/${P.ride?.kind || "-"} at ${P.pos.toArray().map((v) => v.toFixed(1))} ${x}` }).n++; };
   let t = 0, s = seed * 7919; const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647), keys = ["x", "x", "x", "x", "y", "y", "b", "a", "l3", "l3", "rt", "lb", "r3"], down = {};
-  document.querySelector("#title").style.display = "none"; if (door) { G.temple.enter(G.DOORS.find((d) => d.id === door)); bot.run(1); } else if (!o.stay) { G.story.fresh(); bot.run(2); }
+  document.querySelector("#title").style.display = "none"; if (G.mode === "dying" || G.mode === "over") { G.story.retry(); document.querySelector("#gameover").style.display = "none"; } if (door) { G.temple.enter(G.DOORS.find((d) => d.id === door)); bot.run(1); } else if (!o.stay) { G.story.fresh(); bot.run(2); }
   const err = []; const onerr = (e) => err.push(e.message); addEventListener("error", onerr); let still = 0, last = P.pos.clone(), dir = 0, lastAct = null, actT = 0, airT = 0, top = 0, hurtT = 0;
   for (let i = 0; i < secs * 60; i++) { t = i / 60;
     if (i % 25 === 0) { dir = rnd() * 6.28; const m = rnd() < 0.15 ? 0 : 1; bot.pad.axes[0] = U.cos(dir) * m; bot.pad.axes[1] = U.sin(dir) * m; bot.pad.axes[2] = rnd() < 0.3 ? rnd() * 2 - 1 : 0; }

@@ -26,6 +26,9 @@
   });
   G.draw = () => { const map = G.mode === "menu" && G.menu.blade === "map"; if (map) { R.setRenderTarget(null); R.render(W.scene, G.menu.mapCam); } else G.post.render(G.space.scene, G.camera); };
 
+  // A controller doesn't count as someone being there, so ask for the screen to stay on while you play
+  let awake = null, asking = false; const wake = () => { const want = G.mode === "play" && !document.hidden; if (want && !awake && !asking && navigator.wakeLock) { asking = true; navigator.wakeLock.request("screen").then((l) => { awake = l; l.addEventListener("release", () => (awake = null)); }, () => {}).finally(() => (asking = false)); } else if (!want && awake) { awake.release().catch(() => {}); awake = null; } }; setInterval(wake, 5000);
+
   // If frames come slowly, draw fewer pixels; when there's room, draw more again
   let last = 0, slow = 0, quick = 0;
   const loop = (t) => { requestAnimationFrame(loop); const real = U.min(0.25, (t - last) / 1000 || 0.016); last = t; G.hud.update(real); frame(real); G.draw(); if (real > 0.021 && real < 0.2) { slow += real; quick = 0; } else { quick += real; slow = U.max(0, slow - real * 0.5); } if (slow > 1.6 && ratio > 0.6) { ratio = U.max(0.6, ratio - 0.15); slow = 0; size(); } if (quick > 9 && ratio < top && real < 0.0125) { ratio = U.min(top, ratio + 0.1); quick = 0; size(); } };

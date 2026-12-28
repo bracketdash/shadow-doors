@@ -31,5 +31,7 @@ window.bugs = () => {
   { G.tutorial.start(() => {}); $t(); bot.run(0.3); P.put(0, 3.45, -66, 0); stick(0, -1); frames(60); ok("the line waits", P.ride?.kind !== "rail" && P.pos.z > -78, `z ${P.pos.z.toFixed(0)}`); stick(0, 0); G.tutorial.stop(); }
   // Nothing builds up from going in and out
   land(); { const geo = () => G.renderer.info.memory.geometries, d = G.DOORS[3], go = () => { G.temple.enter(d); bot.run(0.1); G.draw(); G.temple.leave(); bot.run(0.1); G.draw(); }; for (let i = 0; i < 3; i++) go(); const a = geo(), t = G.renderer.info.memory.textures; for (let i = 0; i < 6; i++) go(); ok("doors leave nothing behind", geo() - a < 30 && G.renderer.info.memory.textures - t < 3, `shapes ${a} to ${geo()}, pictures ${t} to ${G.renderer.info.memory.textures}`); }
+  // The title: a new game asks twice before it replaces a save, and Settings goes back where it came from
+  { land(); G.story.save(); G.toTitle(); frames(30); const on = () => document.querySelector("#title .on")?.dataset.nav, down = () => { stick(0, 1); frames(3); stick(0, 0); frames(3); }; down(); bot.tap("a"); frames(3); ok("new game asks first", G.mode === "title" && on() === "New game", G.mode); for (let i = 0; i < 6 && on() !== "Settings"; i++) down(); bot.tap("a"); frames(3); const b = G.menu.blade; bot.tap("b"); frames(3); ok("settings from the title", b === "settings" && G.mode === "title" && on() === "Settings", `${b} ${G.mode} ${on()}`); document.querySelector("#title").style.display = "none"; G.story.fresh(); G.mode = "play"; frames(10); }
   G.toTitle(); return out;
 };

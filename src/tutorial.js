@@ -3,7 +3,7 @@
 (() => {
   const P = G.player, F = G.fx, I = G.input, U = Math, $ = (s) => document.querySelector(s), X = (G.tutorial = { on: false });
   const DOOR = { id: "tutorial", name: "First steps", i: 7, practice: true, tutorial: true, state: "open" };
-  const key = (k) => { const pad = I.pad || !!I.padName, t = pad ? k : { LS: "W A S D", RS: "Mouse", L3: "Shift", X: "Click", Y: "Space", A: "E", "A ": "F", B: "Q", RT: "F", View: "M" }[k] || k; return `<kbd class="btn ${pad && k.trim().length === 1 ? k.trim().toLowerCase() : ""}">${t.trim()}</kbd>`; };
+  const key = (k) => G.pads.btn(k === "A" ? "use" : k.trim());
   let steps = [], n = -1, shown = "", hold = 0, after = null, st = {};
   const show = (html) => { const e = $("#lesson"); if (html === shown) return; shown = html; e.innerHTML = html; e.classList.toggle("on", !!html); if (html) e.animate([{ transform: "translate(-50%, -14px)", opacity: 0 }, { transform: "translate(-50%, 0)", opacity: 1 }], 220); };
   const draw = (extra = "") => { const s = steps[n]; if (!s) return show(""); show(`<b>${s.title}</b><p>${s.text()}</p>${extra}<i>${steps.map((_, i) => `<u class="${i < n ? "done" : i === n ? "now" : ""}"></u>`).join("")}</i><small>${key("View")} Skip</small>`); };

@@ -1,4 +1,4 @@
-// Xbox controller first, with keyboard and mouse as a stand-in. Everything else reads G.input, never the devices.
+// Controller first, with keyboard and mouse as a stand-in. pads.js knows which controller it is. Everything else reads G.input, never the devices.
 "use strict";
 (() => {
   const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
@@ -7,7 +7,7 @@
   const keys = new Set(), buttons = new Set();
   const canvas = () => document.getElementById("game");
 
-  addEventListener("keydown", (e) => { if (KEYS[e.code] || e.code.startsWith("Arrow")) e.preventDefault(); keys.add(e.code); I.pad = false; });
+  addEventListener("keydown", (e) => { if (KEYS[e.code] || e.code.startsWith("Arrow")) e.preventDefault(); keys.add(e.code); I.pad = false; I.key ||= !e.repeat; });
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", () => { keys.clear(); buttons.clear(); });
   addEventListener("mousedown", (e) => {
@@ -22,29 +22,32 @@
   addEventListener("wheel", (e) => { I.wheel += Math.sign(e.deltaY); });
   // Esc leaves pointer lock before the page hears the key, so losing the lock is what pauses
   document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && G.mode === "play") G.menu?.open("pause"); });
-  addEventListener("gamepadconnected", (e) => G.hud?.toast("Controller connected", e.gamepad.id.replace(/\(.*/, "").trim()));
-  addEventListener("gamepaddisconnected", () => { if (G.mode === "play") G.menu?.open("pause"); });
+  addEventListener("gamepadconnected", (e) => G.hud?.toast("Controller connected", G.pads.title(e.gamepad.id)));
+  // Only the one in your hands stops the game
+  addEventListener("gamepaddisconnected", (e) => { if (G.pads.pad && e.gamepad && e.gamepad.index !== G.pads.pad.index) return; G.hud?.toast("Controller lost", "Turn it back on, or use the keyboard and mouse"); if (G.mode === "play") G.menu?.open("pause"); });
 
   const stick = (x, y, dead = 0.17) => {
     const m = Math.hypot(x, y);
     if (m < dead) return { x: 0, y: 0 };
-    const k = Math.min(1, (m - dead) / (0.95 - dead)) / m;
+    const k = Math.min(1, (m - dead) / (0.88 - dead)) / m;
     return { x: x * k, y: y * k };
   };
 
   I.poll = () => {
     const now = {};
-    // Chrome lists sleeping or virtual pads too, so take the first with the standard layout that is connected
-    const pads = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected);
-    const pad = pads.find((p) => p.mapping === "standard") || pads[0];
+    const pad = G.pads.pick(); let analog = null, woke = false;
     I.trig.lt = I.trig.rt = 0; let mv = { x: 0, y: 0 }, lk = { x: 0, y: 0 };
     if (pad) {
-      const woke = I.padName !== pad.id; I.padName = pad.id;
-      for (const k in PAD) { const b = pad.buttons[PAD[k]]; now[k] = !!b && (b.pressed || b.value > 0.35); if (now[k]) I.pad = true; /* the press that wakes it does nothing else */ if (woke && now[k]) I.held[k] = true; }
-      for (const k of ["lt", "rt"]) { const v = pad.buttons[PAD[k]]?.value || 0; I.trig[k] = v < 0.06 ? 0 : (v - 0.06) / 0.94; }
-      mv = stick(pad.axes[0] || 0, pad.axes[1] || 0); lk = stick(pad.axes[2] || 0, pad.axes[3] || 0);
+      woke = I.padName !== pad.id; I.padName = pad.id; if (woke) I.pad = true; const { v, move, look } = G.pads.read(pad); analog = v;
+      for (const k in PAD) { now[k] = v[k] > 0.35; if (now[k]) I.pad = true; }
+      for (const k of ["lt", "rt"]) I.trig[k] = v[k] < 0.06 ? 0 : (v[k] - 0.06) / 0.94;
+      mv = stick(...move); lk = stick(...look);
       if (mv.x || mv.y || lk.x || lk.y) I.pad = true;
-    } else I.padName = "";
+      // Yes and no trade places on some menus. One that's already down isn't a new press
+      const swap = G.pads.swap(); if (swap) [now.a, now.b] = [now.b, now.a]; if (swap !== I.swapped) { I.swapped = swap; [I.held.a, I.held.b] = [I.held.b, I.held.a]; }
+      // The press that wakes it does nothing else
+      if (woke) for (const k in PAD) if (now[k]) I.held[k] = true;
+    } else { I.padName = ""; I.pad = false; }
     for (const c of keys) if (KEYS[c]) now[KEYS[c]] = true;
     if (keys.has("KeyF")) I.trig.rt = 1; if (keys.has("KeyC")) I.trig.lt = 1; if (keys.has("KeyA")) mv.x = -1; if (keys.has("KeyD")) mv.x = 1; if (keys.has("KeyW")) mv.y = -1; if (keys.has("KeyS")) mv.y = 1;
     const m = Math.hypot(mv.x, mv.y); if (m > 1) { mv.x /= m; mv.y /= m; }
@@ -54,11 +57,9 @@
     I.move = mv; I.look = lk;
     I.mx = I.mouse.x; I.my = I.mouse.y; I.mouse.x = I.mouse.y = 0; I.scroll = I.wheel; I.wheel = 0;
     if (I.any) G.audio?.wake();
+    I.typed = I.key; I.key = false;
   };
   // Forget presses, so one press can't act twice when the mode changes
   I.eat = () => { for (const k in PAD) I.hit[k] = I.gone[k] = false; };
-  I.rumble = (strong, weak = strong, ms = 120) => {
-    if (!I.pad || !G.settings.rumble) return;
-    for (const p of navigator.getGamepads?.() || []) p?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: G.clamp(strong), weakMagnitude: G.clamp(weak) }).catch?.(() => {});
-  };
+  I.rumble = (strong, weak = strong, ms = 120) => { if (I.pad && G.settings.rumble) G.pads.rumble(G.clamp(strong), G.clamp(weak), ms); };
 })();

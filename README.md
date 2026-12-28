@@ -1,6 +1,6 @@
 # Shadow Doors
 
-A 3D action game for the browser, made for an Xbox controller. The Doorwright has opened twelve doors to the shadow realm. Rowan has a staff, and shuts them all.
+A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. The Doorwright has opened twelve doors to the shadow realm. Rowan has a staff, and shuts them all.
 
 ## How to play
 
@@ -22,6 +22,18 @@ A 3D action game for the browser, made for an Xbox controller. The Doorwright ha
 | Right stick | Look. Press it to look ahead | Mouse, Z |
 | Menu, View | Pause, Map | P or Esc, M |
 
+### Controllers
+
+The table uses Xbox names. The game shows the names on the controller you're holding, and changes them if you pick up another or go back to the keyboard.
+
+- PlayStation controllers show their own symbols, and pressing the touch pad opens the map too.
+- On Switch controllers the buttons are in the same places, so attack is Y, on the left. On menus, A says yes and B goes back, as usual.
+- If two controllers are connected, the one you touch is the one that counts.
+- An adapter or Steam can make any controller look like an Xbox one. **Settings**, Button names puts the right names back.
+- If a controller's buttons are mixed up, or you'd like them elsewhere, use **Settings**, Set up buttons. It asks for each button in turn, and remembers them for that controller. If you can't reach it with the controller, use the arrow keys and Enter.
+
+### Good to know
+
 - Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
 - There are 23 combos to find. You start with six, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
 - X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
@@ -42,7 +54,7 @@ A 3D action game for the browser, made for an Xbox controller. The Doorwright ha
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
 - The rings round the mini-map are labelled beside it: green for health, thin blue for EXP and gold for Storm. The number is your level. Each level adds health and strength.
 - Health comes back when a fight is over.
-- If it's too hard, open **Settings** on the pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
+- If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
 
 ## The island
 
@@ -102,7 +114,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow and color over the whole picture (off when Picture is set to Fast).
 - `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
-- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/input.js` reads the controller, `src/audio.js` makes the sounds.
+- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds.
 
 ## Tests
 
@@ -111,6 +123,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/bot.js` plays with a pretend controller, and replaces the saved game. `bot.checks()` tries each move and screen, `bot.story(0.7)` plays the story (the number is how often it dodges, 0 to 1), and `bot.walks()` walks from the first ring to every door. `bot.story()` skips the walks. `bot.tour("hill")` does only the jumping behind one door, and `bot.climb([[x, y, z], …], [x, y, z, 0])` climbs a list of places from a start.
 - `tests/bot2.js` (paste it after `bot.js`): `bot.news()` checks combos by level, crystals and lines after a fall, `bot.lesson()` plays the tutorial, and `bot.reach()` checks that X reaches shades far off or below.
 - `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door.
+- `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.
 - `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
 - `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.
 - `tests/sounds.js` plays every sound silently and measures it: `await sounds()` lists how loud and long each one is, and marks any that clip or are too quiet. Reload the page afterwards.
