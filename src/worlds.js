@@ -84,25 +84,15 @@
     };
   };
 
-  // ---- The things that float round each world ----
-  const isle = (c, d = 0x8a6f52) => [[g.cyl(3, 2.6, 0.7, 9), c, 0, 0, 0], [g.cyl(2.6, 0.3, 3.6, 8), d, 0, -2.1, 0]], tree = (c, h = 3) => [[g.cyl(0.22, 0.34, h, 6), 0x6b4a30, 0, h / 2, 0], [g.ico(1.7, 1), c, 0, h + 0.9, 0], [g.ico(1.2, 1), c, 1, h + 0.3, 0.4], [g.ico(1.1, 1), c, -0.9, h + 0.2, -0.5]], pine = (x, z, s) => [0, 1, 2].map((i) => [g.cone((1.5 - i * 0.36) * s, 1.8 * s, 7), i ? 0x5f8f86 : 0x4a7a72, x, (1.4 + i * 1.05) * s, z]);
-  const DECOR = {
-    meadow: () => [[...isle(0x86b84e), ...tree(0x6fa83c)], [...isle(0x9cc760), ...[0, 1, 2, 3, 4].flatMap((k) => [[g.cyl(0.06, 0.06, 1.2, 5), 0x4f9a3a, U.cos(k * 1.3) * 1.6, 0.9, U.sin(k * 1.3) * 1.6], [g.ico(0.42, 0), [0xf27a9b, 0xffd257, 0xffffff][k % 3], U.cos(k * 1.3) * 1.6, 1.6, U.sin(k * 1.3) * 1.6]])]],
-    hill: () => [[[g.box(3.4, 9, 3.4), 0x9a8a72, 0, 0, 0], [g.box(4.2, 0.7, 4.2), 0xb7a98f, 0, 4.6, 0], [g.cone(3.1, 3, 4), 0xa8543a, 0, 6.4, 0, 0, U.PI / 4], [g.cone(2.2, 4, 4), 0x7a6a50, 0, -6.4, 0, U.PI, U.PI / 4]], [[g.box(1.2, 6, 1.2), 0x9a8a72, -2.4, 0, 0], [g.box(1.2, 6, 1.2), 0x9a8a72, 2.4, 0, 0], [g.box(6.6, 1.1, 1.5), 0xb7a98f, 0, 3.4, 0], [g.box(7, 1, 3), 0x7a6a50, 0, -3.4, 0], [g.cone(3, 3.4, 4), 0x7a6a50, 0, -5.4, 0, U.PI, U.PI / 4]]],
-    wood: () => [[[g.cyl(1.5, 2.3, 26, 9), 0x4d4438, 0, 0, 0], [g.cone(1.1, 6, 6), 0x4d4438, 2.6, 4, 0, 0, 0, -1.1], [g.ico(3.2, 1), 0x3f7a6a, 5, 6, 0], [g.ico(2.4, 1), 0x4d8f7c, -2.6, 9, 1]], [[g.cyl(1, 1.6, 20, 8), 0x574c3e, 0, 0, 0], [g.ico(4, 1), 0x3a6f62, 0, 10, 0], [g.ico(2.6, 1), 0x4a8a78, 2.8, 8, 1.6]]],
-    mesa: () => [[[g.cyl(4.2, 5, 9, 8), 0xb0673f, 0, 0, 0], [g.cyl(4.5, 4.2, 1.2, 8), 0xd29a55, 0, 5, 0], [g.cyl(4.4, 4.5, 0.8, 8), 0x8f4f30, 0, 1, 0], [g.cyl(5, 1, 5, 8), 0x8f4f30, 0, -7, 0]], [[g.cyl(1.2, 2, 11, 7), 0xb0673f, 0, 0, 0], [g.ico(2.3, 0), 0xd29a55, 0, 6.4, 0, 0, 0, 0, 1.3, 0.8, 1.2], [g.cone(2, 4, 7), 0x8f4f30, 0, -7.4, 0, U.PI]]],
-    pine: () => [[...isle(0xe4f0f6, 0x5f7690), ...pine(0, 0, 1.5), ...pine(1.7, 0.8, 0.9), ...pine(-1.6, 0.9, 1.1)], [...isle(0xd6e6f0, 0x5f7690), ...pine(-0.6, 0, 1.9)]],
-    glass: () => [0, 1].map((q) => [0, 1, 2, 3, 4].map((k) => [g.cone(0.7 + (k % 3) * 0.35, 7 + ((k * 3 + q) % 4) * 1.6, 5), [0x9fd8ff, 0xb7a2ff, 0x86f0ea][(k + q) % 3], U.cos(k * 1.26) * 1.5, 0.6, U.sin(k * 1.26) * 1.5, U.sin(k * 1.26) * 0.4, k, -U.cos(k * 1.26) * 0.4]).concat([[g.cone(2.1, 5, 6), 0x7d78a6, 0, -4.2, 0, U.PI]])),
-    cap: () => [0xe0673f, 0xb471d6].map((c) => [[g.cyl(0.7, 1.2, 9, 9), 0xe9e0cf, 0, -1, 0], [g.ball(4, 16), c, 0, 3.6, 0, 0, 0, 0, 1, 0.5, 1], [g.cyl(3.7, 1.6, 0.9, 16), 0xf2dcc0, 0, 3.2, 0], ...[0, 1, 2, 3, 4, 5].map((k) => [g.ball(0.5, 7), 0xffefe0, U.cos(k * 1.05) * 2.7, 4.95, U.sin(k * 1.05) * 2.7, 0, 0, 0, 1, 0.5, 1])]),
-    tide: () => [[...isle(0xe8d9a8, 0x4f7774), [g.cone(1.4, 2.6, 8), 0xffb0a0, 0, 1.4, 0, 0, 0, 1.2], [g.cyl(0.24, 0.36, 3.2, 6), 0xff7a8a, 1.4, 1.8, 0.4, 0, 0, -0.4], [g.cyl(0.2, 0.3, 2.4, 6), 0xff9aa6, -1.5, 1.4, 0.6, 0.3, 0, 0.5]], [[g.ring(3.4, 0.9, 22), 0x6f9593, 0, 0, 0], [g.ico(1, 0), 0x7fe8ff, 0, 3.6, 0], [g.cyl(0.24, 0.4, 3, 6), 0xff7a8a, 2.6, 3.4, 0, 0, 0, -0.5]]],
-    bone: () => [[...[0, 1, 2, 3, 4].map((k) => [g.ring(4.4 - U.abs(k - 2) * 0.7, 0.36, 22), 0xeee3c8, 0, 0, (k - 2) * 2.4]), [g.cyl(0.5, 0.5, 13, 7), 0xe0d2b0, 0, -4, 0, U.PI / 2]], [[g.ball(3, 14), 0xeee3c8, 0, 0, 0, 0, 0, 0, 1, 0.9, 1.2], [g.ball(0.8, 9), 0x2a2028, -1.3, 0.3, 2.9], [g.ball(0.8, 9), 0x2a2028, 1.3, 0.3, 2.9], [g.cone(0.6, 4.4, 7), 0xe0d2b0, -2.8, 2.4, 0, 0, 0, 0.7], [g.cone(0.6, 4.4, 7), 0xe0d2b0, 2.8, 2.4, 0, 0, 0, -0.7], [g.box(2.6, 1, 2), 0xe0d2b0, 0, -2.6, 1.4]]],
-    petal: () => [[...isle(0xb7c86a, 0x8a6474), ...tree(0xf29bbd, 3.4)], [...isle(0xc7cf7a, 0x8a6474), ...tree(0xf8c4d8, 2.4), [g.box(0.4, 3, 0.4), 0xc2453a, -1.6, 1.8, 1.6], [g.box(0.4, 3, 0.4), 0xc2453a, 1.6, 1.8, 1.6], [g.box(4.6, 0.4, 0.5), 0xc2453a, 0, 3.4, 1.6]]],
-    frost: () => [0, 1].map((q) => [[g.cyl(3.4, 2.8, 1.4, 7), 0xf4fbff, 0, 0, 0], ...[0, 1, 2, 3, 4, 5].map((k) => [g.cone(0.8, 4 + ((k * 2 + q) % 4) * 1.5, 6), k % 2 ? 0xa9dcf5 : 0xc4eaff, U.cos(k * 1.05) * 1.8, -2.6 - ((k * 2 + q) % 4) * 0.7, U.sin(k * 1.05) * 1.8, U.PI]), ...(q ? [[g.cone(1.6, 5.4, 6), 0xc4eaff, 0, 3.2, 0]] : [[g.ico(1.5, 0), 0xa9dcf5, 0.4, 1.4, 0]])]),
-    ash: () => [0, 1].map((q) => [...[0, 1, 2, 3, 4, 5, 6].map((k) => [g.cyl(1, 1, 6 + ((k * 5 + q * 2) % 6), 6), [0x4b464f, 0x5d5660, 0x443f49][k % 3], k ? U.cos(k * 1.05) * 1.8 : 0, 0, k ? U.sin(k * 1.05) * 1.8 : 0]), [g.cone(2.4, 5, 6), 0xff6a2a, 0, -6, 0, U.PI]]),
+  // ---- What floats round each world: islands, and what stands on them ----
+  // island [color, kind of ground], what's big, what's small, and how big
+  const LAND = {
+    meadow: [0x8a7d68, -3, ["oak", "elm", "oak", "rock", "birch"], ["daisy", "poppy", "bush", "fern"], 1.15], hill: [0x9a8a72, -3, ["maple", "menhir", "elm", "maple"], ["hedge", "poppy", "bush"], 1.25], wood: [0x5f6a58, -3, ["willow", "oak", "stump", "willow"], ["fern", "shrooms", "fern"], 1.7],
+    mesa: [0xb0673f, -4, ["redrock", "cactus", "redrock"], ["tuft", "pebbles"], 1.9], pine: [0x7f93a8, -6, ["snowpine", "snowpine", "snowrock"], ["pebbles", "bell"], 1.25], glass: [0x6d6490, -4, ["shard", "geode", "shard"], ["shardlet", "shardlet"], 1.7],
+    cap: [0x6e6078, -3, ["cap", "cap"], ["shrooms", "fern", "shrooms"], 1.7], tide: [0xb9ab88, -4, ["palm", "palm", "rock"], ["reed", "tuft"], 1.2], bone: [0xc9b27a, -4, ["ribs", "dead", "menhir"], ["bones", "tuft"], 1.4],
+    petal: [0x9a7480, -3, ["blossom", "blossom", "blossom", "rock"], ["pinks", "rosebush", "pinks"], 1.35], frost: [0x9cb4c6, -6, ["ice", "whale", "ice"], ["shardlet", "pebbles"], 1.5], ash: [0x443b42, -4, ["basalt", "vent", "burnt"], ["embers", "embers"], 1.6], practice: [0x5f5680, -4, ["menhir", "dead", "shard"], ["shardlet", "tuft"], 1.4],
   };
-
-  // Behind the last door: a piece of every land, broken off
-  { const all = Object.values(DECOR); DECOR.first = () => all.map((f, i) => f()[i % 2]); }
+  LAND.tutorial = LAND.meadow;
 
   // ---- Each world: route (what's before each room, then before the door), rooms [width, depth, cover], sky [below, above, horizon, cloud], fog, sun, and what's in the air [colors, rise, how much] ----
   G.WORLDS = {
@@ -125,8 +115,13 @@
 
   // Scatters them to both sides, clear of the way through. k moves them gently
   G.dress = (door, scene, ticks, r, end) => {
-    const w = G.WORLDS[door.id] || G.WORLDS.plain, kinds = DECOR[door.id]?.().map((l) => G.merge(l)); if (!kinds) return w;
-    for (let i = 0, n = U.round(-end.z / 9); i < n; i++) { const s = 0.7 + r() * 1.3, side = i % 2 ? 1 : -1, m = M(kinds[U.floor(r() * kinds.length)], G.world.propMat, side * (28 + r() * r() * 48), -9 + r() * 24 + (i / n) * end.y, 14 - ((i + r()) / n) * (-end.z + 40), scene); m.scale.setScalar(s); m.rotation.y = r() * 6.28; m.castShadow = false; const p = r() * 6, y = m.position.y; ticks.push((dt, t) => { m.position.y = y + U.sin(t * 0.4 + p) * 0.7; }); }
+    // The last door has a piece of every land, broken off
+    const w = G.WORLDS[door.id] || G.WORLDS.plain, FL = G.flora, all = Object.values(LAND).slice(0, 12); FL.sun.uSunC.value.set(w.sun).multiplyScalar(1.1);
+    const parts = new Map(), put = (geo, home, x, y, z, s, a) => { if (!parts.has(geo)) parts.set(geo, []); parts.get(geo).push([home, new T.Matrix4().compose(G.v3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)), G.v3(s, s, s))]); }, homes = [];
+    for (let i = 0, n = U.max(16, U.round(-end.z / 7)); i < n; i++) { const L = door.final ? all[i % 12] : LAND[door.id] || LAND.meadow, near = i % 3 < 2, s = near ? 0.75 + r() * 0.75 : 1.8 + r() * 1.6, side = i % 2 ? 1 : -1, h = { x: side * (near ? 27 + r() * 16 : 52 + r() * 46), y: -11 + r() * 24 + (i / n) * end.y, z: 14 - ((i + r()) / n) * (-end.z + 60), s, a: r() * 6.28, p: r() * 6, m: new T.Matrix4() }; homes.push(h);
+      put(FL.isle(L[0], L[1], i % 3), h, 0, 0, 0, 1, 0); const big = FL.kinds[L[2][U.floor(r() * L[2].length)]].near; put(big, h, (r() - 0.5) * 1.6, 0.22, (r() - 0.5) * 1.6, L[4] * (0.75 + r() * 0.35), r() * 6.28); for (let k = 0; k < 6; k++) { const a = k * 1.05 + r(), d = 1.5 + r() * 1.3; put(FL.small[L[3][U.floor(r() * L[3].length)]], h, U.cos(a) * d, 0.16, U.sin(a) * d, 0.9 + r() * 0.6, r() * 6.28); } }
+    const list = [...parts].map(([geo, l]) => { const m = new T.InstancedMesh(geo.clone(), FL.inside, l.length); m.frustumCulled = false; m.name = "isles"; scene.add(m); return [m, l]; }), at = new T.Matrix4(), one = G.v3(), q = new T.Quaternion(), up1 = G.v3(0, 1, 0);
+    const drift = (dt, t) => { for (const h of homes) h.m.compose(one.set(h.x, h.y + U.sin(t * 0.4 + h.p) * 0.7, h.z), q.setFromAxisAngle(up1, h.a + U.sin(t * 0.1 + h.p) * 0.06), G.v3(h.s, h.s, h.s)); for (const [m, l] of list) { l.forEach(([h, o], i) => m.setMatrixAt(i, at.multiplyMatrices(h.m, o))); m.instanceMatrix.needsUpdate = true; } }; drift(0, 0); ticks.push(drift); if (!w.air) return w;
     const [cols, up, many] = w.air; ticks.push((dt) => { if (U.random() < dt * many) F.puff(G.v3(P.pos.x + G.rand(-15, 15), P.pos.y + (up < 0 ? G.rand(3, 11) : G.rand(-3, 6)), P.pos.z + G.rand(-20, 8)), { n: 1, color: cols, speed: 0.5, up, size: 0.15, life: 2.6, drag: 0.4 }); });
     return w;
   };

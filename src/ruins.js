@@ -21,11 +21,11 @@
         ${o.pave ? `{ vec2 q=${o.pave === "floor" ? "an.y>.5?wp.xz*vec2(.62,.62):" : ""}(an.x>.5?wp.zy:an.y>.5?wp.xz:wp.xy)*vec2(.75,1.45); float row=floor(q.y); q.x+=fract(row*.37)*1.7+rh(vec3(row,3.,1.))*.4; vec2 id=vec2(floor(q.x),row), c=abs(fract(q)-.5); float wob=(mid-.5)*.05+(fine-.5)*.03*near, w=max(c.x-.5+.03,c.y-.5+.045)+wob*.6, wide=fwidth(q.y)*1.2, e=smoothstep(-.012-wide,.012+wide,w); float tone=rh(vec3(id,7.)); diffuseColor.rgb*=.86+.26*tone; diffuseColor.rgb=mix(diffuseColor.rgb,ln*.8,e*.8); bump-=e*.05*near+tone*.0; bump+=(tone-.5)*.02; }` : ""}
         // Rain leaves dark streaks down the sides, and cracks run through some of it
         float side=1.-smoothstep(.3,.7,an.y); float streak=smoothstep(.55,.85,rn(vec3(wp.x*3.4,wp.y*.35,wp.z*3.4))); diffuseColor.rgb*=1.-.26*streak*side;
-        float cr=abs(rn(wp*1.7+vec3(rn(wp*4.)*.5))-.5), patchy=smoothstep(.52,.66,rn(wp*.8+9.)); float crack=(1.-smoothstep(.002,.009+dist*.0007,cr))*patchy*near; diffuseColor.rgb*=1.-.55*crack;
+        float cr=abs(rn(wp*1.7+vec3(rn(wp*4.)*.5))-.5), patchy=smoothstep(.52,.66,rn(wp*.8+9.)); float crack=(1.-smoothstep(.0,.02+dist*.0012,cr))*patchy*near; diffuseColor.rgb*=1.-.45*crack;
         // Moss likes the tops, the cracks and the foot of things
         float grow=${moss.toFixed(2)}*smoothstep(.62,.9,wn.y*.42+big*.5+mid*.22+fine*.1*near-.12*side+crack*.12); diffuseColor.rgb=mix(diffuseColor.rgb,green*(.7+.55*fine),clamp(grow,0.,.9));
         float lichen=smoothstep(.71,.76,rn(wp*3.1+40.))*(1.-grow)*.4; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,1.02)+.03,lichen);
-        diffuseColor.rgb*=1.+(grit-.5)*.16*near; bump+=((fine-.5)*.02-crack*.022+grow*fine*.016)*near+(mid-.5)*.03;`)
+        diffuseColor.rgb*=1.+(grit-.5)*.16*near; bump+=((fine-.5)*.02-crack*.006+grow*fine*.016)*near+(mid-.5)*.03;`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         { vec3 qx=dFdx(-vViewPosition), qy=dFdy(-vViewPosition), r1=cross(qy,normal), r2=cross(normal,qx); float dt=dot(qx,r1); vec3 gr=sign(dt)*(dFdx(bump)*r1+dFdy(bump)*r2); normal=normalize(abs(dt)*normal-gr*.8); }`)
       .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>");
@@ -86,6 +86,12 @@
   const made = {}, keep = (k, f) => (made[k] ||= f()); let turn = 0;
   RU.boxGeo = (w, h, d) => { const v = turn++ % 3; return keep(`b${w.toFixed(2)},${h.toFixed(2)},${d.toFixed(2)},${v}`, () => { const L = RU.pile(v * 97 + U.round(w * 31 + h * 17 + d * 7) + 3); L.wall(0, 0, 0, w, h, d, 0xffffff); return L.geometry(); }); };
   RU.columnGeo = (h, rad = 0.42) => { const v = turn++ % 3; return keep(`c${h.toFixed(2)},${rad},${v}`, () => { const L = RU.pile(v * 53 + U.round(h * 29) + 5); L.column(0, 0, 0, h, rad, 0xffffff, { base: 0xe6e0da }); return L.geometry(); }); };
+
+  // The rough underside of an island: wide at the top, broken into ledges, down to a few points. One unit each way
+  RU.crag = () => { const v = turn++ % 4; return keep(`k${v}`, () => {
+    const r = G.rng(v * 71 + 9), n = 20, m = 8, P = [], pos = [], nor = [], col = [], lean = [(r() - 0.5) * 0.24, (r() - 0.5) * 0.24], a0 = r() * 6; for (let i = 0; i <= m; i++) { const t = i / m, ring = []; for (let j = 0; j < n; j++) { const a = (j / n) * 6.2832, c = U.cos(a), s = U.sin(a), sq = 1 / U.pow(U.pow(U.abs(c), 5) + U.pow(U.abs(s), 5), 0.2), lobe = 0.5 + 0.5 * U.cos(a * 3 + a0), k = (0.505 * (1 - t) ** (0.62 + 0.3 * lobe) + 0.012) * (i ? 0.82 + r() * 0.3 : 1); ring.push(G.v3(c * G.lerp(sq, 1, t) * k + lean[0] * t, 0.5 - t * (0.72 + 0.28 * lobe) - (i && i < m ? (r() - 0.5) * 0.07 : 0), s * G.lerp(sq, 1, t) * k + lean[1] * t)); } P.push(ring); }
+    const A = G.v3(), B = G.v3(), N = G.v3(); const tri = (p, q, w, t) => { N.crossVectors(A.subVectors(q, p), B.subVectors(w, p)).normalize(); const k = (1 - t * 0.55) * (0.8 + r() * 0.35); for (const o of [p, q, w]) { pos.push(o.x, o.y, o.z); nor.push(N.x, N.y, N.z); col.push(k, k, k); } }; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; tri(P[i][j], P[i][k], P[i + 1][j], i / m); tri(P[i][k], P[i + 1][k], P[i + 1][j], i / m); }
+    const out = new T.BufferGeometry(); out.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); out.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); out.setAttribute("color", new T.Float32BufferAttribute(col, 3)); return out; }); };
 
   // ---- Ivy: strands of small leaves hanging down a face. at: a point on it, out: the way it faces ----
   const leafMat = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide });

@@ -31,10 +31,11 @@
     J("hips", inner, 0, S.hip, 0); J("torso", j.hips, 0, 0.05, 0); J("head", j.torso, 0, S.neck, S.headZ || 0); J("lids", j.head, 0, 0, 0);
     for (const [n, s] of [["L", -1], ["R", 1]]) { J("arm" + n, j.torso, S.wide * s, S.chest, S.armZ || 0); J("fore" + n, j["arm" + n], 0, -S.arm, 0); J("hand" + n, j["fore" + n], 0, -S.arm, 0); J("leg" + n, j.hips, S.stance * s, -0.02, 0); J("shin" + n, j["leg" + n], 0, -S.thigh, 0); J("foot" + n, j["shin" + n], 0, -S.shin, 0); }
     if (o.flaps) for (const n of ["skFL", "skFR", "skBL", "skBR"]) J(n, j.hips, 0, 0, 0);
-    const made = o.key && (made0[o.key] ||= {}), merge = (n, l) => (made ? (made[n] ||= G.merge(l, true)) : G.merge(l, true)), list = {}, mat = A.skin(o.rim, o.rimPower), shine = {}; o.parts((n, ...p) => (list[n] ||= []).push(p), (n, ...p) => (shine[n] ||= []).push(p));
+    const made = o.key && (made0[o.key] ||= {}), merge = (n, l) => (made ? (made[n] ||= G.merge(l, true)) : G.merge(l, true)), list = {}, mat = A.skin(o.rim, o.rimPower, o.shade), shine = {}; o.parts((n, ...p) => (list[n] ||= []).push(p), (n, ...p) => (shine[n] ||= []).push(p));
     const hang = (n, geo, m, cast) => { const q = new T.Mesh(geo, m); q.castShadow = cast; q.receiveShadow = cast; (j[n] || inner).add(q); return q; };
     for (const n in list) { const geo = merge(n, list[n]); hang(n, geo, mat, true); if (S.line) hang(n, geo, line, false); }
     const glowMat = new T.MeshBasicMaterial({ vertexColors: true }); glowMat.color.setScalar(o.bright || 1.6); for (const n in shine) hang(n, merge("*" + n, shine[n]), glowMat, false);
+    if (o.shade) { mat.userData.u.tall.value = S.scale; j.head.scale.setScalar(o.headK || 1); }
     const R = { root, body, spin, inner, j, mat, glowMat, S, weapon: null, back: false, now: A.GUARD.slice(), from: A.GUARD.slice(), age: 9, fade: 0.1, sq: 0, sqv: 0, grip: [0.13, -0.24] };
     const sway = (R.sway = [0, 0]), legLen = (a, i) => { const x = a[i], k = x + a[i + 3]; return (S.thigh * U.cos(x) + S.shin * U.cos(k)) * U.cos(a[i + 2]); };
     const reach = (n, x, y, z, w, out) => { // Bend one arm so its hand is at x, y, z

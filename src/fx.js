@@ -4,11 +4,13 @@
   const T = THREE, F = (G.fx = {}), actors = (G.actors = new T.Group()), N = 2800;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N), list = []; let next = 0;
   for (let i = 0; i < N; i++) list.push({ life: 0 });
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("tint", new T.BufferAttribute(col, 4)); g.setAttribute("size", new T.BufferAttribute(size, 1));
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("tint", new T.BufferAttribute(col, 4)); g.setAttribute("size", new T.BufferAttribute(size, 1)); g.setAttribute("seed", new T.BufferAttribute(size.map(() => Math.random() * 60), 1));
   const pts = new T.Points(g, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { h: { value: 900 } },
-    vertexShader: "attribute vec4 tint; attribute float size; uniform float h; varying vec4 c; void main(){ c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(220.,size*h/max(.1,-p.z)); }",
-    fragmentShader: "varying vec4 c; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d); gl_FragColor=vec4(c.rgb*a,a*c.a); }",
+    vertexShader: "attribute vec4 tint; attribute float size, seed; uniform float h; varying vec4 c; varying vec2 k; void main(){ c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(220.,size*h/max(.1,-p.z)); k=vec2(seed,smoothstep(14.,40.,gl_PointSize)); }",
+    fragmentShader: "varying vec4 c; varying vec2 k; float hh(vec2 p){ p=fract(p*vec2(.1031,.103)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float nn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y); }" +
+      // Sparks are round. Anything big enough to see the shape of is ragged, like real smoke and spray
+      "void main(){ vec2 q=gl_PointCoord-.5; float d=length(q)*2., w=nn(q*4.+k.x)*.6+nn(q*10.+k.x*1.7)*.4; d+=k.y*(w-.34)*.95*smoothstep(0.,.5,d+.2); float a=smoothstep(1.,mix(.1,.3,k.y),d)*mix(1.,.55+.6*w,k.y)*step(length(q),.5); gl_FragColor=vec4(c.rgb*a,a*c.a); }",
   })); pts.frustumCulled = false; pts.renderOrder = 5; actors.add(pts);
   F.points = pts; const c = new T.Color();
   // dark: 0 shines, 1 is smoke

@@ -1,0 +1,9 @@
+// Where the time goes. Paste into the console after views.js, then: speed() stands in the woods and draws with one thing left out at a time.
+"use strict";
+window.speed = (x = 330, z = 90, yaw = 1.2, ratio = 1) => {
+  views([["here", x, z, yaw, -0.1, 8, 0.3, 12]], 1); const R = G.renderer, gl = R.getContext(), W = G.world, px = new Uint8Array(4), was = R.getPixelRatio(); R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false);
+  const time = () => { G.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for (let i = 0; i < 12; i++) G.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +((performance.now() - t) / 12).toFixed(2); }, out = { all: time(), size: `${R.domElement.width}x${R.domElement.height}` };
+  const without = (name, off, on) => { off(); out["no " + name] = time(); on(); }, meshes = (f) => { const l = []; W.scene.traverse((m) => { if (m.isMesh && m.visible && f(m)) l.push(m); }); return [() => l.forEach((m) => (m.visible = false)), () => l.forEach((m) => (m.visible = true))]; };
+  without("grass", ...meshes((m) => m.geometry.attributes.seed)); without("plants", ...meshes((m) => m.isInstancedMesh)); without("shadows", () => (R.shadowMap.autoUpdate = false), () => (R.shadowMap.autoUpdate = true)); without("finish", () => (G.post.on = false), () => (G.post.on = true)); without("creases", () => (G.settings.quality = 1), () => (G.settings.quality = 2));
+  without("land", ...meshes((m) => m.geometry.attributes.position.count === 2401)); without("sky", ...meshes((m) => m.renderOrder === -10)); without("anything", ...meshes(() => true)); R.info.autoReset = false; R.info.reset(); G.draw(); out.triangles = R.info.render.triangles; out.calls = R.info.render.calls; R.info.autoReset = true; R.setPixelRatio(was); R.setSize(innerWidth, innerHeight, false); return JSON.stringify(out);
+};

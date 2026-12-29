@@ -6,7 +6,7 @@
   G.kit = (o) => {
     const { sp, scene, ticks, r, wall: WALL, light: LIGHT, color } = o, ROCK = G.ruin.stone({ color: WALL.color.getHex(), vertex: true, moss: o.moss ?? 0.8, green: o.green }), K = { z: o.z || 0, y: o.y || 0 }, X = o.x || 0;
     const box = (K.box = (x, y, z, w, h, d, mat = WALL, q = {}) => { const ruin = mat === WALL && !q.moves && w * h * d > 1.4 && U.min(w, h, d) > 0.5, m = ruin ? M(G.ruin.boxGeo(w, h, d), ROCK, x, y, z, scene) : M(g.box(w, h, d), mat, x, y + h / 2, z, scene), b = sp.add(x, y, z, w, h, d, q); b.mesh = m; return b; });
-    const under = (K.under = (x, top, z, w, d, parent = scene) => { const c = M(g.cone(0.72, 1, 4), WALL, x, top - 1.2 - U.min(w, d) * 0.3, z, parent); c.rotation.set(U.PI, U.PI / 4, 0, "YXZ"); c.scale.set(w * 0.95, U.min(w, d) * 0.6, d * 0.95); return c; });
+    const under = (K.under = (x, top, z, w, d, parent = scene) => { const c = M(G.ruin.crag(), ROCK, x, top - 1.2 - U.min(w, d) * 0.3, z, parent); c.scale.set(w * 0.95, U.min(w, d) * 0.6, d * 0.95); return c; });
     const floor = (K.floor = o.floor), top = o.top;
     K.gem = (x, y, z, kind) => G.scenery.gem(x, y, z, { sp, scene, kind });
     // A platform that follows path(t), which gives how far it is from where it started

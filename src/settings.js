@@ -1,9 +1,10 @@
 // Settings, kept in the browser
 "use strict";
 (() => {
-  const d = { sens: 1, invert: false, rumble: true, music: 0.6, sfx: 0.8, quality: 2, relaxed: false, buttons: "auto" };
+  const d = { sens: 1, invert: false, rumble: true, music: 0.6, sfx: 0.8, quality: 2, level: "normal", buttons: "auto", shake: 1, follow: true, flashes: true, big: false, goal: true };
   try { Object.assign(d, JSON.parse(localStorage.getItem("shadow-doors-settings") || "{}")); } catch {}
+  if (d.relaxed) d.level = "relaxed"; delete d.relaxed; // How it was kept before 1.3
   d.god = false; G.settings = d;
-  G.saveSettings = () => { const { god, ...s } = d; try { localStorage.setItem("shadow-doors-settings", JSON.stringify(s)); } catch {} G.audio.volumes(); G.applyQuality?.(); };
+  G.saveSettings = () => { const { god, ...s } = d; try { localStorage.setItem("shadow-doors-settings", JSON.stringify(s)); } catch {} G.audio.volumes(); document.documentElement.classList.toggle("big", d.big); G.applyQuality?.(); };
   G.mode = "title";
 })();

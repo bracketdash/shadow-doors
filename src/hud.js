@@ -14,8 +14,16 @@
   H.place = (name, text = "") => place((p) => { p.children[0].textContent = name; p.children[1].textContent = text; }); H.card = (big, small, text) => card((c) => { c.children[0].textContent = small; c.children[1].textContent = big; c.children[2].textContent = text; });
   const pop = (text, cls) => { const e = $("#say"); e.textContent = text; e.className = cls || ""; e.getAnimations().forEach((a) => a.cancel()); e.animate([{ opacity: 0, transform: "scale(1.7)" }, { opacity: 1, transform: "scale(1)", offset: 0.12 }, { opacity: 1, transform: "scale(1)", offset: 0.75 }, { opacity: 0, transform: "scale(0.96)" }], { duration: 1500, easing: "ease-out" }); };
   H.say = (t, c) => pop(t, c); H.level = (lv) => pop(`Level ${lv}`, "gold");
+  // How a fight went
+  let gradeT; H.grade = (name, text, exp) => { const e = $("#grade"); e.innerHTML = `<b>${name}</b><span>${text}</span><i>${exp}</i>`; e.classList.add("on"); clearTimeout(gradeT); gradeT = setTimeout(() => e.classList.remove("on"), 2600); };
   H.quiet = () => { for (const o of ["#place", "#card"]) $(o).classList.remove("on"); };
   H.fade = () => $("#fade").animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], 600);
+  // A small word at the edge whenever your game is kept
+  let savedT; H.saved = () => { const e = $("#saved"); e.classList.add("on"); clearTimeout(savedT); savedT = setTimeout(() => e.classList.remove("on"), 1400); };
+  // A village, and a place you marked
+  H.town = (x, up, s = 1) => { x.save(); x.scale(s, s); x.fillStyle = up ? "#ffb45a" : "#8d8798"; x.strokeStyle = "#2a1c14"; x.lineWidth = 2.5; x.lineJoin = "round"; x.beginPath(); x.moveTo(-9, 9); x.lineTo(-9, -1); x.lineTo(-12, -1); x.lineTo(0, -11); x.lineTo(12, -1); x.lineTo(9, -1); x.lineTo(9, 9); x.closePath(); x.fill(); x.stroke(); x.fillStyle = "#2a1c14"; x.fillRect(-3, 2, 6, 7); x.restore(); };
+  H.pin = (x, s = 1) => { x.save(); x.scale(s, s); x.fillStyle = "#ff6a5a"; x.strokeStyle = "#fff"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 11); x.quadraticCurveTo(-9, 0, -8, -5); x.arc(0, -5, 8, Math.PI, 0); x.quadraticCurveTo(9, 0, 0, 11); x.closePath(); x.fill(); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(0, -5, 3, 0, 7); x.fill(); x.restore(); };
+  H.dot = (x) => { x.fillStyle = "#ffe36b"; x.strokeStyle = "#4a3408"; x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill(); x.stroke(); };
   let teach = 0; H.teach = () => { teach = 45; };
   const css = (el, k, v) => { if (el["_" + k] !== v) { el["_" + k] = v; el.style[k] = v; } }, html = (el, v) => { if (el._h !== v) { el._h = v; el.innerHTML = v; return true; } };
   H.size = () => { over.width = innerWidth; over.height = innerHeight; };
@@ -24,21 +32,26 @@
   // ---- Mini-map, compass and the ring ----
   const fog = document.createElement("canvas"); fog.width = fog.height = 48; const fc = fog.getContext("2d"), fd = fc.createImageData(48, 48); let fogT = 0;
   const veil = () => { for (let i = 0; i < 48 * 48; i++) { const g = W.gloomAt(((i % 48) / 47 - 0.5) * W.SIZE, (U.floor(i / 48) / 47 - 0.5) * W.SIZE); fd.data.set([44, 18, 74, U.max(0, g - 0.3) * 260], i * 4); } fc.putImageData(fd, 0, 0); };
+  // Past the edge of the map the sea goes on in the same color as the corner
+  const drop = document.createElement("canvas"); drop.width = drop.height = 1; const dc = drop.getContext("2d", { willReadFrequently: true }); H.sea = "#123447";
+  const shore = () => { dc.drawImage(W.picture, 1, 1, 1, 1, 0, 0, 1, 1); dc.drawImage(fog, 0, 0, 1, 1, 0, 0, 1, 1); H.sea = `rgb(${[...dc.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; };
   H.veil = fog; H.refreshVeil = veil;
   let lag = 1, xp = 0, heat = 0;
   const drawMini = (dt) => {
-    const c = 270, R = 166, z = 1.05; m.clearRect(0, 0, 540, 540); if ((fogT -= dt) < 0) { fogT = 2; veil(); }
-    m.save(); m.beginPath(); m.arc(c, c, R, 0, 7); m.clip(); m.fillStyle = "#123447"; m.fillRect(0, 0, 540, 540); m.translate(c, c); m.rotate(G.cam.yaw);
+    const c = 270, R = 166, z = 1.05; m.clearRect(0, 0, 540, 540); if ((fogT -= dt) < 0) { fogT = 2; veil(); shore(); }
+    m.save(); m.beginPath(); m.arc(c, c, R, 0, 7); m.clip(); m.fillStyle = H.sea; m.fillRect(0, 0, 540, 540); m.translate(c, c); m.rotate(G.cam.yaw);
     const px = (x, y) => [(x - P.pos.x) * z, (y - P.pos.z) * z];
     if (G.space.outside) { const s = W.SIZE * z, [x, y] = px(-W.SIZE / 2, -W.SIZE / 2); m.drawImage(W.picture, x, y, s, s); m.drawImage(fog, x, y, s, s); }
     else { m.fillStyle = "#2a2344"; m.fillRect(-300, -300, 600, 600); m.scale(3, 3); m.fillStyle = "#8b93b5"; for (const b of G.space.boxes) { if (b.max.y > P.pos.y + 3.5 || b.max.y < P.pos.y - 14 || b.moves) continue; const k = b.max.y - P.pos.y; m.globalAlpha = k > 0.6 ? 0.35 : 0.8; m.fillRect((b.min.x - P.pos.x) * z, (b.min.z - P.pos.z) * z, (b.max.x - b.min.x) * z, (b.max.z - b.min.z) * z); } m.globalAlpha = 1; const e = G.space.exit; if (e) { m.fillStyle = "#c48bff"; m.beginPath(); m.arc((e.position.x - P.pos.x) * z, (e.position.z - P.pos.z) * z, 3, 0, 7); m.fill(); } m.scale(1 / 3, 1 / 3); }
     const spot = (x, y, draw, edge) => { let [a, b] = px(x, y); const l = U.hypot(a, b), k = R - 16; if (l > k) { if (!edge) return; a *= k / l; b *= k / l; } m.save(); m.translate(a, b); m.rotate(-G.cam.yaw); draw(l > k); m.restore(); };
     if (G.space.outside) {
       for (const v of G.RUINS) spot(v.x, v.z, () => { m.strokeStyle = "#fff"; m.lineWidth = 3.5; m.setLineDash([6, 4]); m.beginPath(); m.arc(0, 0, 9, 0, 7); m.stroke(); m.setLineDash([]); });
-      for (const t of W.towers) spot(t.x, t.z, () => { m.fillStyle = t.lit ? "#ffc25a" : "#e9e2d6"; m.strokeStyle = "#2a2038"; m.lineWidth = 2.5; m.beginPath(); m.moveTo(-5, 10); m.lineTo(-4, -4); m.lineTo(-8, -4); m.lineTo(-8, -10); m.lineTo(8, -10); m.lineTo(8, -4); m.lineTo(4, -4); m.lineTo(5, 10); m.closePath(); m.fill(); m.stroke(); });
+      for (const t of G.SITES) spot(t.x, t.z, () => { m.fillStyle = "#e9e2d6"; m.strokeStyle = "#2a2038"; m.lineWidth = 2; m.beginPath(); m.rect(-9, 5, 18, 4); for (const [x, h] of [[-8, 12], [-2, 8], [4, 14]]) m.rect(x, 5 - h, 4, h); m.fill(); m.stroke(); });
       for (const t of G.courses.isles) spot(t.x, t.z, () => { m.fillStyle = t.lit ? "#8fc77a" : "#7ff3e0"; m.strokeStyle = "#17323a"; m.lineWidth = 2.5; m.beginPath(); m.ellipse(0, -3, 11, 4, 0, 0, 7); m.moveTo(-8, -1); m.lineTo(0, 11); m.lineTo(8, -1); m.fill(); m.stroke(); });
       if (G.story.final !== "open") for (const r of G.rifts.list) if (r.shut <= 0) spot(r.x, r.z, () => { m.fillStyle = "#c77bff"; m.strokeStyle = "#fff"; m.lineWidth = 2.5; m.beginPath(); m.moveTo(0, -11); m.lineTo(6, 0); m.lineTo(0, 11); m.lineTo(-6, 0); m.closePath(); m.fill(); m.stroke(); });
       const goal = G.story.goal(); for (const d of G.DOORS) spot(d.x, d.z, () => door(m, d, d === goal ? 1.35 : 1), d === goal);
+      for (const t of G.TOWNS) spot(t.x, t.z, () => { H.town(m, G.towns.awake(t), 1.15); if (G.towns.offer(t)) { m.fillStyle = "#fff"; m.strokeStyle = "#2a1c14"; m.lineWidth = 5; m.font = "800 22px 'Segoe UI'"; m.textAlign = "center"; m.textBaseline = "middle"; m.strokeText("!", 14, -13); m.fillText("!", 14, -13); } });
+      for (const q of G.towns.marks()) spot(q.x, q.z, () => H.dot(m), true); if (G.story.mark) spot(G.story.mark.x, G.story.mark.z, () => H.pin(m, 1.3), true);
       if (G.story.final !== "hidden") spot(G.LAST.x, G.LAST.z, () => door(m, { state: G.story.final, found: true, big: true }, 1.5), true);
     }
     for (const e of G.space.enemies) if (e.aware && !e.gone) spot(e.pos.x, e.pos.z, () => { m.fillStyle = "#ff5a5a"; m.beginPath(); m.arc(0, 0, 5, 0, 7); m.fill(); });
@@ -69,8 +82,8 @@
 
   // ---- Per frame ----
   H.update = (dt) => {
-    o.clearRect(0, 0, over.width, over.height); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play); if (G.mode === "menu") return; H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; if (G.space.door?.tutorial) teach = 0; drawMini(dt); edges(dt); teach -= dt; const pad = G.input.pad, story = !G.space.door?.practice;
-    css($("#low"), "opacity", P.low ? (0.45 + U.sin(performance.now() / 180) * 0.25).toFixed(2) : "0"); css($("#flash"), "opacity", U.min(1, H.flash).toFixed(2));
+    o.clearRect(0, 0, over.width, over.height); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play); if (G.mode === "menu") return; css($("#goal"), "opacity", "0"); H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; if (G.space.door?.tutorial) teach = 0; drawMini(dt); edges(dt); teach -= dt; const pad = G.input.pad, story = !G.space.door?.practice;
+    css($("#low"), "opacity", P.low ? (0.45 + U.sin(performance.now() / 180) * 0.25).toFixed(2) : "0"); css($("#flash"), "opacity", (U.min(1, H.flash) * (G.settings.flashes ? 1 : 0.35)).toFixed(2));
     const pr = G.prompt; css($("#prompt"), "display", pr ? "block" : "none"); if (pr) html($("#prompt"), G.pads.btn("use") + esc(pr.label));
     html($("#keys"), teach > 0 ? [["x", "Attack. Keep pressing for a combo"], ["a", "Spin. In the air, slam"], ["b", "Dodge"], ["y", "Jump. You catch ledges by yourself"], ["l3", pad ? "Click the stick to sprint, again to go faster" : "Sprint, and again to go faster"]].map(([k, t]) => `<span>${G.pads.btn(k)} ${t}</span>`).join("") : "");
     css($("#storm"), "display", P.heat >= 100 ? "block" : "none"); if (P.heat >= 100) html($("#storm"), G.pads.btn("rt") + "Storm");
@@ -80,7 +93,11 @@
     // A mark on the one X will go for
     const tg = G.foes.fight && P.state !== "dead" && P.aimFor(8, P.grounded ? 3.2 : 6); if (tg) { const q = H.project(G.v3(tg.pos.x, tg.pos.y + tg.h + 0.62, tg.pos.z)); if (q) { const y = q[1] - 8 + U.sin(performance.now() / 130) * 2; o.fillStyle = tg.state === "daze" ? "#ffe36b" : "#8ff5ff"; o.strokeStyle = "rgba(10,6,18,.85)"; o.lineWidth = 3; o.lineJoin = "round"; o.beginPath(); o.moveTo(q[0] - 8, y - 9); o.lineTo(q[0] + 8, y - 9); o.lineTo(q[0], y + 1); o.closePath(); o.stroke(); o.fill(); } }
     // An arrow at the edge of the screen toward the next door
-    const goal = story && G.space.outside && !b && !G.foes.fight && G.story.goal(); if (goal && G.flat(goal, P.pos) > 14) { const q = H.project(G.v3(goal.x, W.ground(goal.x, goal.z) + 9, goal.z)); if (q) { const x = G.clamp(q[0], 40, over.width - 40), y = G.clamp(q[1], 110, over.height * 0.7); o.save(); o.translate(x, y); H.door(o, { state: "open", found: true }, 1.1); o.font = "700 14px 'Segoe UI'"; o.textAlign = "center"; o.lineWidth = 4; o.strokeStyle = "rgba(12,6,20,.85)"; const t = `${U.round(G.flat(goal, P.pos))} m`; o.strokeText(t, 0, 32); o.fillStyle = "#fff"; o.fillText(t, 0, 32); o.restore(); } }
+    const goal = story && G.space.outside && !b && !G.foes.fight && G.story.goal(); if (goal && G.flat(goal, P.pos) > 14) { const q = H.project(G.v3(goal.x, W.ground(goal.x, goal.z) + 9, goal.z)); if (q) { const x = G.clamp(q[0], 40, over.width - 40), y = G.clamp(q[1], 110, over.height * 0.7); o.save(); o.translate(x, y); goal.mark ? H.pin(o, 1.2) : H.door(o, { state: "open", found: true }, 1.1); o.font = "700 14px 'Segoe UI'"; o.textAlign = "center"; o.lineWidth = 4; o.strokeStyle = "rgba(12,6,20,.85)"; const t = `${U.round(G.flat(goal, P.pos))} m`; o.strokeText(t, 0, 32); o.fillStyle = "#fff"; o.fillText(t, 0, 32); o.restore(); } }
+    // What you're doing, top right: the next door or your mark, or a favor
+    { const f = G.TOWNS.find((t) => t.task === 1), show = G.settings.goal && story && !G.space.door?.tutorial && !b && !G.foes.fight && !G.cam.scene, box = $("#goal"); css(box, "opacity", show ? "1" : "0"); if (show) { const t = f && G.towns.TASK[f.id], [a, n, s] = f ? ["Favor", t.name, G.towns.busy() ? G.towns.leg : `${f.n} of ${t.n}`] : !G.space.outside ? ["Inside", G.space.door.name.replace("The ", ""), "Clear every room, then seal it"] : goal ? [goal.mark ? "Your mark" : "Next", goal.mark ? G.regionAt(goal.x, goal.z)?.name || "On the map" : goal.name.replace("The First", "First"), `${U.round(G.flat(goal, P.pos) / 10) * 10} m ${G.wayTo(goal)}`] : ["The island is safe", "Wander", ""]; const [e1, e2, e3] = box.children; if (e1.textContent !== a) e1.textContent = a; if (e2.textContent !== n) e2.textContent = n; if (e3.textContent !== s) e3.textContent = s; } }
+    { const c = G.towns.clock, e = $("#clock"); css(e, "display", c > 0 ? "block" : "none"); if (c > 0) html(e, `${c.toFixed(1)}<small>${G.towns.leg}</small>`); }
   };
+  G.wayTo = (p) => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][(U.round((U.atan2(p.x - P.pos.x, -(p.z - P.pos.z)) / U.PI) * 4) + 8) % 8];
   H.over = o; H.size();
 })();

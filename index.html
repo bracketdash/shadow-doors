@@ -19,17 +19,23 @@
   <div id="bossbar"><span>The Doorwright</span><div><i></i></div></div>
   <div id="say"></div>
   <div id="combo"></div>
+  <div id="goal"><small></small><b></b><span></span></div>
+  <div id="clock"></div>
+  <div id="grade"></div>
+  <div id="saved">Saved</div>
   <div id="prompt"></div>
   <div id="storm"></div>
   <canvas id="mini" width="540" height="540"></canvas>
   <div id="keys"></div>
 </div>
+<div id="talk"><b></b><small></small><p></p><div></div></div>
+<div id="scene"><p></p><span></span></div>
 <div id="card"><small></small><h1></h1><p></p></div>
 <div id="menu"><section></section><footer></footer></div>
-<div id="title"><h1>Shadow Doors</h1><p class="sub">A staff, an island, and twelve doors to shut</p><div class="list"></div><p class="pad"></p><p id="version"></p></div>
+<div id="title"><h1>Shadow<br>Doors</h1><p class="sub">A staff, an island, and twelve doors to shut</p><div class="list"></div><p class="pad"></p><p id="version"></p></div>
 <div id="gameover"><h1>Knocked out</h1><div class="list"></div></div>
 <div id="fade"></div>
-<div id="loading">Raising the land…</div>
+<div id="loading"><div><i></i>Loading…</div></div>
 <script src="vendor/three.min.js"></script>
 <script>if (!window.THREE) document.getElementById("loading").textContent = "vendor/three.min.js is missing, so there's nothing to draw with.";</script>
 <script src="src/util.js"></script>
@@ -52,7 +58,9 @@
 <script src="src/phys.js"></script>
 <script src="src/flora.js"></script>
 <script src="src/ruins.js"></script>
+<script src="src/roads.js"></script>
 <script src="src/world.js"></script>
+<script src="src/chart.js"></script>
 <script src="src/fx.js"></script>
 <script src="src/player.js"></script>
 <script src="src/parkour.js"></script>
@@ -64,10 +72,16 @@
 <script src="src/tutorial.js"></script>
 <script src="src/life.js"></script>
 <script src="src/story.js"></script>
+<script src="src/folk.js"></script>
+<script src="src/towns.js"></script>
 <script src="src/hud.js"></script>
 <script src="src/menu.js"></script>
 <script src="src/rifts.js"></script>
+<script src="src/sites.js"></script>
 <script src="src/courses.js"></script>
+<script src="src/feel.js"></script>
+<script src="src/stones.js"></script>
+<script src="src/scenes.js"></script>
 <script src="src/post.js"></script>
 <script src="src/main.js"></script>
 </body>
