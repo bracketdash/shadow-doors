@@ -1,7 +1,7 @@
 // The numbers to tune first: levels, doors, and what waits behind each one.
 "use strict";
 // Goes up with every change, and shows on the title screen
-G.VERSION = "1.1.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
+G.VERSION = "1.1.1"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
 (() => {
   G.LEVELS = 12;
   G.need = (lv) => Math.round(60 * Math.pow(lv, 1.35)); // EXP to get from this level to the next

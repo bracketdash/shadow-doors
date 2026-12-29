@@ -55,7 +55,7 @@ The table uses Xbox names. The game shows the names on the controller you're hol
 - The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
 - Swing as a caster's shot arrives to knock it back.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
-- Round the mini-map, the green bar is health and the gold one is Storm. The badge under it has your level, and its ring fills with EXP. Each level adds health and strength.
+- Round the mini-map, the green bar is health and the gold one is Storm. The LVL badge under it has your level, and its blue ring fills with EXP. Each level adds health and strength.
 - Health comes back when a fight is over.
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
 
@@ -109,7 +109,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js` and `src/moves5.js` (flips, wall kicks and balancing) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
 - `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them, `src/looks.js` every shade, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
-- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss. It all stays inside the plain box you bump into.
+- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into.
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.

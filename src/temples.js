@@ -50,7 +50,7 @@
     sp.check = { ...sp.start };
     G.dress(door, scene, ticks, r, K); for (let i = 0; i < (world.route ? 14 : 44); i++) { const m = M(g.ico(1, 0), WALL, (r() < 0.5 ? -1 : 1) * (24 + r() * 40), -14 + r() * (40 + K.y), 20 + r() * (K.z - 60), scene); m.scale.set(1 + r() * 4, 1 + r() * 3, 1 + r() * 4); m.rotation.set(r() * 6, r() * 6, 0); m.castShadow = false; const p = r() * 6; ticks.push((dt, t) => { m.position.y += U.sin(t * 0.4 + p) * dt * 0.25; }); }
     sp.fall = () => { if (P.state === "dead" || G.mode !== "play") return; P.hp = U.max(1, P.hp - P.max * 0.08); G.hud.fade(); G.audio.play("warp"); const c = sp.check, yaw = G.cam.yaw; P.put(c.x, c.y + 0.05, c.z, 0); if (door.practice && !door.tutorial) G.cam.yaw = yaw; I.rumble(0.5, 0.2, 200); };
-    let time = 0; sp.tick = (dt) => { time += dt; for (const f of ticks) f(dt, time); sun.target.position.copy(P.pos); sun.position.set(P.pos.x + 24, P.pos.y + 60, P.pos.z + 22); };
+    const movers = G.ruin.movers(scene); movers(); let time = 0; sp.tick = (dt) => { movers(); time += dt; for (const f of ticks) f(dt, time); sun.target.position.copy(P.pos); sun.position.set(P.pos.x + 24, P.pos.y + 60, P.pos.z + 22); };
     return sp;
   };
 

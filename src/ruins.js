@@ -7,12 +7,13 @@
   // ---- The stone ----
   const NOISE = "\nfloat rh(vec3 p){ p=fract(p*.3183099+vec3(.71,.113,.419)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\nfloat rn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n";
   // o: color, line (joints), vertex (colors from the blocks), pave: "" for blocks that have real joints, "floor" for flagstones, "brick" for courses drawn on. moss: 0 to 1
-  RU.stone = (o) => {
-    const key = JSON.stringify(o); if (cache[key]) return cache[key];
-    const m = (cache[key] = new T.MeshLambertMaterial({ color: o.color ?? 0xffffff, vertexColors: !!o.vertex })), moss = o.moss ?? 0.8;
+  // home: where a moving piece was when it was made. Its cracks and moss are worked out there, so they travel with it
+  RU.stone = (o, home) => {
+    const key = JSON.stringify(o); if (cache[key] && !home) return cache[key];
+    const m = new T.MeshLambertMaterial({ color: o.color ?? 0xffffff, vertexColors: !!o.vertex }), moss = o.moss ?? 0.8; m.userData.stone = o; if (!home) cache[key] = m;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { ln: { value: new T.Color(o.line ?? 0x4a443f) }, green: { value: new T.Color(o.green ?? 0x5f7a35) } });
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 wp; varying vec3 wn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz; wn=normalize(mat3(modelMatrix)*normal);");
+      Object.assign(s.uniforms, { ln: { value: new T.Color(o.line ?? 0x4a443f) }, green: { value: new T.Color(o.green ?? 0x5f7a35) } }, home && { home: { value: home } });
+      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 wp; varying vec3 wn;${home ? " uniform mat4 home;" : "\n#define home modelMatrix"}`).replace("#include <begin_vertex>", "#include <begin_vertex>\nwp=(home*vec4(position,1.)).xyz; wn=normalize(mat3(home)*normal);");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 wp; varying vec3 wn; uniform vec3 ln,green; float bump=0.;" + NOISE)
       .replace("#include <color_fragment>", `#include <color_fragment>
         float dist=length(vViewPosition), near=clamp(1.3-dist*.035,0.,1.); vec3 an=abs(wn); float big=rn(wp*.55), mid=rn(wp*2.6), fine=near>0.?rn(wp*11.):.5, grit=near>0.?rn(wp*34.):.5;
@@ -28,7 +29,16 @@
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         { vec3 qx=dFdx(-vViewPosition), qy=dFdy(-vViewPosition), r1=cross(qy,normal), r2=cross(normal,qx); float dt=dot(qx,r1); vec3 gr=sign(dt)*(dFdx(bump)*r1+dFdy(bump)*r2); normal=normalize(abs(dt)*normal-gr*.8); }`)
       .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>");
-    }; m.customProgramCacheKey = () => `stone${o.pave || ""}${moss}${!!o.vertex}`; return m;
+    }; m.customProgramCacheKey = () => `stone${o.pave || ""}${moss}${!!o.vertex}${!!home}`; return m;
+  };
+  // Watches a room's stonework, and gives any piece that starts to move a stone of its own. Call the result every frame
+  RU.movers = (scene) => {
+    let list = null, n = 0; const apart = (a, b) => { for (let i = 0; i < 16; i++) if (U.abs(a[i] - b[i]) > 1e-4) return true; };
+    return () => {
+      if (!list) { list = []; scene.updateMatrixWorld(true); scene.traverse((m) => { if (m.isMesh && m.material.userData?.stone) list.push([m, m.matrixWorld.clone()]); }); return; }
+      // Many start from the same spot, so shift the pattern to keep them from all looking alike
+      list = list.filter(([m, home]) => { if (!apart(m.matrixWorld.elements, home.elements)) return true; if (U.hypot(home.elements[12], home.elements[14]) < 6) { n++; home.elements[12] += n * 5.3; home.elements[14] += n * 3.7; } m.material = RU.stone(m.material.userData.stone, home); });
+    };
   };
 
   // ---- Making things out of blocks. A pile gathers triangles, then becomes one mesh ----
