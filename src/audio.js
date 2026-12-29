@@ -3,11 +3,11 @@
 "use strict";
 (() => {
   const A = (G.audio = {}), M = Math, R = (n, k = 0.06) => n * (1 + (M.random() * 2 - 1) * k), up = (n) => M.pow(2, M.min(n || 0, 24) / 24);
-  let ac, sfx, mus, verb, noise, wind, rain, drone, duck, fightBus, bus, send, curve, own = false;
+  let ac, sfx, mus, verb, noise, wind, rain, drone, duck, fightBus, bus, send, curve, own = false, crew = null, voices = 0;
 
   // ---- The desk ----
   A.open = (context, solo) => {
-    ac = context; own = !!solo; const out = ac.createDynamicsCompressor(); out.threshold.value = -7; out.knee.value = 5; out.ratio.value = 14; out.attack.value = 0.001; out.release.value = 0.12; const cap = ac.createGain(); cap.gain.value = 0.86; out.connect(cap); cap.connect(ac.destination);
+    ac = context; own = !!solo; voices = 0; crew = null; for (const k in last) delete last[k]; const out = ac.createDynamicsCompressor(); out.threshold.value = -7; out.knee.value = 5; out.ratio.value = 14; out.attack.value = 0.001; out.release.value = 0.12; const cap = ac.createGain(); cap.gain.value = 0.86; out.connect(cap); cap.connect(ac.destination);
     sfx = ac.createGain(); sfx.connect(out); mus = ac.createGain(); duck = ac.createGain(); mus.connect(duck); duck.connect(out);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = M.random() * 2 - 1;
     // A room to hear it all in
@@ -19,18 +19,20 @@
     const bed = (type, freq, q = 1) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx); s.start(); return { f, g }; }; wind = bed("lowpass", 240, 0.4); rain = bed("bandpass", 1500, 0.5);
     drone = ac.createGain(); drone.gain.value = 0; drone.connect(duck); for (const f of [55, 55.4, 82.2]) { const o = ac.createOscillator(), lp = ac.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 210; o.connect(lp); lp.connect(drone); o.start(); } A.volumes();
   };
-  A.wake = () => { if (ac) { if (ac.state === "suspended") ac.resume().catch(() => {}); return; } try { A.open(new AudioContext({ latencyHint: "interactive" })); } catch {} };
+  A.wake = () => { if (ac) { if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {}); return; } try { A.open(new AudioContext({ latencyHint: 0.02 })); } catch {} };
   A.volumes = () => { if (!ac || own) return; sfx.gain.value = G.settings.sfx * 1.7; mus.gain.value = G.settings.music * 0.75; };
 
   // ---- Building blocks. rise: seconds to full volume, so 0.001 is a knock and 0.06 a whoosh ----
+  // Unplug a sound the moment it ends. Left to the browser, finished ones pile up in a big fight until it can't keep up and everything goes quiet
+  const track = (src, ...nodes) => { const c = crew, desk = ac, k = c?.tune ? 0 : 1; voices += k; if (c) c.n++; src.onended = () => { for (const q of [src, ...nodes]) q.disconnect(); if (desk === ac) voices -= k; if (c && !--c.n) for (const q of c.nodes) q.disconnect(); }; };
   const shape = (g, t, vol, rise, len) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(vol * 0.015, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.015); };
-  const tone = (f0, f1, len, vol = 0.2, type = "sine", at = 0, o = {}) => { const t = ac.currentTime + at, q = ac.createOscillator(), g = ac.createGain(); q.type = type; q.frequency.setValueAtTime(M.max(20, f0), t); q.frequency.exponentialRampToValueAtTime(M.max(20, f1), t + (o.drop || len)); shape(g, t, vol, o.rise || 0.003, len); let n = q; if (o.cut) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(o.cut, t); if (o.cut1) f.frequency.exponentialRampToValueAtTime(o.cut1, t + len); f.Q.value = o.q || 0.7; q.connect(f); n = f; } n.connect(g); g.connect(o.out || bus); q.start(t); q.stop(t + len + 0.02); };
-  const hiss = (f0, f1, len, vol = 0.2, type = "bandpass", at = 0, q = 1, o = {}) => { const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (o.mid) { f.frequency.exponentialRampToValueAtTime(o.mid, t + (o.rise || len / 2)); } f.frequency.exponentialRampToValueAtTime(f1, t + len); shape(g, t, vol, o.rise || 0.001, len); s.connect(f); f.connect(g); g.connect(o.out || bus); s.start(t, M.random() * 1.5); s.stop(t + len + 0.02); };
+  const tone = (f0, f1, len, vol = 0.2, type = "sine", at = 0, o = {}) => { const t = ac.currentTime + at, q = ac.createOscillator(), g = ac.createGain(); q.type = type; q.frequency.setValueAtTime(M.max(20, f0), t); q.frequency.exponentialRampToValueAtTime(M.max(20, f1), t + (o.drop || len)); shape(g, t, vol, o.rise || 0.003, len); let n = q; if (o.cut) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(o.cut, t); if (o.cut1) f.frequency.exponentialRampToValueAtTime(o.cut1, t + len); f.Q.value = o.q || 0.7; q.connect(f); n = f; } n.connect(g); g.connect(o.out || bus); if (n === q) track(q, g); else track(q, n, g); q.start(t); q.stop(t + len + 0.02); };
+  const hiss = (f0, f1, len, vol = 0.2, type = "bandpass", at = 0, q = 1, o = {}) => { const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (o.mid) { f.frequency.exponentialRampToValueAtTime(o.mid, t + (o.rise || len / 2)); } f.frequency.exponentialRampToValueAtTime(f1, t + len); shape(g, t, vol, o.rise || 0.001, len); s.connect(f); f.connect(g); g.connect(o.out || bus); track(s, f, g); s.start(t, M.random() * 1.5); s.stop(t + len + 0.02); };
   // Hard wood struck: partials that aren't quite in tune, gone in an instant
   const wood = (f, vol, at = 0) => { for (const [k, v, l] of [[1, 1, 0.085], [2.71, 0.55, 0.05], [5.15, 0.3, 0.026]]) tone(f * k, f * k * 0.97, l, vol * v, "sine", at, { rise: 0.0008 }); hiss(R(4200), 2500, 0.014, vol * 1.1, "bandpass", at, 0.6); };
   const thud = (f0, f1, len, vol, at = 0) => { tone(f0, f1, len, vol, "sine", at, { drop: len * 0.35, rise: 0.002 }); };
   // The same, pushed until it growls
-  const dirty = (f) => { const w = ac.createWaveShaper(), g = ac.createGain(), was = bus; w.curve = curve; g.gain.value = 0.5; w.connect(g); g.connect(was); bus = w; f(); bus = was; };
+  const dirty = (f) => { const w = ac.createWaveShaper(), g = ac.createGain(), was = bus; w.curve = curve; g.gain.value = 0.5; w.connect(g); g.connect(was); if (crew) crew.nodes.push(w, g); bus = w; f(); bus = was; };
   const chord = (l, len, vol, gap = 0, type = "triangle") => l.forEach((f, i) => tone(f, f, len, vol, type, i * gap, { rise: 0.006 }));
 
   const S = {
@@ -73,10 +75,12 @@
   const LOUD = { grab: 2.6, zip: 3.2, grind: 3, bat: 1.5, bowl: 1.8, lift: 1.3, crumble: 1.4, smack: 2.1, boot: 2, clang: 2, tell: 1.8, reflect: 1.7, gem: 1.6, howl: 1.5, shoot: 2.4, land: 1.7, orb: 2.2, step: 1.7, jump: 1.6, blink: 2.2, daze: 1.6, sent: 1.5, menu: 3, back: 2, ok: 1.5, bad: 1.6, splash: 1.6, thunder: 1.6, skid: 1.2, heal: 1.3 };
   // How much of each goes to the room
   const WET = { poof: 0.4, gem: 0.4, find: 0.45, howl: 0.4, boom: 0.55, bat: 0.25, bowl: 0.18, burst: 0.2, lift: 0.3, grind: 0.2, zip: 0.12, crack: 0.34, bootHeavy: 0.3, thump: 0.36, splat: 0.2, storm: 0.6, perfect: 0.5, banish: 0.4, clang: 0.3, reflect: 0.35, smack: 0.1, boot: 0.1, seal: 0.6, chime: 0.4, level: 0.5, dark: 0.5, open: 0.5, warp: 0.4, whoosh: 0.12, swing: 0.05, daze: 0.2, full: 0.4, sent: 0.2, shoot: 0.2, blink: 0.25 }, HEAVY = { boom: 0.45, crack: 0.55, bootHeavy: 0.6, thump: 0.6, storm: 0.25, perfect: 0.3 }, last = {};
+  // With this many voices going, only what you need to hear still gets in
+  const FULL = 110, MUST = { tell: 1, hurt: 1, storm: 1, perfect: 1, full: 1, level: 1, seal: 1, beat: 1, daze: 1 }; A.voices = () => voices;
   A.play = (name, pos, arg) => {
-    if (!ac || (ac.state !== "running" && !own) || !S[name]) return; const t = ac.currentTime; if (!own && t - (last[name] || -1) < 0.03 && name !== "orb") return; last[name] = t;
+    if (!ac || (ac.state !== "running" && !own) || !S[name]) return; const t = ac.currentTime; if (!own && t - (last[name] || -1) < 0.03 && name !== "orb") return; if (voices > FULL && !own && !MUST[name]) return; last[name] = t;
     let vol = 1, pan = 0; if (pos && G.player) { const d = pos.distanceTo(G.player.pos); if (d > 48) return; vol = 1 / (1 + M.max(0, d - 3) * 0.09); const y = G.cam.yaw; pan = d > 1 ? (((pos.x - G.player.pos.x) * M.cos(y) - (pos.z - G.player.pos.z) * M.sin(y)) / M.max(6, d)) * 0.8 : 0; }
-    try { const g = ac.createGain(), p = ac.createStereoPanner(); g.gain.value = vol * (LOUD[name] || 1); p.pan.value = G.clamp(pan, -1, 1); g.connect(p); p.connect(sfx); if (WET[name]) { send = ac.createGain(); send.gain.value = WET[name]; g.connect(send); send.connect(verb); } bus = g; S[name](arg); } catch (e) { A.error = `${name}: ${e.message}`; } bus = sfx;
+    try { const g = ac.createGain(), p = ac.createStereoPanner(); g.gain.value = vol * (LOUD[name] || 1); p.pan.value = G.clamp(pan, -1, 1); g.connect(p); p.connect(sfx); crew = { n: 0, nodes: [g, p] }; if (WET[name]) { send = ac.createGain(); send.gain.value = WET[name]; g.connect(send); send.connect(verb); crew.nodes.push(send); } bus = g; S[name](arg); } catch (e) { A.error = `${name}: ${e.message}`; } bus = sfx; crew = null;
     if (HEAVY[name] && duck && !own) { duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(HEAVY[name], t); duck.gain.linearRampToValueAtTime(1, t + 0.32); }
   };
 
@@ -96,7 +100,7 @@
   let partyBus = null, partyEnd = 0;
   A.hush = () => { if (partyBus && ac.currentTime < partyEnd) { partyBus.gain.cancelScheduledValues(ac.currentTime); partyBus.gain.setTargetAtTime(0, ac.currentTime, 0.12); } partyEnd = 0; };
   A.party = (n) => {
-    if (!ac || (ac.state !== "running" && !own)) return; A.hush(); const b = G.BEAT, { chords, tune } = PARTY[n % PARTY.length], key = 60 + [0, 2, -3, 5][n % 4], o = { out: (partyBus = ac.createGain()) }; partyBus.gain.value = G.settings.music * 0.8; partyBus.connect(own ? bus : duck); partyEnd = ac.currentTime + 18 * b;
+    if (!ac || (ac.state !== "running" && !own)) return; A.hush(); const b = G.BEAT, { chords, tune } = PARTY[n % PARTY.length], key = 60 + [0, 2, -3, 5][n % 4], o = { out: (partyBus = ac.createGain()) }; partyBus.gain.value = G.settings.music * 0.8; partyBus.connect(own ? bus : duck); crew = { n: 0, nodes: [partyBus], tune: true }; partyEnd = ac.currentTime + 18 * b;
     const at = (i) => 0.03 + i * b, chordAt = (i) => chords[i >= 14 ? 4 : M.floor(i / 4)], clap = (t, v) => { for (const d of [0, 0.011, 0.022]) hiss(R(1700), 1100, 0.09, v, "bandpass", t + d, 0.8, o); };
     for (let i = 0; i < 16; i++) {
       const c = chordAt(i), root = key - 24 + (c[0] > 6 ? c[0] - 12 : c[0]); tone(140, 46, 0.15, 0.5, "sine", at(i), { ...o, drop: 0.05, rise: 0.001 }); if (i % 2) clap(at(i), 0.26); if (i > 13) clap(at(i + 0.5), 0.2); for (const h of [0, 0.5]) hiss(8500, 7500, h ? 0.05 : 0.025, 0.05, "highpass", at(i + h), 1, o);
@@ -104,9 +108,12 @@
     }
     // A whistle on top of a plucked string
     for (const [i, q, len] of tune) { const f = N(key + q); tone(f, f, b * len * 0.95, 0.12, "triangle", at(i), { ...o, rise: 0.008 }); tone(f * 2, f * 2, b * len * 0.6, 0.035, "sine", at(i), o); tone(f, f, b * M.min(len, 0.5), 0.05, "square", at(i), { ...o, cut: 2600, cut1: 800 }); }
-    for (const q of [-24, -12, 0, 4, 7, 12, 16, 24]) tone(N(key + q), N(key + q), b * 2, q < 0 ? 0.16 : 0.07, "triangle", at(16) + M.max(0, q) * 0.003, { ...o, rise: 0.004 }); hiss(6500, 3500, 0.9, 0.16, "highpass", at(16), 0.7, o); clap(at(16), 0.3);
+    for (const q of [-24, -12, 0, 4, 7, 12, 16, 24]) tone(N(key + q), N(key + q), b * 2, q < 0 ? 0.16 : 0.07, "triangle", at(16) + M.max(0, q) * 0.003, { ...o, rise: 0.004 }); hiss(6500, 3500, 0.9, 0.16, "highpass", at(16), 0.7, o); clap(at(16), 0.3); crew = null;
   };
+  // If the sound stops by itself (another device took over, say), start it again, on a new desk if need be
+  let clock = -1, still = 0, tried = 0; const mind = () => { const now = performance.now(); if (own || !ac.close || document.hidden) { still = now; return; } if (ac.state === "running" && ac.currentTime !== clock) { clock = ac.currentTime; still = now; return; } if (now - tried < 1500) return; tried = now; if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {}); if (now - still > 4000 && (ac.state === "running" || ac.state === "closed")) { const old = ac; ac = null; still = now; next = partyEnd = 0; was = false; if (old.state !== "closed") old.close().catch(() => {}); A.wake(); } };
   A.update = (gloom, fight, wet) => {
+    if (ac) mind();
     if (!ac || own || ac.state !== "running") return; const t = ac.currentTime, on = G.mode !== "title", rage = G.player.rage > 0, boss = !!G.story.boss(), party = t < partyEnd; if (party && fight) A.hush();
     /* Barely there, and never louder for running */ wind.g.gain.setTargetAtTime(on ? 0.007 + gloom * 0.007 : 0.004, t, 0.8); wind.f.frequency.setTargetAtTime(230 + M.sin(t * 0.4) * 50, t, 0.8); rain.g.gain.setTargetAtTime(wet * 0.016, t, 0.8); drone.gain.setTargetAtTime(fight ? 0.02 : gloom * 0.08, t, 0.8);
     if (fight && !was) { beat = 0; next = t + 0.03; } if (fight !== was) fightBus.gain.setTargetAtTime(fight ? G.settings.music * 0.85 : 0, t, fight ? 0.05 : 0.7); else if (fight) fightBus.gain.setTargetAtTime(G.settings.music * 0.85, t, 0.2); was = fight; if (next < t - 0.3) next = t + 0.02;
