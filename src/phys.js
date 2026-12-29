@@ -97,4 +97,11 @@
     if (best) best.pos = G.v3(a.x + dx * best.t, a.y + dy * best.t, a.z + dz * best.t);
     return best;
   };
+  // Can a blow from here land on that, or is there a wall between? who: { pos, r, h, floor }. floor: what the one hitting stands on.
+  // Any part of it showing will do. Hills, poles thin enough to swing round, and what either one stands on don't count
+  G.reaches = (from, who, floor, sp = G.space) => {
+    const flat = { near: sp.near }, skip = (b) => b === floor || b === who.floor || b === who.self || b.top || Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 1.45, p = who.pos, h = who.h || 1, dx = p.x - from.x, dz = p.z - from.z, l = Math.hypot(dx, dz) || 1, s = (who.r || 0.4) * 0.8, sx = (-dz / l) * s, sz = (dx / l) * s, high = G.v3(from.x, from.y + 0.6, from.z);
+    const clear = (a, x, y, z) => !G.cast(a, G.v3(x, y, z), flat, skip);
+    return clear(from, p.x, p.y + h * 0.55, p.z) || clear(high, p.x, p.y + h * 0.9, p.z) || clear(from, p.x + sx, p.y + h * 0.55, p.z + sz) || clear(from, p.x - sx, p.y + h * 0.55, p.z - sz);
+  };
 })();

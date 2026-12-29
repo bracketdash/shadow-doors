@@ -54,6 +54,7 @@ The table uses Xbox names. The game shows the names on the controller you're hol
 - A yellow glow at the side of the screen means a shade is close but out of view. Turn the camera that way to see it.
 - The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
 - Swing as a caster's shot arrives to knock it back.
+- Walls stop blows, yours and the shades'. X won't aim at a shade behind one, but you can still reach round a thin pillar.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
 - Round the mini-map, the green bar is health and the gold one is Storm. The LVL badge under it has your level, and its blue ring fills with EXP. Each level adds health and strength.
 - Health comes back when a fight is over.
