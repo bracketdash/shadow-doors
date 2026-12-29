@@ -88,11 +88,13 @@
     if (e.gone) return; const l = e.sp.enemies, i = l.indexOf(e); if (i >= 0) l.splice(i, 1); e.gone = true; e.act = null; if (e.trail) G.actors.remove(e.trail.mesh); for (const c of e.cape || []) G.actors.remove(c.mesh); P.sent++; e.t = 0.72; e.fade = 0.075; e.size0 = e.rig.root.scale.x; gone.push(e); e.rig.flash(1, 0x1c0838); if (!l.some((x) => !x.gone) && G.space.enemies === l && !e.quiet) G.slowT = 0.5; if (e.sp !== G.space) return;
     const m = mid(e), big = e.h / 1.55, d = G.v3(dir.x, 0, dir.z); if (d.lengthSq() < 0.01) d.z = 1; d.normalize(); const h = m.clone().addScaledVector(d, 1.5 + big * 0.5).add(G.v3(0, 0.75 + big * 0.35, 0)); if (e.sp.outside) h.y = U.max(h.y, G.world.ground(h.x, h.z) + 0.8);
     G.popT = 0.3; F.cloud(m, h, G.clamp(big, 0.7, 2.6), { dir: d, tall: e.h }); F.burst(m, 0xa04dff, 1 + big * 0.35); e.hole = [h, 0.5 + big * 0.42]; if (e.bomb && !e.went) G.scenery.boom(e.pos.clone().setY(e.pos.y + 0.5), 3.8, 30, 0xff8a2a); G.audio.play("poof", e.pos);
+    // What it was carrying flies out with the burst
+    F.spill(U.round(e.exp * (1 + tier() * 0.12)), m, P.hp < P.max * 0.55 || U.random() < 0.18 ? (e.tough ? 4 : 1) : 0, U.random() < 0.3 ? (e.tough ? 3 : 1) : 0);
   };
   E.banish = banish;
   const fliers = (real) => { for (let i = gone.length - 1; i >= 0; i--) { const e = gone[i], r = e.rig.root; e.t -= real; if (e.fade > 0) { e.fade -= real; r.scale.setScalar(e.size0 * (1 + (0.075 - e.fade) * 3.2)); if (e.fade <= 0 || e.sp !== G.space) { e.fade = 0; e.sp.scene.remove(r); } } if (e.hole && !e.door && e.t < 0.58 && e.sp === G.space) e.door = portal(...e.hole, 0.74); if (e.t <= 0) { gone.splice(i, 1); if (e.sp === G.space && e.door) pay(e); } } };
   // The last wisps are in: it snaps shut, and gives up what it was carrying
-  const pay = (e) => { const c = e.door.position; { F.puff(c, { n: 14, color: [0x9b3dff, 0xffffff], life: 0.35, speed: 6, size: 0.24 }); F.ring(c, 1.2 + e.h * 0.25, 0x9b3dff, 0.26); G.audio.play("banish"); F.spill(U.round(e.exp * (1 + tier() * 0.12)), c, P.hp < P.max * 0.55 || U.random() < 0.18 ? (e.tough ? 4 : 1) : 0, U.random() < 0.3 ? (e.tough ? 3 : 1) : 0); } };
+  const pay = (e) => { const c = e.door.position; { F.puff(c, { n: 14, color: [0x9b3dff, 0xffffff], life: 0.35, speed: 6, size: 0.24 }); F.ring(c, 1.2 + e.h * 0.25, 0x9b3dff, 0.26); G.audio.play("banish"); } };
 
   // ---- What they throw, and what you knock back ----
   G.shots = []; G.clearShots = () => { for (const s of G.shots) s.m.parent?.remove(s.m); G.shots.length = 0; for (const e of gone) e.sp.scene.remove(e.rig.root); gone.length = 0; };
@@ -207,12 +209,12 @@
   // ---- The Doorwright: blades up close, bolts from afar, rings to jump, and shades to help him ----
   const vanish = (e, to) => { F.puff(mid(e), { n: 26, color: [0x9b3dff, 0xff4d6d], speed: 5, size: 0.4 }); portal(mid(e), 1.7, 0.4); G.audio.play("warp"); e.pos.copy(to); e.vel.set(0, 0, 0); for (const c of e.cape) c.reset(); portal(mid(e), 1.7, 0.4); F.puff(mid(e), { n: 26, color: [0x9b3dff, 0xff4d6d], speed: 5, size: 0.4 }); };
   const spot = (e, far) => { const c = e.arena, a = U.atan2(c.z - P.pos.z, c.x - P.pos.x) + G.rand(-0.8, 0.8), p = G.v3(P.pos.x + U.cos(a) * far, 0, P.pos.z + U.sin(a) * far); p.y = floorAt(p.x, p.z, e.home.y + 1); return p; };
-  E.bossHit = (e, o) => { const third = U.ceil((e.hp / e.max) * 3); if (third < (e.third ?? 3)) { e.third = third; react(e, "back", o.mirrored, 0.9); e.vel.set(o.dir.x * 9, 3, o.dir.z * 9); e.phase = 3 - third; e.calls = 1; e.hits = 0; e.wait = 0.4; F.ring(mid(e), 7, 0xff4d6d, 0.5); G.slowT = 0.45; G.audio.play("dark"); F.spill(20, mid(e), 4); return; } if (!e.act || o.heavy) { react(e, o.from, o.mirrored, 0.3); e.vel.addScaledVector(o.dir, o.heavy ? 6 : 2.2); } if (e.hits >= 7 - e.phase) { e.hits = 0; e.react = null; vanish(e, spot(e, 8)); e.wait = 0.15; e.then = G.pick(["cast", "stab", "stomp"]); } };
+  E.bossHit = (e, o) => { const third = U.ceil((e.hp / e.max) * 3); if (third < (e.third ?? 3)) { e.third = third; react(e, "back", o.mirrored, 0.9); e.vel.set(o.dir.x * 9, 3, o.dir.z * 9); e.phase = U.min(3 - third, e.top ?? 3); e.calls = e.helpers ?? 1; e.hits = 0; e.wait = 0.4; F.ring(mid(e), 7, 0xff4d6d, 0.5); G.slowT = 0.45; G.audio.play("dark"); F.spill(20, mid(e), 4); return; } if (!e.act || o.heavy) { react(e, o.from, o.mirrored, 0.3); e.vel.addScaledVector(o.dir, o.heavy ? 6 : 2.2); } if (e.hits >= 7 - e.phase) { e.hits = 0; e.react = null; vanish(e, spot(e, 8)); e.wait = 0.15; e.then = G.pick(["cast", "stab", "stomp"]); } };
   E.think = (e, dt, d) => {
-    if (e.talk || e.act) return; e.wait -= dt; turnTo(e, P.pos, 11, dt); const f = [-U.sin(e.yaw), -U.cos(e.yaw)], ph = (e.phase ||= 0), quick = 1 - ph * 0.12;
+    if (e.talk || e.act) return; e.wait -= dt; turnTo(e, P.pos, 11, dt); const f = [-U.sin(e.yaw), -U.cos(e.yaw)], ph = (e.phase ||= 0), quick = (1 - ph * 0.12) * (e.slow || 1);
     if (e.wait < 0) {
       if (e.calls > 0) { e.calls--; e.wait = 1; const l = [["imp", "imp"], ["imp", "imp", "imp"], ["shade", "shade", "imp"]][ph] || ["imp", "imp"]; for (const k of l) { const p = spot(e, 6); E.spawn(k, p, { pop: true, aware: true, camp: "boss", quiet: true }); } return; }
-      const r = U.random(), then = e.then; e.then = null; if (then === "cast" || (!then && r < 0.22 + (d > 7 ? 0.25 : 0))) { begin(e, "cast", { fan: 3 + ph, speed: 14 + ph * 2, quick }); return; } if (then === "stomp" || (!then && r > 0.86 && d < 11)) { begin(e, "stomp", { quick }); return; }
+      const r = U.random(), then = e.then; e.then = null; if (then === "cast" || (!then && r < 0.22 + (d > 7 ? 0.25 : 0))) { begin(e, "cast", { fan: (e.bolts || 3) + ph, speed: 14 + ph * 2, quick }); return; } if (then === "stomp" || (!then && r > 0.86 && d < 11)) { begin(e, "stomp", { quick }); return; }
       if (then === "stab" || (d > 4.5 && d < 13 && r < 0.6)) { begin(e, "stab", { lunge: 24, reach: 2.9, quick }); return; } if (d < e.near + 0.6) { begin(e, e.next(), { quick: quick * 0.92, reach: 2.9 }); return; }
     }
     if (d > 3) return [f[0], f[1], e.speed]; return [f[1] * e.side, -f[0] * e.side, 2.5];

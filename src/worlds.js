@@ -101,6 +101,9 @@
     ash: () => [0, 1].map((q) => [...[0, 1, 2, 3, 4, 5, 6].map((k) => [g.cyl(1, 1, 6 + ((k * 5 + q * 2) % 6), 6), [0x4b464f, 0x5d5660, 0x443f49][k % 3], k ? U.cos(k * 1.05) * 1.8 : 0, 0, k ? U.sin(k * 1.05) * 1.8 : 0]), [g.cone(2.4, 5, 6), 0xff6a2a, 0, -6, 0, U.PI]]),
   };
 
+  // Behind the last door: a piece of every land, broken off
+  { const all = Object.values(DECOR); DECOR.first = () => all.map((f, i) => f()[i % 2]); }
+
   // ---- Each world: route (what's before each room, then before the door), rooms [width, depth, cover], sky [below, above, horizon, cloud], fog, sun, and what's in the air [colors, rise, how much] ----
   G.WORLDS = {
     meadow: { route: [["isles", "carousel"], ["bars", "cliff"], ["carousel:2", "rail"]], rooms: [[27, 24, "poles"], [30, 24, "ring"]], sky: [[0.1, 0.2, 0.2], [0.3, 0.52, 0.5], [0.98, 0.8, 0.45], [0.4, 0.5, 0.3]], fog: 0x24443c, sun: 0xffe9b8, air: [[0xfff3b0, 0x9dff8a], 0.4, 9] },
@@ -115,6 +118,8 @@
     petal: { route: [["stream", "pad"], ["leaves", "bars"], ["stream:2", "rail"]], rooms: [[26, 24, "grove"], [30, 25, "keep"]], sky: [[0.24, 0.1, 0.2], [0.62, 0.38, 0.52], [1, 0.8, 0.78], [0.8, 0.4, 0.5]], fog: 0x5a2c46, sun: 0xffe0e8, air: [[0xffc4da, 0xf29bbd], -0.9, 26] },
     frost: { route: [["slide", "cliff"], ["pillars", "zip"], ["crumble", "lift"], ["slide:2", "cannon"]], rooms: [[27, 23, "ring"], [30, 22, "walls"], [28, 28, "keep"]], sky: [[0.08, 0.2, 0.34], [0.38, 0.58, 0.74], [0.9, 0.98, 1], [0.3, 0.7, 0.6]], fog: 0x3c5e78, sun: 0xf2fbff, air: [[0xffffff, 0xe4f6ff], -2.4, 34] },
     ash: { route: [["vents", "pad"], ["crumble", "lift"], ["zigzag", "vents:2"], ["cannon", "zip"]], rooms: [[26, 23, "poles"], [24, 28, "lanes"], [30, 27, "keep"]], sky: [[0.42, 0.08, 0.02], [0.14, 0.07, 0.09], [1, 0.32, 0.08], [0.4, 0.12, 0.05]], fog: 0x2c1214, sun: 0xffb08a, air: [[0xff7a2a, 0xffd257], 1.8, 22] },
+    // The last door asks for something from every other one
+    first: { route: [["carousel:2", "swings:2"], ["phase:2", "pistons:2", "rail"], ["jets:2", "stream:2", "caps:2"], ["slide:2", "vents:2", "cannon"], []], rooms: [[28, 24, "lanes"], [28, 26, "grove"], [30, 26, "keep"], [40, 38, "ring"]], sky: [[0.05, 0.01, 0.1], [0.2, 0.05, 0.2], [1, 0.2, 0.34], [0.5, 0.08, 0.4]], fog: 0x1c0a26, sun: 0xffc2cc, air: [[0xff4d7a, 0xb04dff], 0.9, 20] },
   };
   G.WORLDS.plain = { sky: [[0.1, 0.07, 0.22], [0.3, 0.22, 0.42], [0.85, 0.55, 0.42], [0.2, 0.32, 0.5]], fog: 0x1d1436, sun: 0xffe2c0, rooms: [] };
 

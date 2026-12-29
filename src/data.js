@@ -1,12 +1,13 @@
 // The numbers to tune first: levels, doors, and what waits behind each one.
 "use strict";
 // Goes up with every change, and shows on the title screen
-G.VERSION = "1.1.2"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
+G.VERSION = "1.2.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
 (() => {
-  G.LEVELS = 12;
-  G.need = (lv) => Math.round(60 * Math.pow(lv, 1.35)); // EXP to get from this level to the next
-  G.maxHp = (lv) => 100 + (lv - 1) * 14;
-  G.power = (lv) => 1 + (lv - 1) * 0.11;
+  // The story ends at about level 12. Past that it's all for fun: each level multiplies what you had, until nothing can stand up to you
+  G.LEVELS = 99; const STORY = 12, past = (lv, k) => Math.pow(k, Math.max(0, lv - STORY)), upTo = (lv) => Math.min(lv, STORY);
+  G.need = (lv) => Math.round(60 * Math.pow(upTo(lv), 1.35) * past(lv, 1.02)); // EXP to get from this level to the next
+  G.maxHp = (lv) => Math.round((100 + (upTo(lv) - 1) * 14) * past(lv, 1.035));
+  G.power = (lv) => (1 + (upTo(lv) - 1) * 0.11) * past(lv, 1.045);
   // How much of a hit you take. Shades take the same number of hits to beat either way
   G.hurts = { normal: 1.4, relaxed: 0.5 };
   // Every door is open from the start and can be shut in any order. Shades get tougher as more are shut.
@@ -26,6 +27,8 @@ G.VERSION = "1.1.2"; document.getElementById("version").textContent = `Version $
     ["ash", "Ember Door", -70, 870, [[["bomber", "bomber", "bomber", "guard"], ["reaper", "bomber", "bomber", "shade"]], [["roller", "roller", "hound", "hound"], ["chanter", "brute", "bomber", "bomber"]], [["reaper", "dancer", "lancer", "imp"], ["colossus", "hound", "hound", "chanter"]]]],
   ].map(([id, name, x, z, rooms], i) => ({ id, name, x, z, rooms, i, state: "open", found: true }));
   G.FINAL = { x: 0, z: -60, r: 33 };
+  // The last door stands at the back of that ring. It opens when the other twelve are shut, and the Doorwright waits in its last room
+  G.LAST = { id: "first", name: "The First Door", x: G.FINAL.x, z: G.FINAL.z - 14, i: 12, final: true, found: true, get state() { return G.story.final; }, rooms: [[["hound", "hound", "lancer", "imp", "imp"], ["reaper", "dancer", "bomber", "bomber"]], [["guard", "roller", "wisp", "wisp"], ["chanter", "dancer", "dancer", "shade"], ["brute", "reaper", "hound", "hound"]], [["reaper", "reaper", "caster", "imp"], ["colossus", "lancer", "bomber", "bomber"]], [["boss"]]] };
 // Old fighting rings: level ground, columns and walls. You start in the first, and the others have a rift in the middle
   G.RUINS = [{ name: "The Old Ring", x: -40, z: 310 }, { name: "Fern Ring", x: 385, z: -60 }, { name: "Salt Ring", x: 190, z: 490 }, { name: "Sand Ring", x: -760, z: 70 }, { name: "Blossom Ring", x: -560, z: 610 }, { name: "Ash Ring", x: 40, z: 800 }];
   // Lands with a look of their own. ground, grass (0 to 1), the color of a shade's edge, and who's about

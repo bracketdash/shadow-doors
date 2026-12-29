@@ -235,7 +235,7 @@
   };
   for (const d of G.DOORS) d.site = stone(d.x, d.y, d.z);
   W.final = stone(G.FINAL.x, ground(G.FINAL.x, G.FINAL.z), G.FINAL.z - 14, 2.1);
-  W.final.boxes = sp.boxes.slice(-8);
+  W.final.boxes = sp.boxes.slice(-8); G.LAST.y = ground(G.FINAL.x, G.FINAL.z) + 0.8; // his steps are taller
   W.refresh = () => {
     for (const d of G.DOORS) { const s = d.site; s.shut.solid = d.state !== "dormant"; s.p.visible = d.state !== "dormant"; s.p.material.uniforms.c.value.set(d.state === "open" ? 0x9b3dff : 0xffc45a); s.p.material.uniforms.k.value = d.state === "open" ? 1 : 0.35; s.beam.visible = d.state === "open"; s.light.visible = d.state === "sealed"; }
     const f = W.final, on = G.story.final !== "hidden"; f.m.visible = on; f.p.visible = on; for (const b of f.boxes) b.solid = on; f.beam.visible = G.story.final === "open"; f.light.visible = G.story.final === "sealed"; f.p.material.uniforms.c.value.set(G.story.final === "sealed" ? 0xffc45a : 0xff2d5e);

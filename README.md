@@ -8,8 +8,9 @@ A 3D action game for the browser, made for a controller: Xbox, PlayStation, Swit
 2. Press any button to wake the controller. The title screen says when it's ready.
 3. Choose **New game** for the story. It starts with a short tutorial, which View skips; **Tutorial** on the title screen plays it again. **Gauntlet** is endless waves in a ring. The version number is in the bottom corner.
 4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order.
-5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end.
-6. When all twelve are shut, go to the middle of the island for the Doorwright.
+5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end. Rowan dances when a door shuts; press anything to cut it short.
+6. The Doorwright comes looking for you after your fourth door, and again, stronger, after your eighth.
+7. When all twelve are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Go in, get through its level, beat the Doorwright in the last room, and seal his door. If he beats you, you start again at his room.
 
 | Button | Does | Keyboard and mouse |
 | --- | --- | --- |
@@ -57,6 +58,8 @@ The table uses Xbox names. The game shows the names on the controller you're hol
 - Walls stop blows, yours and the shades'. X won't aim at a shade behind one, but you can still reach round a thin pillar.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
 - Round the mini-map, the green bar is health and the gold one is Storm. The LVL badge under it has your level, and its blue ring fills with EXP. Each level adds health and strength.
+- Levels go up to 99. The story ends at about level 12; after that each level multiplies your strength and health, up to about 100 times the strength you began with.
+- Rowan swims as fast as he runs, and you can click the stick to sprint in the water too.
 - Health comes back when a fight is over.
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
 
@@ -107,7 +110,7 @@ This version is about the fighting and getting about. There are no villages or p
 Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js in `vendor/`.
 
 - `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. It also has the version number, `G.VERSION`: raise it with every change. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
-- `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js` and `src/moves5.js` (flips, wall kicks and balancing) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
+- `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js`, `src/moves5.js` (flips, wall kicks and balancing) and `src/moves6.js` (the dances, timed in beats to match `A.party` in `src/audio.js`) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
 - `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them, `src/looks.js` every shade, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
 - `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into.
@@ -116,8 +119,8 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
 - `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the towers, sky islands and everything to climb outside.
 - `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
-- `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
-- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the last fight and the save.
+- `src/rifts.js` runs the fights out on the land, and the portals before the last door. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
+- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is), the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
 - `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds.
 
@@ -128,6 +131,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/bot.js` plays with a pretend controller, and replaces the saved game. `bot.checks()` tries each move and screen, `bot.story(0.7)` plays the story (the number is how often it dodges, 0 to 1), and `bot.walks()` walks from the first ring to every door. `bot.story()` skips the walks. `bot.tour("hill")` does only the jumping behind one door, and `bot.climb([[x, y, z], …], [x, y, z, 0])` climbs a list of places from a start.
 - `tests/bot2.js` (paste it after `bot.js`): `bot.news()` checks combos by level, crystals and lines after a fall, `bot.lesson()` plays the tutorial, and `bot.reach()` checks that X reaches shades far off or below.
 - `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door.
+- `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
 - `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.
 - `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
 - `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.

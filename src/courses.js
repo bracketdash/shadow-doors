@@ -91,7 +91,7 @@
   X.update = (dt) => {
     for (const c of X.list) { const d = seen(c), on = d < FAR || (c.fire && d < 900); if (c.root.visible !== on) c.root.visible = on; if (d < 150) { c.time += dt; for (const f of c.ticks) f(dt, c.time); } }
     // Crystals grow while there's a fight worth having
-    const rift = G.rifts.active, boss = G.story.boss(), at = rift || (boss && G.FINAL); boom -= dt; if (!at) { if (boom < -1 && G.scenery.crystals.some((c) => c.sp === sp)) for (const c of [...G.scenery.crystals]) if (c.sp === sp) c.drop(); return; } if (boom <= 0 && G.scenery.crystals.filter((c) => c.sp === sp).length < 2) { boom = 7; const a = U.random() * 6.3, R = rift ? G.rand(3, 6) : G.rand(5, 13), x = at.x + U.cos(a) * R, z = at.z + U.sin(a) * R; if (U.hypot(x - P.pos.x, z - P.pos.z) > 3) G.scenery.crystal(x, sp.top(x, z), z, sp); else boom = 0.4; }
+    const rift = G.rifts.active, boss = sp === G.space && G.story.boss(), at = rift || (boss && boss.arena); boom -= dt; if (!at) { if (boom < -1 && G.scenery.crystals.some((c) => c.sp === sp)) for (const c of [...G.scenery.crystals]) if (c.sp === sp) c.drop(); return; } if (boom <= 0 && G.scenery.crystals.filter((c) => c.sp === sp).length < 2) { boom = 7; const a = U.random() * 6.3, R = rift ? G.rand(3, 6) : G.rand(5, 13), x = at.x + U.cos(a) * R, z = at.z + U.sin(a) * R; if (U.hypot(x - P.pos.x, z - P.pos.z) > 3) G.scenery.crystal(x, sp.top(x, z), z, sp); else boom = 0.4; }
   };
   X.update(0);
 })();

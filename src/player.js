@@ -73,7 +73,7 @@
       if (P.counter > 0 && can("counter") && aimFor(RANGE.counter)) k = "counter";
       else if (air && under()) k = "plunge";
       else if (air) k = P.jumped > 1 && !P.dove && !P.airHits && can("dive") ? "dive" : P.airHits >= P.airLen() ? "airEnd" : "air";
-      else if (near?.state === "daze" || (near && !near.boss && !near.shield && P.combo > 0 && near.hp < 24 * G.power(P.lv) && G.flat(near.pos, P.pos) < 3 + near.r && near.pos.y - P.pos.y < 1.3 && U.random() < 0.6)) k = "send"; // One more would do it, so make it a good one
+      else if (near?.state === "daze" || (near && !near.boss && !near.shield && P.combo > 0 && near.hp < 24 * U.min(2.3, G.power(P.lv)) && G.flat(near.pos, P.pos) < 3 + near.r && near.pos.y - P.pos.y < 1.3 && U.random() < 0.6)) k = "send"; // One more would do it, so make it a good one
       else if ((P.act?.kind === "dodge" || (speed > 8.4 && P.combo === 0)) && (near ? G.flat(near.pos, P.pos) - near.r > 1.7 : true)) k = "dash";
       else if (P.combo >= 2 && P.gap > 0.34 && can("crowd") && (aimFor(3.8) || !distant())) k = "crowd";
       else if (P.combo >= P.len()) { k = "finish"; const many = G.space.enemies.filter((e) => !e.gone && G.flat(e.pos, P.pos) < 3.8 + e.r).length, r = U.random(); if (many > 2 && r < 0.4 && can("crowd")) k = "crowd"; else if (near && !near.tough && r > 0.62 && can("launch")) k = "launch"; }
@@ -145,8 +145,8 @@
     if (P.state === "seal") { P.sealT -= dt; if (P.sealT <= 0) { P.state = "ground"; P.act = null; const f = P.sealDone; P.sealDone = null; f?.(); } return pose(dt); }
     if (I.hit.x) { buf.x = 0.24; P.big = false; } if (I.hit.rt && P.heat >= 100 && !P.ride && P.state !== "swim" && P.act?.kind !== "hurt") { I.hit.rt = false; storm(); } if (I.hit.y) buf.y = 0.14; if (I.hit.b || I.hit.rb) buf.b = 0.2; if (I.hit.rt) buf.a = 0.24; if (I.hit.a) { if (G.prompt) { I.hit.a = false; G.prompt.act(); if (G.mode !== "play" || P.state === "seal") return; } else buf.a = 0.24; }
     // Click the stick: flat out until you let go of it
-    P.askT = I.hit.l3 ? 0.3 : (P.askT || 0) - real; if (P.askT > 0 && mag > 0.3 && !P.ride && P.state !== "swim") { P.askT = 0; P.easeT = 0; // Every click is faster than you're going now. The gains shrink, but never to nothing
-      const v0 = U.hypot(P.vel.x, P.vel.z), had = P.sprint && P.rush > 0.5 ? U.max(P.top, v0) : v0; P.top = had < 16 ? SPEED + SPRINT : had + U.max(0.6, (44 - had) * 0.22); const kick = G.clamp((P.top - 17) / 20); P.sprint = true; if (P.act?.kind !== "hurt" && P.act?.kind !== "storm" && (P.act?.kind !== "attack" || (P.grounded && P.act.t / P.act.clip.dur > P.act.clip.next))) { if (P.grounded) { P.act = null; R.cut(0.06); } P.yaw = P.want; P.vel.x = -U.sin(P.want) * P.top; P.vel.z = -U.cos(P.want) * P.top; } P.rush = 1; G.audio.play("burst"); I.rumble(0.35 + kick * 0.4, 0.6, 130); C.punch = -0.7 - kick * 0.8; R.sq = -0.12; G.fx.ring(P.pos.clone().setY(P.pos.y + 0.12), 2.6 + kick * 1.6, kick > 0 ? 0xffe08a : 0xbfefff, 0.3, true); G.fx.puff(P.pos, { n: 18, color: 0xd9cdb0, dark: 0.55, speed: 5, up: 1, size: 0.42, life: 0.5 }); }
+    P.askT = I.hit.l3 ? 0.3 : (P.askT || 0) - real; if (P.askT > 0 && mag > 0.3 && !P.ride) { P.askT = 0; const wet = P.state === "swim"; P.easeT = 0; // Every click is faster than you're going now. The gains shrink, but never to nothing
+      const v0 = U.hypot(P.vel.x, P.vel.z), had = P.sprint && P.rush > 0.5 ? U.max(P.top, v0) : v0; P.top = had < 16 ? SPEED + SPRINT : had + U.max(0.6, (44 - had) * 0.22); const kick = G.clamp((P.top - 17) / 20); P.sprint = true; if (P.act?.kind !== "hurt" && P.act?.kind !== "storm" && (P.act?.kind !== "attack" || (P.grounded && P.act.t / P.act.clip.dur > P.act.clip.next))) { if (P.grounded) { P.act = null; R.cut(0.06); } P.yaw = P.want; P.vel.x = -U.sin(P.want) * P.top; P.vel.z = -U.cos(P.want) * P.top; } P.rush = 1; G.audio.play("burst"); I.rumble(0.35 + kick * 0.4, 0.6, 130); C.punch = -0.7 - kick * 0.8; R.sq = -0.12; G.fx.ring(P.pos.clone().setY(P.pos.y + 0.12), 2.6 + kick * 1.6, kick > 0 ? 0xffe08a : 0xbfefff, 0.3, true); if (wet) { G.audio.play("splash"); G.fx.puff(P.pos.clone().setY(P.pos.y + 1.1), { n: 26, color: 0xdff6ff, speed: 5, up: 3.4, grav: 12, size: 0.3, life: 0.6 }); } else G.fx.puff(P.pos, { n: 18, color: 0xd9cdb0, dark: 0.55, speed: 5, up: 1, size: 0.42, life: 0.5 }); }
     if (P.sprint && mag < 0.3 && (P.easeT += real) > 0.12) P.sprint = false; else if (mag >= 0.3) P.easeT = 0;
     P.rested(dt); if (P.ride) { P.rideStep(dt, mag, wx, wz); return pose(dt); }
     const sea = sp.water(P.pos.x, P.pos.z, P.pos.y);
@@ -169,7 +169,12 @@
     const busy = P.act;
 
     if (P.state === "swim") {
-      if (sea === null || sp.ground(P.pos.x, P.pos.z) > sea - 0.9) { P.state = "ground"; R.cut(0.15); } else { P.vel.x = G.damp(P.vel.x, wx * 5.6, 5, dt); P.vel.z = G.damp(P.vel.z, wz * 5.6, 5, dt); P.vel.y = (sea - 1.12 + U.sin(G.world.U.uTime.value * 2.4) * 0.05 - P.pos.y) * 5; if (mag) P.yaw = G.dampAng(P.yaw, P.want, 9, dt); G.move(P, dt); P.jumped = 0; P.peak = P.pos.y; if (buf.y > 0) { buf.y = 0; P.pos.y = sea - 0.8; P.jumped = 0; P.coyote = 1; jump(); } }
+      if (sea === null || sp.ground(P.pos.x, P.pos.z) > sea - 0.9) { P.state = "ground"; R.cut(0.15); } else {
+        // As fast as on land, sprints and all
+        P.rush = P.sprint ? U.min(1, P.rush + dt * 7) : U.max(0, P.rush - dt * 3); if (!P.sprint || P.rush < 0.02) P.top = SPEED + SPRINT; const run = SPEED + (P.top - SPEED) * P.rush; P.vel.x = G.damp(P.vel.x, wx * run, 7, dt); P.vel.z = G.damp(P.vel.z, wz * run, 7, dt); if (P.rush > 0.4 && U.random() < dt * 40) G.fx.puff(P.pos.clone().setY(sea + 0.1), { n: 2, color: 0xdff6ff, speed: 2, up: 2.6, grav: 10, size: 0.24, life: 0.45 });
+         // Far out, a current turns you back
+        { const l = U.hypot(P.pos.x, P.pos.z), far = l - 1300; if (far > 0) { const ox = P.pos.x / l, oz = P.pos.z / l, v = P.vel.x * ox + P.vel.z * oz, most = -U.min(12, far * 0.4); if (v > most) { P.vel.x += ox * (most - v); P.vel.z += oz * (most - v); } } }
+        P.vel.y = (sea - 1.12 + U.sin(G.world.U.uTime.value * 2.4) * 0.05 - P.pos.y) * 5; if (mag) P.yaw = G.dampAng(P.yaw, P.want, 9, dt); G.move(P, dt); P.jumped = 0; P.peak = P.pos.y; if (buf.y > 0) { buf.y = 0; P.pos.y = sea - 0.8; P.jumped = 0; P.coyote = 1; jump(); } }
     } else {
       // Keep running and it becomes a sprint
       const v0 = U.hypot(P.vel.x, P.vel.z), most = P.sprint ? 1 : sp.outside && !G.foes.fight ? 0.38 : 0.12; if (mag > 0.7 && P.grounded && (!busy || busy.kind === "roll") && v0 > 7) P.rush = U.min(most, P.rush + dt * (P.sprint ? 7 : 1.25)); else if (P.grounded) P.rush = U.max(0, P.rush - dt * 3); P.rush = U.min(P.rush, U.max(most, P.rush - dt));
@@ -198,13 +203,15 @@
       }
       if (P.grounded) { P.airHits = 0; P.airDone = P.dove = false; }
       if (P.grounded && !P.floor && sp.outside) { const q = (P.steep = G.world.slope(P.pos.x, P.pos.z)), l = U.hypot(q.x, q.z); if (l > 1.5) { P.vel.x -= (q.x / l) * 34 * dt; P.vel.z -= (q.z / l) * 34 * dt; } } else P.steep = null;
-      if (sea !== null && P.pos.y < sea - 1) { if (P.vel.y < -5) { G.audio.play("splash"); G.fx.puff(P.pos.clone().setY(sea), { n: 26, color: 0xdff6ff, speed: 4, up: 4, grav: 12, size: 0.3 }); } P.state = "swim"; P.act = null; P.rush = 0; P.sprint = false; P.vel.y *= 0.2; R.cut(0.2); }
+      if (sea !== null && P.pos.y < sea - 1) { if (P.vel.y < -5) { G.audio.play("splash"); G.fx.puff(P.pos.clone().setY(sea), { n: 26, color: 0xdff6ff, speed: 4, up: 4, grav: 12, size: 0.3 }); } P.state = "swim"; P.act = null; P.vel.y *= 0.2; R.cut(0.2); }
     }
     if (P.pos.y < sp.killY) sp.fall?.();
     if (P.calm <= 0 && !G.foes.fight) P.heal(P.max * 0.07 * dt); P.low = P.hp / P.max < 0.28; if (P.low) { P.beat = (P.beat || 0) - real; if (P.beat < 0) { P.beat = 0.9; G.audio.play("beat"); I.rumble(0.2, 0, 90); } }
     pose(dt);
   };
   P.startSeal = (t, done) => { P.state = "seal"; P.sealT = t; P.sealDone = done; P.act = null; P.vel.set(0, 0, 0); R.cut(0.2); G.audio.play("seal"); I.rumble(0.3, 0.7, 1200); };
+  // A dance for a shut door, turned to face you. Any button or the stick cuts it short. Doors 7 to 12 get the same six the other way round
+  P.dance = (n) => { if (P.state !== "ground" || !P.grounded || P.act || G.foes.fight || U.hypot(I.move.x, I.move.y) > 0.3) return false; const c = M.dance[n % M.dance.length]; start("win", U.floor(n / M.dance.length) % 2 ? c.flip : c, { fade: 0.15 }); C.turn = P.yaw + U.PI; return true; };
   P.cheer = () => { if (P.state === "ground" && !P.act) start("win", wins(), { fade: 0.12 }); };
 
   // ---- Pose ----
@@ -218,7 +225,7 @@
     else if (s === "dead") out.set(DEAD);
     else if (P.ride) P.ridePose(out, t);
     else if (a) { /* drawn below, in steps */ }
-    else if (s === "swim") { ph += dt * (4 + v); const c = ph * 0.8, f = G.clamp(v / 3); A.set(out, { pl: 0, bob: 0.95 * f, tilt: -1.2 * f - 0.15, roll: U.sin(c) * 0.15 * f, yaw: 0, flip: 0, side: 0, z: 0, hips: [0, 0, 0], torso: [0, U.sin(c) * 0.25 * f, 0], head: [0.75 * f, 0, 0], legL: [U.sin(ph * 2) * 0.45, 0, 0, -0.25, -0.6], legR: [-U.sin(ph * 2) * 0.45, 0, 0, -0.25, -0.6], armL: [1.5 + U.sin(c) * 1.5, 0, -0.4, 0.3], armR: [1.5 - U.sin(c) * 1.5, 0, 0.4, 0.3], wR: 0, wL: 0 }); }
+    else if (s === "swim") { ph += dt * U.min(17, 5 + v * 0.6); const c = ph * 0.8, f = G.clamp(v / 3); A.set(out, { pl: 0, bob: 0.95 * f, tilt: -1.2 * f - 0.15, roll: U.sin(c) * 0.15 * f, yaw: 0, flip: 0, side: 0, z: 0, hips: [0, 0, 0], torso: [0, U.sin(c) * 0.25 * f, 0], head: [0.75 * f, 0, 0], legL: [U.sin(ph * 2) * 0.45, 0, 0, -0.25, -0.6], legR: [-U.sin(ph * 2) * 0.45, 0, 0, -0.25, -0.6], armL: [1.5 + U.sin(c) * 1.5, 0, -0.4, 0.3], armR: [1.5 - U.sin(c) * 1.5, 0, 0.4, 0.3], wR: 0, wL: 0 }); }
     else if (s === "air") { const b = P.leapPose, f = G.smooth(3, -7, P.vel.y); for (let i = 0; i < A.size; i++) out[i] = b ? G.lerp(b[i], FALL[i], f) : FALL[i]; out[AT.armL + 2] += U.sin(t * 17) * 0.13 * f; out[AT.armR + 2] -= U.sin(t * 17) * 0.13 * f; }
     else if (v > 0.6) { ph += dt * (v < 8 ? 3 + v * 1.4 : v < 17 ? 14.2 + (v - 8) * 0.72 : 20.7 + (v - 17) * 0.3); A.run(out, ph, G.clamp(v / 9.5, 0.2, 1), { lean, sprint: P.rush }); if (U.floor(ph / U.PI) !== foot) { foot = U.floor(ph / U.PI); G.audio.play("step", null, P.rush); if (v > 6) G.fx.puff(P.pos, { n: 2 + U.round(P.rush * 4), color: 0xd9cdb0, dark: 0.45, speed: 0.9 + P.rush * 1.6, up: 0.6 + P.rush, size: 0.25 + P.rush * 0.12, life: 0.4 }); } if (P.rush > 0.55 && G.mode === "play" && U.random() < dt * 34 * P.rush) G.fx.wind(P.pos, P.vel); }
     else if (P.brink && !G.foes.fight) { const b = U.sin(t * 11), c = U.sin(t * 7.3); A.set(out, { pl: 1, bob: 0, tilt: 0.05 + b * 0.05, roll: c * 0.07, yaw: 0, flip: 0, side: 0, z: 0.05, hips: [0, 0, 0], torso: [-0.18 + b * 0.16, c * 0.15, c * 0.12], head: [-0.35, 0, 0], legL: [0.2, 0, -0.16, -0.5, 0.25], legR: [0.05, 0, 0.16, -0.45, 0.3], armL: [0.3 + b * 0.5, 0, -1.45 - c * 0.3, 0.2], armR: [0.3 - b * 0.5, 0, 1.45 + c * 0.3, 0.2], wR: 0, wL: 0, d: [0.4, 0.5, 0.75] }); idleT = 0; }
@@ -257,7 +264,7 @@
     let n = 0; const mid = G.v3(); if (fight) for (const e of G.space.enemies) if (!e.gone && G.flat(e.pos, P.pos) < 11) { mid.add(e.pos); n++; } C.pull = G.damp(C.pull, n ? 1 : 0, 2.2, dt); if (n) { mid.multiplyScalar(1 / n).sub(P.pos).setY(0); if (mid.length() > 4) mid.setLength(4); C.foe.lerp(mid, 1 - U.exp(-3 * dt)); } else C.foe.lerp(mid.set(0, 0, 0), 1 - U.exp(-3 * dt));
     const at = G.v3(P.pos.x, P.pos.y + (P.state === "dead" ? 0.7 : 1.35 + (R.now[AT.st] || 0) * 0.9), P.pos.z).addScaledVector(C.foe, 0.3); if (C.snap) C.at.copy(at); const near = 16 + U.max(0, speed - 17) * 1.1; C.at.x = G.damp(C.at.x, at.x, near, dt); C.at.z = G.damp(C.at.z, at.z, near, dt); const dy = at.y - C.at.y; C.at.y = G.damp(C.at.y, at.y, P.grounded || P.ride || U.abs(dy) > 2 ? 9 : 3.5, dt);
     if (C.scene) { if (C.snap) cam.position.copy(C.scene.pos); C.snap = false; cam.position.lerp(C.scene.pos, 1 - U.exp(-5 * dt)); C.look = (C.look || at.clone()).lerp(C.scene.look, 1 - U.exp(-6 * dt)); cam.lookAt(C.look); return; }
-    C.look = null; const d = dir(); let far = C.want + C.pull * 2.4 + P.rush * 0.8; const hit = G.cast(C.at, C.at.clone().addScaledVector(d, -far), G.space, (b) => b.thin || b.top); if (hit) far = U.max(1, far * hit.t - 0.3); C.dist = C.snap ? far : far < C.dist ? G.damp(C.dist, far, 25, dt) : G.damp(C.dist, far, 3, dt); C.snap = false;
+    C.look = null; const d = dir(); let far = C.want * (P.act?.clip?.dance ? 0.72 : 1) + C.pull * 2.4 + P.rush * 0.8; const hit = G.cast(C.at, C.at.clone().addScaledVector(d, -far), G.space, (b) => b.thin || b.top); if (hit) far = U.max(1, far * hit.t - 0.3); C.dist = C.snap ? far : far < C.dist ? G.damp(C.dist, far, 25, dt) : G.damp(C.dist, far, 3, dt); C.snap = false;
     cam.position.copy(C.at).addScaledVector(d, -C.dist); if (G.space.outside) cam.position.y = U.max(cam.position.y, G.world.ground(cam.position.x, cam.position.z) + 0.35); if (G.fx.shake > 0) { const q = G.fx.shake * G.fx.shake * 0.42; cam.position.add(G.v3(G.rand(-q, q), G.rand(-q, q), G.rand(-q, q))); }
     cam.rotation.set(C.pitch, C.yaw, 0, "YXZ");
   };

@@ -39,7 +39,7 @@
       for (const t of G.courses.isles) spot(t.x, t.z, () => { m.fillStyle = t.lit ? "#8fc77a" : "#7ff3e0"; m.strokeStyle = "#17323a"; m.lineWidth = 2.5; m.beginPath(); m.ellipse(0, -3, 11, 4, 0, 0, 7); m.moveTo(-8, -1); m.lineTo(0, 11); m.lineTo(8, -1); m.fill(); m.stroke(); });
       if (G.story.final !== "open") for (const r of G.rifts.list) if (r.shut <= 0) spot(r.x, r.z, () => { m.fillStyle = "#c77bff"; m.strokeStyle = "#fff"; m.lineWidth = 2.5; m.beginPath(); m.moveTo(0, -11); m.lineTo(6, 0); m.lineTo(0, 11); m.lineTo(-6, 0); m.closePath(); m.fill(); m.stroke(); });
       const goal = G.story.goal(); for (const d of G.DOORS) spot(d.x, d.z, () => door(m, d, d === goal ? 1.35 : 1), d === goal);
-      if (G.story.final !== "hidden") spot(G.FINAL.x, G.FINAL.z, () => door(m, { state: G.story.final, found: true, big: true }, 1.5), true);
+      if (G.story.final !== "hidden") spot(G.LAST.x, G.LAST.z, () => door(m, { state: G.story.final, found: true, big: true }, 1.5), true);
     }
     for (const e of G.space.enemies) if (e.aware && !e.gone) spot(e.pos.x, e.pos.z, () => { m.fillStyle = "#ff5a5a"; m.beginPath(); m.arc(0, 0, 5, 0, 7); m.fill(); });
     m.restore(); m.save(); m.translate(c, c); m.rotate(G.cam.yaw - P.yaw); m.fillStyle = "#fff"; m.strokeStyle = "#1c1330"; m.lineWidth = 4; m.beginPath(); m.moveTo(0, -15); m.lineTo(10, 11); m.lineTo(0, 5); m.lineTo(-10, 11); m.closePath(); m.stroke(); m.fill(); m.restore();
