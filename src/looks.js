@@ -16,7 +16,7 @@
   const CUTE = (y) => (1 + 0.05 * U.exp(-(((y + 0.3) / 0.4) ** 2))) * (1 - 0.13 * sm(-0.35, -1, y));
   const head = (o = {}) => ({ W: 0.29, H: 0.255, D: 0.265, y: 0.2, z: 0, f: CUTE, ...o });
   const skull = (add, h, c, k) => add("head", egg("hd" + k, h.W, h.H, h.D, h.f, 34, 26), c, 0, h.y, h.z);
-  const front = (h, x, y) => { const v = G.clamp((y - h.y) / h.H, -0.99, 0.99), f = h.f(v), q = 1 - v * v - (x / (h.W * f)) ** 2; return h.z - h.D * f * U.sqrt(U.max(0.0004, q)); };
+  const front = (h, x, y) => { const v = G.clamp((y - h.y) / h.H, -0.99, 0.99), f = h.f(v), q = 1 - v * v - (x / (h.W * f)) ** 2; const d = U.sqrt(U.max(0.0004, q)); return h.z - h.D * f * d - (h.bump ? h.bump(x, y) * sm(0, 0.45, d) : 0); };
   // Paint on the front of a head. x and y are from -1 to 1 across it, shape can move each edge point
   const paint = (h, x, y, w, t, lift, shape) => { const key = `pt${[h.W, h.H, h.D, h.y, h.z, x, y, w, t, lift].join()}|${shape || ""}|${h.f}`; return (made[key] ||= (() => {
     const X = x * h.W, Y = h.y + y * h.H, pos = [X, Y, front(h, X, Y) - lift], idx = [], n = 28, rings = 5; for (let i = 1; i <= rings; i++) for (let k = 0; k < n; k++) { const a = (k / n) * PI * 2; let u = U.cos(a), v = U.sin(a); if (shape) [u, v] = shape(u, v); const px = X + (u * w * i) / rings, py = Y + (v * t * i) / rings; pos.push(px, py, front(h, px, py) - lift); }
@@ -38,43 +38,7 @@
   const belly = (k, r) => g.loft("by" + k, round(r), 28);
   const base = { hip: 0.52, thigh: 0.22, shin: 0.23, chest: 0.27, wide: 0.17, arm: 0.215, neck: 0.33, stance: 0.095, scale: 1 }, size = (o) => ({ ...base, ...o });
 
-  // ---- Rowan ----
-  // Leaner than the shades: a traveler with a staff. Four and a half heads tall
-  {
-    const Z = size({ hip: 0.75, thigh: 0.345, shin: 0.36, chest: 0.365, wide: 0.178, arm: 0.255, neck: 0.465, stance: 0.088 }), skin = S(0xf0b78c, "skin"), hair = S(0x8f2f14, "hair", 0xc9501f, (x, y) => sm(0.16, 0.36, y)), coat = cloth(0x2458a6), dark = cloth(0x173a73), shirt = cloth(0xe9dcc0), pants = cloth(0x3b3740), boot = S(0x5f3a24, "leather"), strap = S(0x7d4e2c, "leather"), scarf = cloth(0xe08a22), brass = metal(0xd9a441);
-    const FACE = (y) => 1 - 0.3 * sm(0.0, -1, y) + 0.02 * sm(0.2, 0.8, y);
-    L.rowan = { key: "rowan", rim: 0xfff0d8, rimPower: 0.32, size: Z, parts(add, shine) {
-      for (const [n, s] of SIDES) {
-        add("arm" + n, limb(0.062, 0.05, Z.arm), shirt); add("arm" + n, g.loft("slv", round([[0.066, 0.004], [0.056, 0.038], [0.02, 0.07], [-0.05, 0.071], [-0.125, 0.074], [-0.13, 0.066], [-0.12, 0.05]]), 26), coat); torus(add, "arm" + n, -0.124, 0.071, 0.006, brass); add("fore" + n, limb(0.051, 0.043, Z.arm), shirt);
-        add("fore" + n, g.loft("glv", [[-0.245, 0.048], [-0.2, 0.052], [-0.11, 0.062], [-0.075, 0.066], [-0.068, 0.061], [-0.08, 0.05]], 24), strap); torus(add, "fore" + n, -0.082, 0.064, 0.007, brass); torus(add, "fore" + n, -0.2, 0.053, 0.007, brass);
-        add("hand" + n, egg("hnd", 0.05, 0.06, 0.055), strap, 0, -0.028, 0); add("hand" + n, limb(0.02, 0.018, 0.035), strap, -s * 0.03, -0.008, -0.032, 0.5, 0, -s * 0.5);
-        add("leg" + n, limb(0.074, 0.06, Z.thigh), pants); add("shin" + n, limb(0.061, 0.048, Z.shin - 0.03), pants);
-        add("shin" + n, g.loft("bt", [[-0.35, 0.056], [-0.27, 0.062], [-0.16, 0.076], [-0.1, 0.082], [-0.092, 0.077], [-0.105, 0.062]], 26), boot); torus(add, "shin" + n, -0.11, 0.081, 0.009, brass); torus(add, "shin" + n, -0.24, 0.067, 0.009, strap, { h: 1.6 });
-        add("foot" + n, g.sculpt("ftr", (x, y, z) => [x * 0.066 * (1 + (z < 0 ? 0.12 : -0.05)), U.max(-0.042, 0.018 + y * 0.062), z * 0.128 - 0.042], 24, 16), boot);
-      }
-      add("torso", belly("r", [[-0.1, 0.118, 0.1], [-0.02, 0.112, 0.095], [0.1, 0.132, 0.108], [0.24, 0.15, 0.118], [0.33, 0.135, 0.105], [0.4, 0.078, 0.072], [0.45, 0.05]]), coat); add("torso", limb(0.052, 0.052, 0.09), skin, 0, 0.5, 0.004);
-      add("torso", g.sculpt("vee", (x, y, z) => [x * 0.05 * (0.2 + 0.8 * (y + 1) / 2), 0.29 + y * 0.09, -0.098 - 0.006 * (1 - y) + z * 0.018], 16, 12), shirt); add("torso", g.tube([[-0.135, 0.36, -0.03], [-0.07, 0.24, -0.118], [0.03, 0.08, -0.108], [0.105, -0.03, -0.05]], [0.017, 0.017], { seg: 8, n: 16 }), strap); add("torso", g.tube([[-0.135, 0.36, -0.01], [-0.07, 0.24, 0.12], [0.03, 0.08, 0.105], [0.105, -0.03, 0.05]], [0.017, 0.017], { seg: 8, n: 16 }), strap);
-      // A short coat, with a crease down the front
-      add("hips", g.loft("coat", round([[0.075, 0.108, 0.094], [0.03, 0.142, 0.118], [-0.05, 0.176, 0.142], [-0.13, 0.194, 0.166], [-0.185, 0.204, 0.18], [-0.19, 0.196, 0.172], [-0.15, 0.18, 0.156]]), 60, (a, u) => { const f = U.sin(a) < 0 ? U.exp(-((U.cos(a) / 0.16) ** 2)) : 0; return 1 - f * 0.12 * u + U.cos(a * 6) * 0.022 * u; }), coat); add("hips", g.loft("coath", [[-0.168, 0.2, 0.176], [-0.176, 0.208, 0.184], [-0.194, 0.209, 0.185], [-0.198, 0.198, 0.174]], 60, (a) => { const f = U.sin(a) < 0 ? U.exp(-((U.cos(a) / 0.16) ** 2)) : 0; return 1 - f * 0.12 + U.cos(a * 6) * 0.022; }), dark);
-      torus(add, "hips", 0.055, 0.118, 0.017, strap, { h: 1.7, d: 0.88 }); add("hips", egg("bck", 0.031, 0.027, 0.013), brass, 0, 0.055, -0.121); add("hips", egg("pch", 0.036, 0.046, 0.028), strap, 0.118, 0.012, -0.055, 0, -0.9);
-      add("torso", g.ring(0.082, 0.036, 30), scarf, 0, 0.405, 0.002, PI / 2 + 0.12, 0, 0, 1.12, 1.05, 1); add("torso", g.ring(0.072, 0.029, 30), scarf, 0, 0.445, 0.006, PI / 2 - 0.1, 0, 0, 1.1, 1.05, 1); add("torso", egg("knt", 0.032, 0.03, 0.028), scarf, 0.02, 0.4, 0.118);
-      // Head
-      const h = { W: 0.152, H: 0.172, D: 0.164, y: 0.165, z: 0, f: FACE }, ALMOND = (u, v) => [u, v > 0 ? v * (1 - 0.35 * u * u) : v * (0.8 - 0.45 * u * u)]; skull(add, h, skin, "ro");
-      for (const s of [-1, 1]) {
-        add("head", paint(h, s * 0.4, -0.08, 0.031, 0.025, 0.0012, ALMOND), WHITE); add("head", paint(h, s * 0.385, -0.07, 0.0165, 0.0225, 0.0024), satin(0x3a78b8)); add("head", paint(h, s * 0.385, -0.07, 0.0085, 0.013, 0.0034), satin(0x0b1518)); shine("head", paint(h, s * 0.385 - 0.035, -0.0, 0.0045, 0.0055, 0.0046), 0xffffff);
-        draw(add, "head", h, [[s * 0.18, -0.04], [s * 0.29, 0.055], [s * 0.45, 0.075], [s * 0.6, 0.0], [s * 0.66, -0.06]], [0.001, 0.0034, 0.0046, 0.0036, 0.001], INK, 0.001); draw(add, "head", h, [[s * 0.15, 0.15], [s * 0.38, 0.235], [s * 0.68, 0.225]], [0.0075, 0.0095, 0.003], S(0x74240e, "hair"), 0.0015);
-        add("lids", paint(h, s * 0.4, -0.07, 0.036, 0.03, 0.0062), skin); draw(add, "lids", h, [[s * 0.18, -0.12], [s * 0.4, -0.2], [s * 0.62, -0.11]], [0.002, 0.0045, 0.002], INK, 0.0062); add("head", egg("ear", 0.022, 0.038, 0.024), skin, s * 0.15, h.y - 0.018, 0.018, 0, s * 0.4, s * -0.12); }
-      { const m = g.sculpt("nose", (x, y, z) => [x * 0.013 * (1 - 0.4 * y), h.y - 0.044 + y * 0.034, front(h, 0, h.y - 0.05) + 0.004 + z * 0.015 * (1 - 0.45 * y)], 16, 14); m.flat = true; add("head", m, skin); } draw(add, "head", h, [[-0.17, -0.53], [0.02, -0.565], [0.2, -0.5]], [0.0012, 0.0042, 0.0012], satin(0x8a3f2a), 0.0012);
-      // Hair: swept back off the face, in a few big shapes
-      add("head", g.sculpt("cap", (x, y, z) => { const line = 0.5 - 1.05 * sm(-0.55, 0.3, z), k = G.lerp(0.9, 1.08, sm(line - 0.08, line + 0.06, y)), f = FACE(y); return [x * h.W * f * k, h.y + y * h.H * k, z * h.D * f * k + 0.004]; }, 48, 36), hair);
-      // Each lock lies flat along the head from the brow, then runs straight on off the back. phi: how far round to the side, a and b: where it starts and leaves the head
-      const lock = (phi, a, b, r, len, rise = 0) => { const at = (t, k) => [U.sin(phi) * U.sin(t) * h.W * k, h.y + U.cos(phi) * U.sin(t) * h.H * k, -U.cos(t) * h.D * k], p = at(b, 1.09), go = [U.sin(phi) * U.cos(b) * h.W, U.cos(phi) * U.cos(b) * h.H + rise, U.sin(b) * h.D], l = U.hypot(...go), off = (q) => p.map((v, k) => v + (go[k] / l) * len * q); add("head", g.tube([at(a, 0.9), at(G.lerp(a, b, 0.4), 1.06), p, off(0.45), off(1)], [r * 0.3, r * 0.95, r * 1.05, r, r * 0.72, r * 0.36, 0.001], { seg: 18, n: 26, thin: 0.42, wide: [U.cos(phi), -U.sin(phi), 0.001] }), hair); };
-      lock(0, 0.75, 1.75, 0.066, 0.2, 0.05); for (const s of [-1, 1]) { lock(s * 0.6, 0.8, 1.8, 0.064, 0.185, 0.04); lock(s * 1.1, 0.95, 1.85, 0.06, 0.175, 0.02); lock(s * 1.55, 1.15, 1.95, 0.054, 0.16); lock(s * 0.32, 1.5, 2.2, 0.062, 0.16, 0.05); lock(s * 0.95, 1.6, 2.35, 0.056, 0.14, 0.02); lock(s * 1.95, 1.7, 2.3, 0.05, 0.12); lock(s * 2.6, 2.1, 2.45, 0.05, 0.1, -0.03); } lock(0, 2.0, 2.65, 0.06, 0.13, 0.03);
-      // Two that fall forward over the brow
-      const fore = (pts, r) => add("head", g.tube(pts.map(([x, y, z]) => [x, h.y + y, z]), [r * 0.6, r, r * 0.8, r * 0.45, 0.001], { seg: 14, n: 20, thin: 0.6, wide: [0.6, 0.5, -0.5] }), hair); fore([[0.05, 0.15, -0.07], [0.0, 0.155, -0.13], [-0.055, 0.115, -0.16], [-0.09, 0.055, -0.158]], 0.036); fore([[0.05, 0.145, -0.08], [0.085, 0.13, -0.125], [0.115, 0.085, -0.13], [0.125, 0.04, -0.115]], 0.03);
-      for (const s of [-1, 1]) add("head", g.tube([[s * 0.142, h.y + 0.05, -0.03], [s * 0.152, h.y, -0.035], [s * 0.14, h.y - 0.05, -0.04]], [0.02, 0.018, 0.001], { seg: 10, n: 10, thin: 0.5, wide: [0, 0, 1] }), hair);
-    } };
-  }
+  G.lookKit = { limb, egg, round, paint, draw, front };
 
   // ---- The shades ----
   { // Imp: all head and ears

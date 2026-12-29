@@ -103,6 +103,8 @@
       float gl=texture2D(uGloom,wuv(vWP.xz)).r; float n1=vn(vWP.xz*.9)*.5+vn(vWP.xz*3.7)*.3+vn(vWP.xz*13.)*.2; float up=normalize(vWN).y;
       float st=smoothstep(.82,.62,up); float lay=vn(vec2(vWP.y*1.6+n1*1.5,(vWP.x+vWP.z)*.08));
       diffuseColor.rgb*=mix(.5+.42*n1,.5+.6*lay,st);
+      // Close to, there's grain, tufts and small stones in it
+      float gd=length(vViewPosition), nr=clamp(1.25-gd*.03,0.,1.); if(nr>0.&&uMap<.5){ float f1=vn(vWP.xz*28.), f2=vn(vWP.xz*61.+4.), f3=vn(vWP.xz*6.3+9.); diffuseColor.rgb*=1.+nr*((f1-.5)*.34+(f2-.5)*.24+(f3-.5)*.22); vec2 pc=floor(vWP.xz*2.3), pf=fract(vWP.xz*2.3)-.5; float ph=hash(pc+3.); vec2 po=(vec2(hash(pc+7.),hash(pc+13.))-.5)*.6; float pr=.05+.13*hash(pc+21.), pd=length((pf-po)*vec2(1.,1.3))+(f1-.5)*.05; float peb=step(.8,ph)*(1.-st)*smoothstep(pr,pr*.75,pd)*nr; diffuseColor.rgb*=1.-.4*nr*step(.8,ph)*(1.-st)*smoothstep(pr*1.7,pr,pd)*(1.-peb); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.33,.3)*(.75+.5*f1+.5*(po.y-pf.y)/pr*.5),peb*.85); }
       float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 ash=mix(vec3(lum),vec3(.62,.5,.78)*lum,.7)*.82; float gg=smoothstep(.2,.85,gl+(n1-.5)*.35);
       diffuseColor.rgb=mix(diffuseColor.rgb,ash*1.15,gg*.72); if(uMap<.5) diffuseColor.rgb*=cloud(vWP.xz);
       if(uMap>.5){ float c=abs(fract(vWP.y/8.+.4)-.5); float w=fwidth(vWP.y/8.)*1.2; diffuseColor.rgb=mix(diffuseColor.rgb*.75,diffuseColor.rgb,smoothstep(0.,w,.5-c)); }`);
@@ -213,21 +215,29 @@
       }`,
   });
   const beamMat = (color, dark) => new T.ShaderMaterial({ uniforms: { uTime: U.uTime, c: { value: new T.Color(color) }, k: { value: 1 } }, transparent: true, side: T.DoubleSide, depthWrite: false, blending: dark ? T.NormalBlending : T.AdditiveBlending, vertexShader: "varying vec2 v; varying float n; void main(){ v=uv; n=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: `uniform float uTime,k; uniform vec3 c; varying vec2 v; varying float n; void main(){ float a=sin(v.x*25.+uTime+v.y*20.)*.5+.5; float b=sin(v.x*50.-uTime*2.-v.y*46.)*.5+.5; gl_FragColor=vec4(c*(.5+a*.8+b*.4),clamp(1.-v.y,0.,1.)*(.4+a*.4)*k*min(1.,n*n)); }` });
+  let U0 = 11;
   const stone = (x, y, z, big = 1) => {
-    const parts = [[g.cyl(6.2, 6.8, 0.5, 20), 0x918b93, 0, 0.1, 0], [g.cyl(4.6, 5, 0.4, 20), 0xa29ca3, 0, 0.5, 0], [g.box(1, 5.4, 1.1), 0x857f8a, -2.1, 3.3, -2], [g.box(1, 5.4, 1.1), 0x857f8a, 2.1, 3.3, -2], [g.box(6, 1, 1.4), 0x9b95a0, 0, 6.3, -2], [g.box(4.4, 0.7, 1.2), 0x857f8a, 0, 7.1, -2]];
-    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.52, h = [3, 1.4, 4, 2.2, 3.4, 1][i]; if (Math.sin(a) > 0.9) continue; parts.push([g.cyl(0.42, 0.5, h, 8), 0x98929a, Math.cos(a) * 5.6, h / 2 + 0.3, Math.sin(a) * 5.6]); }
-    const m = new T.Mesh(G.merge(parts), propMat); m.position.set(x, y, z); m.scale.setScalar(big); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const L = G.ruin.pile(U0 += 7), A = 0x9d958f, B = 0xb3aaa0, D = 0x857d7c, rr = L.r;
+    // Round steps of worn slabs, two leaning posts, a cracked lintel, and a ring of cut stones round the opening
+    for (const [R0, R1, y0, h, n, col] of [[4.9, 6.5, -0.15, 0.5, 26, A], [3.3, 4.9, 0.2, 0.5, 18, B], [1.7, 3.3, 0.2, 0.5, 11, A], [0, 1.7, 0.2, 0.5, 5, B]]) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 6.283, q = (R0 + R1) / 2, l = 2 * q * Math.tan(Math.PI / n); L.block(Math.cos(a) * q, y0 + h / 2 + (rr() - 0.5) * 0.03, Math.sin(a) * q, l - 0.03, h, R1 - R0 - 0.03, col, { bend: q, ry: Math.PI / 2 - a, rough: 0.04 }); }
+    for (const s of [-1, 1]) { L.wall(2.1 * s, 0.6, -2, 1, 5.3, 1.1, A, { bh: 0.62, bw: 1.2, holes: 0 }); L.block(2.1 * s, 0.85, -2, 1.3, 0.5, 1.4, D); L.block(2.1 * s, 5.68, -2, 1.24, 0.3, 1.34, B); }
+    L.block(-1.55, 6.32, -2, 2.95, 0.98, 1.38, B, { rz: -0.012 }); L.block(1.42, 6.29, -2, 3.0, 0.98, 1.36, B, { rz: 0.02 }); L.block(-0.7, 7.08, -2, 2.6, 0.58, 1.15, A, { rough: 0.08 }); L.block(1.25, 7.02, -2, 1.1, 0.48, 1.1, D, { rz: -0.07, rough: 0.09 });
+    L.arch(0, 3.35, -2, 1.62, 2.5, 0.34, 0.9, D, 24);
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.52, h = [3, 1.4, 4, 2.2, 3.4, 1][i]; if (Math.sin(a) > 0.9) continue; L.column(Math.cos(a) * 5.6, 0.25, Math.sin(a) * 5.6, h, 0.42, B, { base: A, snapped: h < 3.2 }); }
+    L.rubble(0, 0, 6.6, 16, A, (a, b) => (Math.hypot(a, b) > 4.9 ? 0.33 : 0.68), { size: 0.7 });
+    const m = G.ruin.mesh(L, scene, x, y, z); m.scale.setScalar(big); G.ruin.ivy([{ at: G.v3(-2.3, 5.9, -1.4), out: G.v3(0, 0, 1), wide: 1, long: 3.4 }, { at: G.v3(1.9, 6.7, -1.28), out: G.v3(0, 0, 1), wide: 1.9, long: 1.5 }, { at: G.v3(2.62, 5.8, -2), out: G.v3(1, 0, 0), wide: 0.9, long: 3 }], m, U0);
     sp.add(x, y - 1, z, 9 * big, 1 + 0.35 * big, 9 * big); sp.add(x, y - 1, z, 6.6 * big, 1 + 0.7 * big, 6.6 * big); if (big > 1) { sp.add(x, y - 1, z, 9.8 * big, 1 + 0.17 * big, 9.8 * big); sp.add(x, y - 1, z, 7.4 * big, 1 + 0.52 * big, 7.4 * big); } for (const s of [-1, 1]) sp.add(x + 2.1 * s * big, y, z - 2 * big, big, 6 * big, 1.1 * big, { climb: true, grip: true }); sp.add(x, y + 5.8 * big, z - 2 * big, 6 * big, 1.6 * big, 1.4 * big, { climb: true, grip: true });
     const p = new T.Mesh(new T.CircleGeometry(1, 40), G.portal(0xa04dff)); p.scale.set(1.65 * big, 2.55 * big, 1); p.position.set(x, y + 3.35 * big, z - 2 * big); scene.add(p);
     const beam = new T.Mesh(new T.CylinderGeometry(7 * big, 2.2 * big, 260, 20, 1, true), beamMat(0x3c1266, true)); beam.position.set(x, y + 130, z - 2 * big); beam.frustumCulled = false; scene.add(beam);
     const light = new T.Mesh(new T.CylinderGeometry(0.9 * big, 1.6 * big, 60, 16, 1, true), beamMat(0xffd98a, false)); light.position.set(x, y + 30, z - 2 * big); scene.add(light);
-    return { p, beam, light, m };
+    // Something to stop at, right in the opening, so you end up standing where you can use the door
+    const shut = sp.add(x, y - 0.5, z - 2 * big, 3.4 * big, 6.6 * big, 0.7 * big, { thin: true }); return { p, beam, light, m, shut };
   };
   for (const d of G.DOORS) d.site = stone(d.x, d.y, d.z);
   W.final = stone(G.FINAL.x, ground(G.FINAL.x, G.FINAL.z), G.FINAL.z - 14, 2.1);
-  W.final.boxes = sp.boxes.slice(-7);
+  W.final.boxes = sp.boxes.slice(-8);
   W.refresh = () => {
-    for (const d of G.DOORS) { const s = d.site; s.p.visible = d.state !== "dormant"; s.p.material.uniforms.c.value.set(d.state === "open" ? 0x9b3dff : 0xffc45a); s.p.material.uniforms.k.value = d.state === "open" ? 1 : 0.35; s.beam.visible = d.state === "open"; s.light.visible = d.state === "sealed"; }
+    for (const d of G.DOORS) { const s = d.site; s.shut.solid = d.state !== "dormant"; s.p.visible = d.state !== "dormant"; s.p.material.uniforms.c.value.set(d.state === "open" ? 0x9b3dff : 0xffc45a); s.p.material.uniforms.k.value = d.state === "open" ? 1 : 0.35; s.beam.visible = d.state === "open"; s.light.visible = d.state === "sealed"; }
     const f = W.final, on = G.story.final !== "hidden"; f.m.visible = on; f.p.visible = on; for (const b of f.boxes) b.solid = on; f.beam.visible = G.story.final === "open"; f.light.visible = G.story.final === "sealed"; f.p.material.uniforms.c.value.set(G.story.final === "sealed" ? 0xffc45a : 0xff2d5e);
     W.retarget();
   };
@@ -235,9 +245,11 @@
   // ---- Watchtowers ----
   W.towers = G.TOWERS.map(([x, z]) => {
     while (ground(x, z) < 3) x += 12;
-    const y = ground(x, z), parts = [[g.box(3.2, 24, 3.2), 0x9d958c, 0, 11, 0], [g.box(4, 1, 4), 0x857d75, 0, 0.3, 0], [g.box(6, 0.8, 6), 0xaaa298, 0, 23.4, 0]];
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.push([g.box(0.8, 1, 0.8), 0x9d958c, a * 2.6, 24.2, b * 2.6]);
-    const m = new T.Mesh(G.merge(parts), propMat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const y = ground(x, z), L = G.ruin.pile(U0 += 7), A = 0xa89f94, B = 0xb9b0a3; L.wall(0, -1, 0, 3.2, 24.2, 3.2, A, { bh: 0.82, bw: 1.35 }); for (const [h, w] of [[-0.6, 4.1], [0.35, 3.75]]) for (const s of [-1, 1]) { L.wall(0, h, s * (w / 2 - 0.3), w, 0.95, 0.6, 0x8f867c, { holes: 0 }); L.wall(s * (w / 2 - 0.3), h, 0, 0.6, 0.95, w - 1.2, 0x8f867c, { holes: 0 }); }
+    // A ledge round the top on stone brackets, with broken battlements
+    for (const s of [-1, 1]) for (const k of [-1.1, 0, 1.1]) { L.block(k, 22.55, s * 2.05, 0.45, 0.75, 0.9, A); L.block(s * 2.05, 22.55, k, 0.9, 0.75, 0.45, A); } L.wall(0, 23, 0, 6, 0.8, 6, B, { bh: 0.8, bw: 1.5, holes: 0 }); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) L.block(a * 2.6, 24.2, b * 2.6, 0.75, 0.95 - (a + b) * 0.12, 0.75, A, { rough: 0.1, c: 0.08 });
+    for (const [h, s] of [[6.4, 1], [13, -1], [18.5, 1]]) { L.block(0, h, s * 1.58, 0.66, 1.3, 0.14, 0x2c2628, { tint: 0 }); L.block(0, h + 0.78, s * 1.6, 1, 0.26, 0.24, B); }
+    L.rubble(0, 0, 4.2, 22, A, (a, b) => ground(x + a, z + b) - y); const m = G.ruin.mesh(L, scene, x, y, z); G.ruin.ivy([{ at: G.v3(-0.5, 9, 1.62), out: G.v3(0, 0, 1), wide: 2, long: 8 }, { at: G.v3(1.62, 6, 0.4), out: G.v3(1, 0, 0), wide: 2, long: 5.5 }, { at: G.v3(0.6, 23, -3.02), out: G.v3(0, 0, -1), wide: 3.4, long: 3 }], m, U0);
     sp.add(x, y - 2, z, 3.2, 25.5, 3.2, { climb: true, grip: true }); sp.add(x, y + 23, z, 6, 0.8, 6, { climb: true, grip: true });
     return { x, z, y: y + 23.8 };
   });

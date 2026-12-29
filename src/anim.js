@@ -4,7 +4,7 @@
 (() => {
   const T = THREE, U = Math, A = (G.anim = {}), g = G.geo;
   // ---- Poses ----
-  const GROUP = { hips: 3, torso: 3, head: 3, legL: 5, legR: 5, armL: 4, armR: 4, p: 3, d: 3 }, SOLO = ["bob", "tilt", "roll", "yaw", "flip", "side", "z", "wR", "wL", "pl"], AT = {}; let N = 0;
+  const GROUP = { hips: 3, torso: 3, head: 3, legL: 5, legR: 5, armL: 4, armR: 4, p: 3, d: 3 }, SOLO = ["bob", "tilt", "roll", "yaw", "flip", "side", "z", "wR", "wL", "pl", "st", "gR", "gL"], AT = {}; let N = 0;
   for (const k of SOLO) AT[k] = N++; for (const k in GROUP) { AT[k] = N; N += GROUP[k]; }
   A.AT = AT; A.size = N;
   A.set = (a, o) => { for (const k in o) { const v = o[k], i = AT[k]; if (typeof v === "number") a[i] = v; else for (let n = 0; n < v.length; n++) a[i + n] = v[n]; } return a; };
@@ -19,7 +19,7 @@
   A.at = (c, t, out) => { const k = c.keys; let i = 0; while (i < k.length - 1 && t > k[i + 1][0]) i++; const a = k[i], b = k[U.min(i + 1, k.length - 1)], u = b === a ? 0 : b[2](G.clamp((t - a[0]) / (b[0] - a[0]))); for (let n = 0; n < N; n++) out[n] = a[1][n] + (b[1][n] - a[1][n]) * u; return out; };
 
   // ---- Characters are banded light, a bright rim, and a dark outline ----
-  const line = (A.ink = new T.MeshBasicMaterial({ color: 0x1a1028, side: T.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 surf;").replace("#include <begin_vertex>", "vec3 transformed=position+normal*.0065*(1.-surf.z);"); };
+  const line = (A.ink = new T.MeshBasicMaterial({ color: 0x1a1028, side: T.BackSide })); line.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 surf;").replace("#include <begin_vertex>", "vec3 transformed=position+normal*mix(.0045,.0022,step(.28,surf.z)*step(surf.z,.32))*(1.-step(.9,surf.z));"); };
   A.skin = (rim = 0xbfd8ff, power = 0.35) => { const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: G.steps }), u = (m.userData.u = { rim: { value: new T.Color(rim).multiplyScalar(power) }, flash: { value: 0 }, fade: { value: new T.Color(0xffffff) } }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rim,fade; uniform float flash;").replace("#include <opaque_fragment>", "float rr=pow(clamp(1.-dot(normal,normalize(vViewPosition)),0.,1.),3.); outgoingLight+=rim*smoothstep(.25,.7,rr); outgoingLight=mix(outgoingLight,fade*1.05,flash);\n#include <opaque_fragment>"); }; return m; };
 
   // ---- A body. parts(add) fills in the look: add(joint, geometry, color, x, y, z, rx, ry, rz, sx, sy, sz) ----
@@ -30,12 +30,13 @@
     const j = {}, J = (n, p, x, y, z) => { const q = (j[n] = new T.Group()); q.position.set(x, y, z); p.add(q); return q; };
     J("hips", inner, 0, S.hip, 0); J("torso", j.hips, 0, 0.05, 0); J("head", j.torso, 0, S.neck, S.headZ || 0); J("lids", j.head, 0, 0, 0);
     for (const [n, s] of [["L", -1], ["R", 1]]) { J("arm" + n, j.torso, S.wide * s, S.chest, S.armZ || 0); J("fore" + n, j["arm" + n], 0, -S.arm, 0); J("hand" + n, j["fore" + n], 0, -S.arm, 0); J("leg" + n, j.hips, S.stance * s, -0.02, 0); J("shin" + n, j["leg" + n], 0, -S.thigh, 0); J("foot" + n, j["shin" + n], 0, -S.shin, 0); }
+    if (o.flaps) for (const n of ["skFL", "skFR", "skBL", "skBR"]) J(n, j.hips, 0, 0, 0);
     const made = o.key && (made0[o.key] ||= {}), merge = (n, l) => (made ? (made[n] ||= G.merge(l, true)) : G.merge(l, true)), list = {}, mat = A.skin(o.rim, o.rimPower), shine = {}; o.parts((n, ...p) => (list[n] ||= []).push(p), (n, ...p) => (shine[n] ||= []).push(p));
     const hang = (n, geo, m, cast) => { const q = new T.Mesh(geo, m); q.castShadow = cast; q.receiveShadow = cast; (j[n] || inner).add(q); return q; };
     for (const n in list) { const geo = merge(n, list[n]); hang(n, geo, mat, true); if (S.line) hang(n, geo, line, false); }
     const glowMat = new T.MeshBasicMaterial({ vertexColors: true }); glowMat.color.setScalar(o.bright || 1.6); for (const n in shine) hang(n, merge("*" + n, shine[n]), glowMat, false);
     const R = { root, body, spin, inner, j, mat, glowMat, S, weapon: null, back: false, now: A.GUARD.slice(), from: A.GUARD.slice(), age: 9, fade: 0.1, sq: 0, sqv: 0, grip: [0.13, -0.24] };
-    const legLen = (a, i) => { const x = a[i], k = x + a[i + 3]; return (S.thigh * U.cos(x) + S.shin * U.cos(k)) * U.cos(a[i + 2]); };
+    const sway = (R.sway = [0, 0]), legLen = (a, i) => { const x = a[i], k = x + a[i + 3]; return (S.thigh * U.cos(x) + S.shin * U.cos(k)) * U.cos(a[i + 2]); };
     const reach = (n, x, y, z, w, out) => { // Bend one arm so its hand is at x, y, z
       const arm = j["arm" + n], fore = j["fore" + n]; t1.set(x, y, z).sub(arm.position); const L = S.arm, l = G.clamp(t1.length(), 0.08, L * 1.985); t1.normalize(); const h = U.sqrt(U.max(0, L * L - (l * l) / 4)); t2.set(out, -0.8, 0.35); t2.addScaledVector(t1, -t2.dot(t1)).normalize(); t3.copy(t1).multiplyScalar(l / 2).addScaledVector(t2, h).normalize(); t4.copy(t1).multiplyScalar(l).addScaledVector(t3, -L).normalize();
       q1.setFromUnitVectors(DOWN, t3); arm.quaternion.slerp(q1, w); t4.applyQuaternion(q1.invert()); q1.setFromUnitVectors(DOWN, t4); fore.quaternion.slerp(q1, w);
@@ -45,14 +46,18 @@
       body.position.set(0, V("bob") - (drop - 0.04) * V("pl"), V("z")); body.rotation.set(V("tilt"), V("yaw"), V("roll"), "YXZ"); spin.rotation.set(V("flip"), 0, V("side"));
       inner.position.y = -S.hip - 0.1 + (R.lift || 0); rot("hips", AT.hips); rot("torso", AT.torso); rot("head", AT.head);
       for (const n of ["L", "R"]) { const l = AT["leg" + n], r = AT["arm" + n]; rot("leg" + n, l); j["shin" + n].rotation.x = a[l + 3]; j["foot" + n].rotation.x = a[l + 4]; rot("arm" + n, r); j["fore" + n].rotation.set(a[r + 3], 0, 0); }
+      // The coat's panels are pushed by whichever leg is behind them
+      if (o.flaps) for (const [n, s] of [["L", -1], ["R", 1]]) { const l = AT["leg" + n], x = U.min(a[l], 1.4), out = G.clamp(a[l + 2] * 0.75, -0.5, 0.5); j["skF" + n].rotation.set(U.max(x * 0.92, -0.06) + sway[0], 0, out + sway[1]); j["skB" + n].rotation.set(U.min(x * 0.9, 0.08) - U.abs(a[l + 2]) * 0.1 + sway[0], 0, out + sway[1]); }
       const w = R.weapon; if (!w) return; if (R.back) { if (w.parent !== j.torso) j.torso.add(w); w.position.set(0.05, S.chest * 0.45, 0.24); t1.set(0.62, 0.78, 0.05).normalize(); w.quaternion.setFromUnitVectors(UP, t1); return; }
-      const K = S.arm / 0.27, wr = V("wR"), wl = V("wL"), p = AT.p, d = AT.d; t1.set(a[d], a[d + 1], a[d + 2]); if (t1.lengthSq() < 1e-4) t1.set(0, 1, 0); t1.normalize(); let dx = t1.x, dy = t1.y, dz = t1.z; const [gr, gl] = R.grip;
+      const K = S.arm / 0.27, wr = V("wR"), wl = V("wL"), p = AT.p, d = AT.d; t1.set(a[d], a[d + 1], a[d + 2]); if (t1.lengthSq() < 1e-4) t1.set(0, 1, 0); t1.normalize(); let dx = t1.x, dy = t1.y, dz = t1.z; const gr = R.grip[0] + V("gR"), gl = R.grip[1] + V("gL");
       // A free hand carries the staff where the arm puts it
-      e1.set(a[AT.armR], a[AT.armR + 1], a[AT.armR + 2], "YXZ"); t2.set(0, -S.arm, 0); t3.set(0, -S.arm, 0).applyAxisAngle(t4.set(1, 0, 0), a[AT.armR + 3]).add(t2).applyEuler(e1).add(j.armR.position); const held = U.max(wr, wl), px = G.lerp(t3.x - dx * gr, a[p] * K, held), py = G.lerp(t3.y - dy * gr, a[p + 1] * K, held), pz = G.lerp(t3.z - dz * gr, a[p + 2] * K, held);
+      e1.set(a[AT.armR], a[AT.armR + 1], a[AT.armR + 2], "YXZ"); t2.set(0, -S.arm, 0); t3.set(0, -S.arm, 0).applyAxisAngle(t4.set(1, 0, 0), a[AT.armR + 3]).add(t2).applyEuler(e1).add(j.armR.position); const held = U.max(wr, wl, V("st")), px = G.lerp(t3.x - dx * gr, a[p] * K, held), py = G.lerp(t3.y - dy * gr, a[p + 1] * K, held), pz = G.lerp(t3.z - dz * gr, a[p + 2] * K, held);
       // With feet on the floor, neither end goes through it
       if (V("pl") > 0.5) { j.torso.updateWorldMatrix(true, false); const e = j.torso.matrixWorld.elements, s = U.hypot(e[1], e[5], e[9]) || 1, ux = e[1] / s, uy = e[5] / s, uz = e[9] / s, y0 = (ux * px + uy * py + uz * pz) + (e[13] - root.position.y) / s, now = ux * dx + uy * dy + uz * dz, top = w.tip || 1.06, lo = G.clamp((0.05 - y0) / top, -1, 0.9), hi = G.clamp((y0 - 0.05) / 0.76, -0.9, 1), to = G.clamp(now, lo, U.max(lo, hi)); if (U.abs(to - now) > 0.002) { let hx = dx - ux * now, hy = dy - uy * now, hz = dz - uz * now, l = U.hypot(hx, hy, hz); if (l < 0.02) { hx = 0; hy = -uz; hz = uy; l = 1; if (hz > 0) { hy = uz; hz = -uy; } } const c = U.sqrt(1 - to * to) / l; dx = ux * to + hx * c; dy = uy * to + hy * c; dz = uz * to + hz * c; } }
       if (wr > 0.01) reach("R", px + dx * gr, py + dy * gr, pz + dz * gr, wr, 0.75); if (wl > 0.01) reach("L", px + dx * gl, py + dy * gl, pz + dz * gl, wl, -0.75);
       if (w.parent !== j.torso) j.torso.add(w); w.position.set(px, py, pz); w.quaternion.setFromUnitVectors(UP, t1.set(dx, dy, dz));
+      // Standing on the staff: its foot stays put, and the body goes wherever that puts it
+      const st = V("st"); if (st > 0.001) { w.updateWorldMatrix(true, false); root.worldToLocal(w.localToWorld(t1.set(0, -0.78, 0))); body.position.addScaledVector(t1, -st); }
     };
     // Start fading from wherever the body is now into something new
     R.cut = (fade = 0.08) => { R.from.set(R.now); for (const k of ["yaw", "flip", "side"]) R.from[AT[k]] = G.wrap(R.from[AT[k]]); R.age = 0; R.fade = fade; };
@@ -82,8 +87,9 @@
   };
   // ---- Cloth that hangs, streams and swings ----
   A.ribbon = (color, n = 8, len = 0.115, w = 0.075) => {
-    const p = [...Array(n)].map(() => G.v3()), o = p.map((q) => q.clone()), pos = new Float32Array(n * 6), ge = new T.BufferGeometry(), idx = []; for (let i = 0; i < n - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } ge.setAttribute("position", new T.BufferAttribute(pos, 3)); ge.setAttribute("normal", new T.BufferAttribute(new Float32Array(n * 6), 3)); ge.setIndex(idx); const m = new T.Mesh(ge, new T.MeshToonMaterial({ color, gradientMap: G.steps, side: T.DoubleSide })); m.frustumCulled = false; m.castShadow = true; let live = false;
+    const p = [...Array(n)].map(() => G.v3()), o = p.map((q) => q.clone()), pos = new Float32Array(n * 9), col = new Float32Array(n * 9), ge = new T.BufferGeometry(), idx = []; for (let i = 0; i < n - 1; i++) for (const j of [0, 1]) { const k = i * 3 + j; idx.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } { const c = new T.Color(color), d = c.clone().multiplyScalar(0.62), y = new T.Color(0xf4d28a); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) (i === n - 2 ? y : c.clone().lerp(d, i / n)).toArray(col, (i * 3 + j) * 3); } ge.setAttribute("position", new T.BufferAttribute(pos, 3)); ge.setAttribute("normal", new T.BufferAttribute(new Float32Array(n * 9), 3)); ge.setAttribute("color", new T.BufferAttribute(col, 3)); ge.setIndex(idx); const m = new T.Mesh(ge, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: T.DoubleSide })); m.frustumCulled = false; m.castShadow = true; let live = false;
     return { mesh: m, reset() { live = false; }, update(dt, at, right, back, wind, floor) { if (!live) { p.forEach((q, i) => { q.copy(at).addScaledVector(back, i * len * 0.4); q.y -= i * len * 0.8; o[i].copy(q); }); live = true; } const h = U.min(dt, 0.033); for (let i = 1; i < n; i++) { const q = p[i], vx = q.x - o[i].x, vy = q.y - o[i].y, vz = q.z - o[i].z; o[i].copy(q); q.x += vx * 0.93 + wind.x * h * h; q.y += vy * 0.93 - 11 * h * h; q.z += vz * 0.93 + wind.z * h * h; } p[0].copy(at); for (let k = 0; k < 5; k++) for (let i = 1; i < n; i++) { const d = t1.subVectors(p[i], p[i - 1]), l = d.length() || 1; if (i === 1) p[1].addScaledVector(d, (len - l) / l); else { p[i].addScaledVector(d, ((len - l) / l) * 0.5); p[i - 1].addScaledVector(d, (-(len - l) / l) * 0.5); } if (i < 4) { const b = t2.subVectors(p[i], at).dot(back); if (b < 0.03 * i) p[i].addScaledVector(back, 0.03 * i - b); } if (p[i].y < floor + 0.04) p[i].y = floor + 0.04; }
-      for (let i = 0; i < n; i++) { const s = w * (1 - 0.35 * (i / n)), k = i * 6; pos[k] = p[i].x - right.x * s; pos[k + 1] = p[i].y; pos[k + 2] = p[i].z - right.z * s; pos[k + 3] = p[i].x + right.x * s; pos[k + 4] = p[i].y; pos[k + 5] = p[i].z + right.z * s; } ge.attributes.position.needsUpdate = true; ge.computeVertexNormals(); } };
+      // Three points across: the middle stands out, so the cloth has a crease, and it widens and forks toward the end
+      for (let i = 0; i < n; i++) { const u = i / (n - 1), s = w * (0.62 + 0.55 * U.sin(U.min(1, u * 1.3) * 1.7)), k = i * 9, f = 0.02 * U.sin(u * 7 + p[i].x * 3 + p[i].z * 3) + 0.016, q = p[i], fork = i === n - 1 ? 0.045 : 0; pos[k] = q.x - right.x * s; pos[k + 1] = q.y; pos[k + 2] = q.z - right.z * s; pos[k + 3] = q.x + back.x * f; pos[k + 4] = q.y + fork; pos[k + 5] = q.z + back.z * f; pos[k + 6] = q.x + right.x * s; pos[k + 7] = q.y; pos[k + 8] = q.z + right.z * s; } ge.attributes.position.needsUpdate = true; ge.computeVertexNormals(); } };
   };
 })();

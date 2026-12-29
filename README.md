@@ -6,7 +6,7 @@ A 3D action game for the browser, made for a controller: Xbox, PlayStation, Swit
 
 1. Plug in or pair the controller, then open `index.html` in Chrome or Edge. It works from disk and offline.
 2. Press any button to wake the controller. The title screen says when it's ready.
-3. Choose **New game** for the story. It starts with a short tutorial, which View skips; **Tutorial** on the title screen plays it again. **Practice** is endless waves in a ring.
+3. Choose **New game** for the story. It starts with a short tutorial, which View skips; **Tutorial** on the title screen plays it again. **Gauntlet** is endless waves in a ring. The version number is in the bottom corner.
 4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order.
 5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end.
 6. When all twelve are shut, go to the middle of the island for the Doorwright.
@@ -17,7 +17,7 @@ A 3D action game for the browser, made for a controller: Xbox, PlayStation, Swit
 | A | Spin, or slam in the air. Also enters doors, seals them and takes lines | F, and E to use |
 | B or RB | Dodge. You can't be hurt at the start of it | Q or right click |
 | Y | Jump, and again in the air. Three in a row on the run go higher each time | Space |
-| RT | Storm, once the gold ring is full. Until then, spin | F |
+| RT | Storm, once the gold bar is full. Until then, spin | F |
 | Left stick | Move. Click it to sprint, and again to go faster | WASD, Shift |
 | Right stick | Look. Press it to look ahead | Mouse, Z |
 | Menu, View | Pause, Map | P or Esc, M |
@@ -40,19 +40,22 @@ The table uses Xbox names. The game shows the names on the controller you're hol
 - X uses what's around you too: Rowan runs up a wall and drops on them, swings round a pillar, or bats a crystal at them. Shades you send flying knock over others, smash crystals and set off violet crystals.
 - Keep running and press Y again just as you land: the second jump is higher, and the third is a big flip, higher than a double jump. Pressing Y in the air starts the count again.
 - Drop further than a double jump and Rowan rolls out of the landing, still at full speed. You can attack, jump or dodge out of the roll.
-- It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges they jump to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
-- Bars, rails, zip lines and cannons need no button: jump at them.
+- It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges he jumps to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
+- Bars, rails, zip lines and cannons need no button: jump at them. Rails go both ways: get on at either end, or land in the middle and ride the way you're facing. Zip lines only run downhill.
+- Doors stop you, so you can walk straight at one and press A.
+- Jump at a wall and press Y again to kick off it with a backflip, or push into it to run a step higher. Turn round sharply and jump for a side flip. Rowan vaults low walls by himself when running.
+- Leave him alone for a while and he'll balance on his staff, upside down or cross-legged.
 - Floating crystals hold EXP (blue), health (green) and Storm (gold). X aims for them when no shade is in reach. A note on the left says what you picked up.
 - Zip lines start at a glowing ring: walk into it, or press A.
 - Dodge just before a hit lands for a perfect dodge: the shades slow down, and X puts you behind one.
-- Hits fill the gold ring round the mini-map. Storm sends out a shockwave, then makes you faster for nine seconds.
+- Hits fill the gold bar round the mini-map. Storm sends out a shockwave, then makes you faster for nine seconds.
 - On the map, RT zooms in and LT zooms out: a light press is slow, all the way down is fast. LB and RB zoom at one steady speed. The left stick moves, and the right stick turns and tilts.
 - The violet diamonds on the map are rifts. Go near one and shades pour out; clear them for EXP. It opens again after five minutes.
 - A yellow glow at the side of the screen means a shade is close but out of view. Turn the camera that way to see it.
 - The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
 - Swing as a caster's shot arrives to knock it back.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
-- The rings round the mini-map are labelled beside it: green for health, thin blue for EXP and gold for Storm. The number is your level. Each level adds health and strength.
+- Round the mini-map, the green bar is health and the gold one is Storm. The badge under it has your level, and its ring fills with EXP. Each level adds health and strength.
 - Health comes back when a fight is over.
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. Shades take the same number of hits to beat either way.
 
@@ -102,16 +105,17 @@ This version is about the fighting and getting about. There are no villages or p
 
 Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js in `vendor/`.
 
-- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
-- `src/moves.js`, `src/moves2.js`, `src/moves3.js` and `src/moves4.js` have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
+- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. It also has the version number, `G.VERSION`: raise it with every change. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
+- `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js` and `src/moves5.js` (flips, wall kicks and balancing) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf.
-- `src/shapes.js` makes the smooth shapes and surfaces, `src/looks.js` builds Rowan and every shade from them: few bold shapes, clean color, a dark outline. The shades have big heads; Rowan is leaner. If Rowan's size changes, check the hands still meet ledges, bars and lines (`up` in `P.ridePose`), and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off).
+- `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them, `src/looks.js` every shade, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
+- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss. It all stays inside the plain box you bump into.
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
 - `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the towers, sky islands and everything to climb outside.
 - `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
-- `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow and color over the whole picture (off when Picture is set to Fast).
+- `src/rifts.js` runs the fights out on the land. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
 - `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
 - `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds.

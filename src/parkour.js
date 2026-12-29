@@ -11,7 +11,7 @@
     zip: A.pose({ pl: 0, tilt: 0.2, torso: [0.05, 0, 0], hips: [0.1, 0, 0], head: [-0.1, 0, 0], p: [0, 0.86, -0.06], d: [1, 0.02, 0], legL: [0.7, 0, -0.08, -0.7, -0.3], legR: [0.45, 0, 0.08, -0.5, -0.4], wR: 1, wL: 1 }),
     rail: A.pose({ pl: 1, yaw: -1.05, hips: [0, 0, 0], torso: [-0.4, 0.5, 0], head: [0.25, 0.6, 0], legL: [0.75, 0, -0.45, -1.15, 0.4], legR: [0.35, 0, 0.55, -1.05, 0.55], armL: [0.7, 0, -1.25, 0.35], armR: [-0.2, 0, 1.15, 0.3], wR: 0, wL: 0, d: [0.5, 0.35, 0.8] }),
   };
-  const climbs = G.shuffle(M.climb, 1), vaults = G.shuffle(M.vault, 1);
+  const climbs = G.shuffle(M.climb, 1), vaults = G.shuffle(M.vault, 1), backs = G.shuffle(M.back, 1);
 
   // How far down is it? True when stepping there would be a real fall
   const deep = (P.deep = (x, z, y = P.pos.y) => G.foes.floorAt(x, z, y) < y - DEEP);
@@ -50,6 +50,9 @@
     if (!best) return false; if (best.up < 1.05 && best.into > 0.3) { const r = take("hang", { e: best.e, from: P.pos.clone(), sway: 0, ph: 0, yaw: face(-best.e.nx, -best.e.nz) }); climb(r, true); return true; } return grab(best.e, false);
   };
 
+  // Running into something about waist high: over or onto it without breaking stride
+  P.hop = (b, wx, wz) => { const up = G.topAt(b, P.pos.x, P.pos.z) - P.pos.y; if (!holds(b) || b.top || up < 0.45 || up > 1.2 || G.foes.fight) return false; const e = edge(b, P.pos); if (-(wx * e.nx + wz * e.nz) < 0.7 || !room(e)) return false; const r = take("hang", { e, from: P.pos.clone(), sway: 0, ph: 0, yaw: face(-e.nx, -e.nz) }); climb(r, true); return true; };
+
   // ---- Bars ----
   const hands = () => G.v3(P.pos.x, P.pos.y + 1.7, P.pos.z);
   const seekBar = () => { const h = hands(); for (const b of G.space.bars) { if (b.off > 0) continue; const s = G.clamp((h.x - b.p.x) * b.dir.x + (h.z - b.p.z) * b.dir.z, -b.half, b.half), x = b.p.x + b.dir.x * s, z = b.p.z + b.dir.z * s; if (U.hypot(h.x - x, h.y - b.p.y, h.z - z) > 1.25) continue; const fx = -b.dir.z, fz = b.dir.x, v = P.vel.x * fx + P.vel.z * fz, g = U.abs(v) > 1 ? U.sign(v) : -U.sin(P.yaw) * fx - U.cos(P.yaw) * fz > 0 ? 1 : -1; const r = take("bar", { b, s, f: { x: fx * g, z: fz * g }, a: -0.7, w: 7 + U.min(3, U.abs(v) * 0.2), turns: 0 }); r.yaw = face(r.f.x, r.f.z); sound("grab"); sound("whoosh"); I.rumble(0.3, 0.5, 110); return true; } return false; };
@@ -57,12 +60,14 @@
   G.track = (pts, hang) => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1])); return { pts, cum, len: cum[cum.length - 1], hang, off: 0, at(s, out = G.v3()) { let i = 1; while (i < pts.length - 1 && cum[i] < s) i++; return out.lerpVectors(pts[i - 1], pts[i], G.clamp((s - cum[i - 1]) / (cum[i] - cum[i - 1]))); }, dir(s) { let i = 1; while (i < pts.length - 1 && cum[i] < s) i++; return G.v3().subVectors(pts[i], pts[i - 1]).normalize(); } }; };
   const DROP = 1.86, t0 = G.v3();
   const seekRail = (wx, wz) => {
-    for (const r of G.space.rails) { if (r.off > 0) continue; const y = P.pos.y + (r.hang ? DROP : 0), a = r.pts[0]; if (U.abs(P.pos.x - a.x) > r.len + 3 || U.abs(P.pos.z - a.z) > r.len + 3) continue;
-      const push = U.hypot(wx, wz), d0 = r.dir(0), near = U.hypot(P.pos.x - a.x, P.pos.z - a.z); let s = -1; if (r.hang ? near < 1.25 && P.pos.y < a.y && P.pos.y > a.y - 4.4 && push > 0.3 && (wx * d0.x + wz * d0.z) / push > 0.3 : near < 1.9 && U.abs(y - a.y) < 1.4 && push > 0.3 && (wx * d0.x + wz * d0.z) / push > 0.2) s = 0.05;
-      else if (!P.grounded && P.vel.y < 3) { let bd = 1; const wide = r.hang ? 2.3 : 1.3; for (let q = 0; q < r.len - 2; q += 0.7) { r.at(q, t0); const d = U.hypot(P.pos.x - t0.x, (y - t0.y) * 0.8, P.pos.z - t0.z) / wide; if (d < bd) { bd = d; s = q; } } }
-      if (s < 0) continue; P.catch(r, s); return true; } return false; };
+    for (const r of G.space.rails) { let d0 = r.dir(0); if (r.off > 0) continue; const y = P.pos.y + (r.hang ? DROP : 0), a = r.pts[0]; if (U.abs(P.pos.x - a.x) > r.len + 3 || U.abs(P.pos.z - a.z) > r.len + 3) continue;
+      const push = U.hypot(wx, wz), near = U.hypot(P.pos.x - a.x, P.pos.z - a.z); let s = -1, back = 0; const z = r.pts.at(-1); if (r.hang ? near < 1.25 && P.pos.y < a.y && P.pos.y > a.y - 4.4 && push > 0.3 && (wx * d0.x + wz * d0.z) / push > 0.3 : near < 1.9 && U.abs(y - a.y) < 1.4 && push > 0.3 && (wx * d0.x + wz * d0.z) / push > 0.2) s = 0.05;
+      else if (!r.hang && U.hypot(P.pos.x - z.x, P.pos.z - z.z) < 1.9 && U.abs(y - z.y) < (P.grounded ? 2.6 : 1.4) && push > 0.3 && (d0 = r.dir(r.len), (wx * d0.x + wz * d0.z) / push < -0.2)) { s = r.len - 0.05; back = -1; }
+      else if (!P.grounded && P.vel.y < 3) { let bd = 1; const wide = r.hang ? 2.3 : 1.3; for (let q = 0; q < r.len - (r.hang ? 2 : 0.4); q += 0.7) { r.at(q, t0); const d = U.hypot(P.pos.x - t0.x, (y - t0.y) * 0.8, P.pos.z - t0.z) / wide; if (d < bd) { bd = d; s = q; } } }
+      if (s < 0) continue; P.catch(r, s, back); return true; } return false; };
   // Take hold: up to the line in a quick pull, then away
-  P.catch = (r, s = 0.05) => { const v = U.hypot(P.vel.x, P.vel.z); take("rail", { rail: r, s, v: U.max(9, v), n: 0, from: P.pos.clone() }); sound("grab"); I.rumble(0.3, 0.6, 120); };
+  P.catch = (r, s = 0.05, way = 0) => { const v = U.hypot(P.vel.x, P.vel.z), d = r.dir(s), push = U.hypot(I.move.x, I.move.y) > 0.3, w = push ? P.want : v > 2 ? face(P.vel.x, P.vel.z) : P.yaw; // Lines you hang from only run downhill. A rail goes whichever way you're facing
+    if (!way) way = r.hang || s < 0.2 || -U.sin(w) * d.x - U.cos(w) * d.z >= 0 ? 1 : -1; take("rail", { rail: r, s, way, v: U.max(9, v), n: 0, from: P.pos.clone() }); sound("grab"); I.rumble(0.3, 0.6, 120); };
   // Letting go of a line or a bar rests it for a moment, so you don't grab it straight back. Falling clears that at once
   P.rested = (dt = 9) => { for (const l of [G.space.rails, G.space.bars]) for (const q of l) if (q.off > 0) q.off -= dt; };
   // On foot, only the start of a rail counts
@@ -77,7 +82,7 @@
       const e = r.e, b = e.b; if (!b.solid) { free(0, 0, 0); return; } const into = mag > 0.35 ? -(wx * e.nx + wz * e.nz) / mag : 0, side = e.nx ? wz : wx, q = spot(e, 0.36, -HANG), k = U.min(1, r.t / (r.fell ? 0.13 : 0.07)); P.pos.lerpVectors(r.from, q, k * (2 - k)); P.yaw = G.dampAng(P.yaw, r.yaw, 26, dt); r.sway *= U.exp(-2.6 * dt);
       if (k >= 1 && mag > 0.35 && U.abs(into) < 0.75) { const n = G.clamp(e.along + U.sign(side) * dt * 3.2, -e.half + 0.32, e.half - 0.32), old = e.along; e.along = n; if (!room(e)) e.along = old; r.ph += U.abs(e.along - old) * 5; r.dirn = U.sign(side) * (e.nx ? e.nx : -e.nz); }
       if (r.t < 0.09) return; if (buf.b > 0) { buf.b = 0; free(e.nx * 2, 0, e.nz * 2); P.skip = 0.7; return; }
-      if (buf.y > 0 && into < -0.2) { buf.y = 0; P.pos.y += 0.5; P.yaw = P.want; free(wx * 11, 11, wz * 11); P.leapPose = null; sound("jump"); return; }
+      if (buf.y > 0 && into < -0.2) { buf.y = 0; P.pos.y += 0.5; P.yaw = P.want; free(wx * 11, 11, wz * 11); P.leapPose = null; const c = backs(); P.yaw = r.yaw; P.start("flip", U.random() < 0.5 ? c : c.flip, { fade: 0.05 }); P.act.wall = true; sound("jump"); sound("spring"); return; }
       if (into > 0.35 && (!r.fell || r.t > 0.18) || buf.y > 0 || buf.x > 0 || buf.a > 0) climb(r, false);
     } else if (r.kind === "climb") {
       const u = U.min(1, r.t / r.clip.dur), e = r.e; if (!e.b.solid) { free(0, 0, 0); return; } const q = spot(e, -0.5, 0.01), y = G.smooth(0, r.low ? 0.45 : 0.62, u), h = G.smooth(r.low ? 0.1 : 0.32, 0.95, u); P.pos.set(G.lerp(r.from.x, q.x, h), G.lerp(r.from.y, q.y, y) + U.sin(u * U.PI) * (r.clip.hop || 0), G.lerp(r.from.z, q.z, h)); P.yaw = G.dampAng(P.yaw, r.yaw, 26, dt);
@@ -87,9 +92,9 @@
       const go = mag > 0.3 && (wx * r.f.x + wz * r.f.z) / mag, at = r.a % (2 * U.PI); if (buf.y > 0) r.go = true; if (go < -0.4 && !r.go) { r.f.x *= -1; r.f.z *= -1; r.a = -G.wrap(r.a); r.turns = 0; r.yaw += U.PI; return; }
       if ((r.go || (go > 0.3 && r.a > 5)) && at > 0.75 && at < 1.5) { b.off = 0.6; const f = r.f; buf.y = 0; free(f.x * 11.5, 10.5, f.z * 11.5); P.pos.y = U.max(P.pos.y, b.p.y - 1.2); const c = G.pick(M.flip); P.start("flip", U.random() < 0.5 ? c : c.flip, { fade: 0.08 }); sound("spring"); I.rumble(0.2, 0.6, 100); F.puff(P.mid(), { n: 10, color: [0x9ff5ff, 0xffffff], speed: 4, size: 0.2, life: 0.35 }); }
     } else if (r.kind === "rail") {
-      const l = r.rail; r.v = G.damp(r.v, l.hang ? 25 : 19, 1.6, dt); r.s += r.v * dt; const d = l.dir(r.s); l.at(U.min(r.s, l.len), P.pos); if (l.hang) P.pos.y -= DROP; else P.pos.y += 0.06; if (r.t < 0.2) { const k = r.t / 0.2; P.pos.lerpVectors(r.from, P.pos.clone(), k * (2 - k)); } r.lean = G.damp(r.lean || 0, G.clamp(G.wrap(face(d.x, d.z) - P.yaw) * 6, -0.6, 0.6), 7, dt); P.yaw = G.dampAng(P.yaw, face(d.x, d.z), 14, dt); if (C.idle > 0.4) C.yaw = G.dampAng(C.yaw, P.yaw, 2.6, dt);
-      if ((r.n -= dt) < 0) { r.n = 0.085; sound(l.hang ? "zip" : "grind"); } const p = l.at(U.min(r.s, l.len)); F.puff(p, { n: 2, color: l.hang ? [0xffe2a0, 0xffffff] : [0x7ff7ff, 0xffffff, 0xffd257], speed: 3.4, up: 1.4, size: 0.12, life: 0.35, grav: 9 }); if (U.random() < dt * 30) F.wind(P.pos, d); P.rush = 0.9;
-      if (buf.y > 0) { buf.y = 0; l.off = 0.7; free(d.x * r.v * 0.8, 10.4, d.z * r.v * 0.8); sound("jump"); } else if (r.s >= l.len) { l.off = 1; free(d.x * (l.hang ? 9 : 12), l.hang ? 2 : 8.5, d.z * (l.hang ? 9 : 12)); if (!l.hang) { const c = G.pick(M.flip); P.start("flip", c, { fade: 0.08 }); sound("spring"); } }
+      const l = r.rail; r.v = G.damp(r.v, l.hang ? 25 : 19, 1.6, dt); r.s += r.v * dt * r.way; const d = l.dir(G.clamp(r.s, 0.01, l.len)).multiplyScalar(r.way); l.at(G.clamp(r.s, 0, l.len), P.pos); if (l.hang) P.pos.y -= DROP; else P.pos.y += 0.06; if (r.t < 0.2) { const k = r.t / 0.2; P.pos.lerpVectors(r.from, P.pos.clone(), k * (2 - k)); } r.lean = G.damp(r.lean || 0, G.clamp(G.wrap(face(d.x, d.z) - P.yaw) * 6, -0.6, 0.6), 7, dt); P.yaw = G.dampAng(P.yaw, face(d.x, d.z), 14, dt); if (C.idle > 0.4) C.yaw = G.dampAng(C.yaw, P.yaw, 2.6, dt);
+      if ((r.n -= dt) < 0) { r.n = 0.085; sound(l.hang ? "zip" : "grind"); } const p = l.at(G.clamp(r.s, 0, l.len)); F.puff(p, { n: 2, color: l.hang ? [0xffe2a0, 0xffffff] : [0x7ff7ff, 0xffffff, 0xffd257], speed: 3.4, up: 1.4, size: 0.12, life: 0.35, grav: 9 }); if (U.random() < dt * 30) F.wind(P.pos, d); P.rush = 0.9;
+      if (buf.y > 0) { buf.y = 0; l.off = 0.7; free(d.x * r.v * 0.8, 10.4, d.z * r.v * 0.8); sound("jump"); } else if (r.s <= 0) { l.off = 1; free(d.x * 5.5, 5, d.z * 5.5); P.start("flip", M.flip[0], { fade: 0.08 }); sound("spring"); } else if (r.s >= l.len) { l.off = 1; free(d.x * (l.hang ? 9 : 12), l.hang ? 2 : 8.5, d.z * (l.hang ? 9 : 12)); if (!l.hang) { const c = G.pick(M.flip); P.start("flip", c, { fade: 0.08 }); sound("spring"); } }
     } else if (r.kind === "fly") {
       const u = U.min(1, r.t / r.T), h = r.late ? u * u * u : u; P.pos.set(G.lerp(r.a.x, r.b.x, h), r.late ? G.lerp(r.a.y, r.b.y, 1 - (1 - u) ** 2) + U.sin(u * U.PI) * r.high : G.lerp(r.a.y, r.b.y, u) + 4 * u * (1 - u) * r.high, G.lerp(r.a.z, r.b.z, h)); P.yaw = G.dampAng(P.yaw, r.yaw, 9, dt); if (U.random() < dt * 40) F.puff(P.pos, { n: 1, color: [0x9ff5ff, 0xffffff], speed: 0.6, size: 0.3, life: 0.5 });
       if (u >= 1) { const x = r.b.x - r.a.x, z = r.b.z - r.a.z, l = U.hypot(x, z) || 1; free((x / l) * 3, -3, (z / l) * 3); return; }
@@ -98,7 +103,7 @@
   };
   P.ridePose = (out, t) => {
     // The body rises to meet whatever the hands are on
-    const r = P.ride, up = { hang: 0.02, bar: 0.04 }[r.kind] || (r.kind === "rail" && r.rail.hang ? 0.28 : 0); R.lift = G.lerp(R.lift || 0, up, 0.4); if (r.kind === "climb") return A.at(r.clip, G.clamp(r.t / r.clip.dur), out);
+    const r = P.ride, up = { hang: -0.03, bar: -0.01 }[r.kind] || (r.kind === "rail" && r.rail.hang ? 0.23 : 0); R.lift = G.lerp(R.lift || 0, up, 0.4); if (r.kind === "climb") return A.at(r.clip, G.clamp(r.t / r.clip.dur), out);
     if (r.kind === "fly") { const u = r.t / r.T, n = G.clamp((u - 0.1) / 0.75); return A.at(r.clip, n, out); }
     out.set(poses[r.kind === "rail" ? (r.rail.hang ? "zip" : "rail") : r.kind]);
     if (r.kind === "hang") { const s = U.sin(r.t * 7.5) * r.sway + U.sin(t * 1.7) * 0.04; out[AT.legL] += s * 0.8; out[AT.legR] += s * 0.65; out[AT.hips] += s * 0.25; const q = U.sin(r.ph); out[AT.armL + 2] -= 0.22 * U.max(0, q); out[AT.armR + 2] += 0.22 * U.max(0, -q); out[AT.legL + 2] -= 0.2 * U.abs(U.cos(r.ph)) * (r.ph ? 1 : 0); }

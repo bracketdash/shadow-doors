@@ -1,4 +1,4 @@
-// Everything drawn over the game while you play: the health ring and mini-map, prompts, bars, combo count and cards.
+// Everything drawn over the game while you play: the map with its gauges, prompts, bars, combo count and cards.
 "use strict";
 (() => {
   const P = G.player, W = G.world, U = Math, $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -27,8 +27,8 @@
   H.veil = fog; H.refreshVeil = veil;
   let lag = 1, xp = 0, heat = 0;
   const drawMini = (dt) => {
-    const c = 240, R = 172, z = 1.05; m.clearRect(0, 0, 480, 480); if ((fogT -= dt) < 0) { fogT = 2; veil(); }
-    m.save(); m.beginPath(); m.arc(c, c, R, 0, 7); m.clip(); m.fillStyle = "#123447"; m.fillRect(0, 0, 480, 480); m.translate(c, c); m.rotate(G.cam.yaw);
+    const c = 270, R = 166, z = 1.05; m.clearRect(0, 0, 540, 540); if ((fogT -= dt) < 0) { fogT = 2; veil(); }
+    m.save(); m.beginPath(); m.arc(c, c, R, 0, 7); m.clip(); m.fillStyle = "#123447"; m.fillRect(0, 0, 540, 540); m.translate(c, c); m.rotate(G.cam.yaw);
     const px = (x, y) => [(x - P.pos.x) * z, (y - P.pos.z) * z];
     if (G.space.outside) { const s = W.SIZE * z, [x, y] = px(-W.SIZE / 2, -W.SIZE / 2); m.drawImage(W.picture, x, y, s, s); m.drawImage(fog, x, y, s, s); }
     else { m.fillStyle = "#2a2344"; m.fillRect(-300, -300, 600, 600); m.scale(3, 3); m.fillStyle = "#8b93b5"; for (const b of G.space.boxes) { if (b.max.y > P.pos.y + 3.5 || b.max.y < P.pos.y - 14 || b.moves) continue; const k = b.max.y - P.pos.y; m.globalAlpha = k > 0.6 ? 0.35 : 0.8; m.fillRect((b.min.x - P.pos.x) * z, (b.min.z - P.pos.z) * z, (b.max.x - b.min.x) * z, (b.max.z - b.min.z) * z); } m.globalAlpha = 1; const e = G.space.exit; if (e) { m.fillStyle = "#c48bff"; m.beginPath(); m.arc((e.position.x - P.pos.x) * z, (e.position.z - P.pos.z) * z, 3, 0, 7); m.fill(); } m.scale(1 / 3, 1 / 3); }
@@ -43,12 +43,20 @@
     }
     for (const e of G.space.enemies) if (e.aware && !e.gone) spot(e.pos.x, e.pos.z, () => { m.fillStyle = "#ff5a5a"; m.beginPath(); m.arc(0, 0, 5, 0, 7); m.fill(); });
     m.restore(); m.save(); m.translate(c, c); m.rotate(G.cam.yaw - P.yaw); m.fillStyle = "#fff"; m.strokeStyle = "#1c1330"; m.lineWidth = 4; m.beginPath(); m.moveTo(0, -15); m.lineTo(10, 11); m.lineTo(0, 5); m.lineTo(-10, 11); m.closePath(); m.stroke(); m.fill(); m.restore();
-    // Compass band
-    m.strokeStyle = "rgba(18,13,30,.86)"; m.lineWidth = 26; m.beginPath(); m.arc(c, c, R + 9, 0, 7); m.stroke(); m.font = "700 21px 'Segoe UI'"; m.textAlign = "center"; m.textBaseline = "middle"; ["N", "E", "S", "W"].forEach((l, i) => { const a = -U.PI / 2 + (i * U.PI) / 2 + G.cam.yaw; m.fillStyle = i ? "#d9d3e6" : "#ff8a6a"; m.fillText(l, c + U.cos(a) * (R + 9), c + U.sin(a) * (R + 9) + 1); });
-    // Health round the outside, EXP in a thin line beyond it, and your level
-    const k = G.clamp(P.hp / P.max); lag = lag < k ? k : G.damp(lag, k, 2.4, dt); xp = G.damp(xp, P.lv >= G.LEVELS ? 1 : P.exp / G.need(P.lv), 8, dt); m.lineCap = "butt"; const arc = (r, a, color, w) => { m.strokeStyle = color; m.lineWidth = w; m.beginPath(); m.arc(c, c, r, -U.PI / 2, -U.PI / 2 + a * U.PI * 2); m.stroke(); };
-    arc(R + 38, 1, "rgba(12,8,22,.88)", 32); if (lag > k + 0.002) arc(R + 34, lag, "rgba(255,255,255,.8)", 16); arc(R + 34, k, P.low ? (U.sin(performance.now() / 90) > 0 ? "#ff4a4a" : "#ff9a7a") : k < 0.55 ? "#ffc93c" : "#6fe06a", 16); arc(R + 49, xp, "#6ff3ff", 6); heat = P.rage > 0 ? P.rage / 9 : G.damp(heat, P.heat / 100, 10, dt); const full = P.rage > 0 || P.heat >= 100; arc(R + 60, 1, "rgba(12,8,22,.7)", 11); arc(R + 60, heat, full && U.sin(performance.now() / 70) > 0 ? "#fff3c4" : "#ffb020", 8);
-    m.fillStyle = "#1a1230"; m.strokeStyle = "#ffd98a"; m.lineWidth = 4; m.beginPath(); m.arc(c, c + R + 34, 29, 0, 7); m.fill(); m.stroke(); m.fillStyle = "#ffe7b0"; m.font = "800 32px 'Segoe UI'"; m.textAlign = "center"; m.textBaseline = "middle"; m.fillText(P.lv, c, c + R + 36);
+    // Compass, just outside the map
+    const TAU = U.PI * 2, bar = (r, a, b, color, w, cap = "butt") => { m.lineCap = cap; m.strokeStyle = color; m.lineWidth = w; m.beginPath(); m.arc(c, c, r, a, b, b < a); m.stroke(); };
+    bar(R + 11, 0, TAU, "rgba(18,13,30,.9)", 26); m.textAlign = "center"; m.textBaseline = "middle"; m.font = "700 20px 'Segoe UI'"; ["N", "E", "S", "W"].forEach((l, i) => { const a = -U.PI / 2 + (i * U.PI) / 2 + G.cam.yaw; m.fillStyle = i ? "#d9d3e6" : "#ff8a6a"; m.fillText(l, c + U.cos(a) * (R + 11), c + U.sin(a) * (R + 11) + 1); });
+    // Two gauges fill upward from your level: health on the left, storm on the right. Each carries its own name
+    const now = performance.now(), k = G.clamp(P.hp / P.max), Q = R + 39, from = U.PI / 2 + 0.36, span = 2.36; lag = lag < k ? k : G.damp(lag, k, 2.4, dt); xp = G.damp(xp, P.lv >= G.LEVELS ? 1 : P.exp / G.need(P.lv), 8, dt); heat = P.rage > 0 ? P.rage / 9 : G.damp(heat, P.heat / 100, 10, dt);
+    const full = P.rage > 0 || P.heat >= 100, green = P.low ? (U.sin(now / 90) > 0 ? "#ff4a4a" : "#ff9a7a") : k < 0.55 ? "#ffc93c" : "#6fe06a", gold = full && U.sin(now / 70) > 0 ? "#fff3c4" : "#ffb020";
+    for (const [s, v, color, name] of [[1, k, green, "HEALTH"], [-1, heat, gold, "STORM"]]) {
+      const at = (u) => U.PI / 2 + s * (from - U.PI / 2 + span * u); bar(Q, at(0), at(1), "rgba(255,217,138,.55)", 30, "round"); bar(Q, at(0), at(1), "rgba(16,11,28,.96)", 26, "round");
+      const run = (a, b, col, w) => { m.lineCap = "round"; m.strokeStyle = col; m.lineWidth = w; m.beginPath(); m.arc(c, c, Q, at(a), at(b), s < 0); m.stroke(); }; if (s > 0 && lag > k + 0.004) run(0, lag, "rgba(255,255,255,.85)", 15); if (v > 0.004) { run(0, v, color, 17); m.globalAlpha = 0.45; m.lineCap = "round"; m.strokeStyle = "#fff"; m.lineWidth = 3; m.beginPath(); m.arc(c, c, Q + 4, at(0), at(v), s < 0); m.stroke(); m.globalAlpha = 1; }
+      // The name follows the curve, on a tab over the top end of its gauge
+      m.font = "800 25px 'Segoe UI'"; const step = 0.1, mid = at(0.72), n = name.length, half = (n / 2) * step + 0.05; bar(Q + 27, mid - half, mid + half, "rgba(16,11,28,.92)", 28, "round"); m.fillStyle = color; [...name].forEach((l, i) => { const a = mid + (i - (n - 1) / 2) * step; m.save(); m.translate(c + U.cos(a) * (Q + 27), c + U.sin(a) * (Q + 27)); m.rotate(a + U.PI / 2); m.fillText(l, 0, 1); m.restore(); });
+    }
+    // Your level, with EXP filling the ring round it
+    { const y = c + Q + 1, ring = (r, a, color, w) => { m.lineCap = "butt"; m.strokeStyle = color; m.lineWidth = w; m.beginPath(); m.arc(c, y, r, -U.PI / 2, -U.PI / 2 + a * TAU); m.stroke(); }; m.fillStyle = "#160f28"; m.beginPath(); m.arc(c, y, 43, 0, 7); m.fill(); ring(43, 1, "rgba(255,217,138,.7)", 2); ring(36, 1, "rgba(255,255,255,.14)", 8); ring(36, xp, "#6ff3ff", 8); m.fillStyle = "#ffe7b0"; m.font = "800 32px 'Segoe UI'"; m.fillText(P.lv, c, y - 6); m.fillStyle = "#6ff3ff"; m.font = "800 17px 'Segoe UI'"; m.fillText("EXP", c, y + 17); }
   };
   const door = (H.door = (x, d, s) => { x.save(); x.scale(s, s); x.fillStyle = d.state === "sealed" ? "#ffd25a" : "#8a35e8"; x.strokeStyle = d.state === "sealed" ? "#6b4a08" : "#f0dcff"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-8, 11); x.lineTo(-8, -3); x.arc(0, -3, 8, U.PI, 0); x.lineTo(8, 11); x.closePath(); x.fill(); x.stroke(); x.fillStyle = d.state === "sealed" ? "#6b4a08" : "#fff"; x.font = "800 14px 'Segoe UI'"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(d.state === "sealed" ? "✓" : d.found ? "!" : "?", 0, 1); x.restore(); });
 
@@ -66,8 +74,6 @@
     const pr = G.prompt; css($("#prompt"), "display", pr ? "block" : "none"); if (pr) html($("#prompt"), G.pads.btn("use") + esc(pr.label));
     html($("#keys"), teach > 0 ? [["x", "Attack. Keep pressing for a combo"], ["a", "Spin. In the air, slam"], ["b", "Dodge"], ["y", "Jump. You catch ledges by yourself"], ["l3", pad ? "Click the stick to sprint, again to go faster" : "Sprint, and again to go faster"]].map(([k, t]) => `<span>${G.pads.btn(k)} ${t}</span>`).join("") : "");
     css($("#storm"), "display", P.heat >= 100 ? "block" : "none"); if (P.heat >= 100) html($("#storm"), G.pads.btn("rt") + "Storm");
-    // What each ring round the map is, in its own color
-    html($("#meters"), [["#6fe06a", "Health", `${U.ceil(P.hp)}`], ["#6ff3ff", "EXP", P.lv >= G.LEVELS ? "Full" : `${U.floor((P.exp / G.need(P.lv)) * 100)}%`], ["#ffb020", "Storm", P.rage > 0 ? `${U.ceil(P.rage)}s` : P.heat >= 100 ? "Ready" : `${U.floor(P.heat)}%`], ["#ffe7b0", "Level", P.lv]].map(([k, n, v]) => `<span style="--c:${P.low && n === "Health" ? "#ff6a5a" : k}"><i></i>${n}<b>${v}</b></span>`).join(""));
     const c = $("#combo"); css(c, "opacity", P.chain > 2 && !G.cam.scene ? "1" : "0"); if (P.chain > 2 && html(c, `<b>${P.chain}</b> hits`)) c.firstChild.animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], 140);
     const b = G.story.boss(); css($("#bossbar"), "display", b && !b.talk ? "block" : "none"); if (b) css($("#bossbar i"), "width", U.round((b.hp / b.max) * 1000) / 10 + "%");
     for (const e of G.space.enemies) { if (e.boss || e.gone || (e.hp >= e.max && e.state !== "daze")) continue; const d = e.pos.distanceTo(P.pos); if (d > 26) continue; const q = H.project(G.v3(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z)); if (!q) continue; const w = e.kind === "colossus" ? 130 : e.tough ? 84 : 50, x = q[0] - w / 2, y = q[1]; if (e.state === "daze") continue; o.fillStyle = "rgba(10,6,18,.82)"; o.fillRect(x - 2, y - 2, w + 4, 8); o.fillStyle = e.gild ? "#ffc84a" : "#c98bff"; o.fillRect(x, y, w * G.clamp(e.hp / e.max), 4); }
