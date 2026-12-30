@@ -4,8 +4,8 @@
   const T = THREE, P = G.player, U = Math, A = G.anim, AT = A.AT, R = P.rig, F = G.fx;
   // Out on the land it carries you a long way. Behind the doors the air is thin, so it's a slower way down and not a way round the climb
   const OUT = { sink: 2.3, speed: 14, keep: 0.28 }, IN = { sink: 5.4, speed: 8.5, keep: 1.6 }, LOW = 1.1, TURN = 1.9;
-  // The nose: how steep he can dive and climb, what a dive gains and a climb costs, as slow as a climb can get, and as fast as a dive can
-  const DIVE = 0.85, CLIMB = 0.6, GAIN = 11, COST = 6, SLOW = 6, FAST = 56;
+  // The nose: how steep he can dive and climb, what a dive gains, as fast as a dive can get, and as high as he can go
+  const DIVE = 0.85, CLIMB = 0.6, GAIN = 11, FAST = 56, ROOF = 320;
   P.glide = null;
 
   // ---- The sail ----
@@ -29,36 +29,31 @@
     if (P.glide) { fold(); P.leapPose = null; R.cut(0.12); return true; } if (P.act?.kind === "hurt" || P.pos.y - floor() < LOW) return false;
     P.act = null; P.lip = null; P.holdY = false; P.hang = 0; P.glide = { t: 0, turn: 0, nose: 0, a: 0 }; vel = 3; R.cut(0.09); R.sq = 0.12; G.audio.play("whoosh"); G.input.rumble(0.25, 0.5, 110); F.ring(P.mid().setY(P.pos.y + 1.9), 1.7, 0x9ff5ff, 0.25); for (const q of tips) q.clear(); P.flights = (P.flights || 0) + 1; return true;
   };
-  // Jump, while it's open: he hauls on the bar and the sail beats once, for a small lift, as often as he likes. Out on the land he can climb on it. Behind the doors the air is thin, and it only holds him level for a moment, so the climbs there are still climbs
-  P.waft = () => {
-    const q = P.glide, out = G.space.outside; if (!q || q.t < 0.12 || (q.k ?? 9) < 0.4) return; q.k = 0;
-    P.vel.y = out ? 8 : 3; vel = -11; R.sq = 0.16; G.audio.play("spring"); G.input.rumble(0.3, 0.5, 110); F.ring(P.mid().setY(P.pos.y + 1.4), 2.1, 0x9ff5ff, 0.3, true); F.puff(P.mid().setY(P.pos.y + 1.2), { n: 14, color: [0x9ff5ff, 0xffffff], speed: 3, up: -4, size: 0.26, life: 0.45 });
-  };
   // Anything else he does folds it: landing, swimming, a hit, a ledge, a swing of the staff
   P.gliding = () => { if (P.glide && (P.grounded || P.ride || P.state !== "air" || P.act)) fold(); return !!P.glide; };
   // Flown like a plane: left and right turn him, forward dips the nose and back lifts it. Let go of the stick, and he sails along level
   P.glideStep = (dt, m) => {
-    const q = P.glide, out = G.space.outside, k = out ? OUT : IN, now = U.hypot(P.vel.x, P.vel.z), soft = (v) => (U.abs(v) < 0.15 ? 0 : v * (0.4 + 0.6 * U.abs(v))); q.t += dt; if (q.k !== undefined) q.k += dt; if (q.t <= dt && now > 3) P.yaw = U.atan2(-P.vel.x, -P.vel.z);
+    const q = P.glide, out = G.space.outside, k = out ? OUT : IN, now = U.hypot(P.vel.x, P.vel.z), soft = (v) => (U.abs(v) < 0.15 ? 0 : v * (0.4 + 0.6 * U.abs(v))); q.t += dt; if (q.t <= dt && now > 3) P.yaw = U.atan2(-P.vel.x, -P.vel.z);
     // How fast he flies, along the way he's pointing. A knock, a wall or a burst from outside changes it
-    let v = q.v; if (v === undefined || now > q.h + 1.5 || now < q.h * 0.55 - 1) v = now / U.cos(q.a);
+    let v = q.v; if (v === undefined || now > q.h + 1.5 || now < q.h * 0.55 - 1) v = now / U.cos(U.min(0, q.a));
     // He's often still pushing forward from the run when it opens, so the nose waits a moment before it listens
-    q.nose = G.damp(q.nose, G.clamp(soft(m.y) * G.clamp((q.t - 0.35) / 0.5), -1, 1), 7, dt); const up = U.max(0, q.nose), down = U.max(0, -q.nose), slow = 1 - G.clamp((v - SLOW) / 5); q.a = up * CLIMB * (1 - slow) - down * DIVE;
+    q.nose = G.damp(q.nose, G.clamp(soft(m.y) * G.clamp((q.t - 0.35) / 0.5), -1, 1), 7, dt); const up = U.max(0, q.nose), down = U.max(0, -q.nose); q.a = up * CLIMB - down * DIVE;
     q.turn = G.damp(q.turn, -soft(m.x) * TURN * (1 + up * 0.3), 7, dt); P.yaw = G.wrap(P.yaw + q.turn * dt);
-    // A dive turns height into speed, and a climb turns it back. A sprint lasts until he spends it climbing. Behind the doors it wears off
-    if (P.sprint && out && up > 0.1) { P.top = U.min(P.top, v); if (v < k.speed + 1) P.sprint = false; } const aim = P.sprint && out ? U.max(k.speed, P.top) : k.speed;
-    v = v > aim ? G.damp(v, aim, k.keep * (out ? 1 - up * 0.8 : 1), dt) : G.damp(v, aim, 2.4 * (1 - up), dt); v += (down * U.sin(DIVE) * GAIN * G.clamp((FAST - v) / 12) - U.sin(U.max(0, q.a)) * COST) * dt;
-    const s = v * U.cos(q.a); q.v = v; q.h = s; let x = -U.sin(P.yaw) * s, z = -U.cos(P.yaw) * s;
+    // The sail always pushes, so climbing never slows him, and he can stay up for good. Every sprint click makes it push harder until he folds it. A dive goes faster still, and that wears off once he's level. Behind the doors it all does
+    const aim = P.sprint && out ? U.max(k.speed, P.top) : k.speed;
+    v = v > aim ? G.damp(v, aim, k.keep * (out ? 1 - up : 1), dt) : G.damp(v, aim, 2.4, dt); v += down * U.sin(DIVE) * GAIN * G.clamp((FAST - v) / 12) * dt;
+    const s = v * U.cos(U.min(0, q.a)); q.v = v; q.h = s; let x = -U.sin(P.yaw) * s, z = -U.cos(P.yaw) * s;
     // Far out over the sea the wind turns him back
     if (G.space.outside) { const l = U.hypot(P.pos.x, P.pos.z), far = l - 1230; if (far > 0) { const ox = P.pos.x / l, oz = P.pos.z / l, w = x * ox + z * oz, most = 8 - far * 0.35; if (w > most) { x += ox * (most - w); z += oz * (most - w); } } }
     P.vel.x = G.damp(P.vel.x, x, 9, dt); P.vel.z = G.damp(P.vel.z, z, 9, dt);
     // Behind the doors he can slow his fall, but never climb
-    const y = out ? v * U.sin(q.a) - k.sink - up * slow * 2 : U.min(-2.5, v * U.sin(q.a) - k.sink); if (P.vel.y > y) P.vel.y = U.max(y, P.vel.y - (15 + ((q.k ?? 9) > 0.5 ? down * 25 : 0)) * dt); else P.vel.y = G.damp(P.vel.y, y, 7, dt);
+    let y = v * U.sin(q.a) - k.sink; if (!out) y = U.min(-2.5, y); else if (y > 0) y *= G.clamp((ROOF - P.pos.y) / 60); if (P.vel.y > y) P.vel.y = U.max(y, P.vel.y - (15 + down * 25) * dt); else P.vel.y = G.damp(P.vel.y, y, 7, dt);
     P.peak = P.pos.y + (P.vel.y < -14 ? 20 : 0); /* Out of a dive, he rolls */ if (v > 15 && U.random() < dt * 26) F.wind(P.pos, P.vel);
   };
 
   // ---- How he hangs from it ----
   P.glidePose = (out, t, dt) => {
-    const q = P.glide, f = G.clamp(U.hypot(P.vel.x, P.vel.z) / 16), s = U.sin(t * 2.3), c = U.sin(t * 3.7 + 1), kt = q.k ?? q.t, kick = U.exp(-kt * 5) * U.sin(kt * 11); bank = G.damp(bank, G.clamp(-q.turn * 0.2, -0.5, 0.5), 6, dt);
+    const q = P.glide, f = G.clamp(U.hypot(P.vel.x, P.vel.z) / 16), s = U.sin(t * 2.3), c = U.sin(t * 3.7 + 1), kt = q.t, kick = U.exp(-kt * 5) * U.sin(kt * 11); bank = G.damp(bank, G.clamp(-q.turn * 0.2, -0.5, 0.5), 6, dt);
     A.set(out, { pl: 0, bob: 0, tilt: -0.28 - f * 0.55 + kick * 0.5 + q.a * 0.6, roll: -bank * 0.9 + s * 0.025, yaw: 0, flip: 0, side: 0, z: 0, hips: [-0.06, 0, 0], torso: [0.1 + f * 0.1, 0, bank * 0.3], head: [0.25 + f * 0.4, -bank * 0.5, 0], p: [0, 0.8, -0.16], d: [1, 0, 0], wR: 1, wL: 1, legL: [-0.12 + s * 0.09 + kick * 0.5, 0, -0.07, -0.28 - c * 0.12, -0.6], legR: [0.2 - s * 0.09 + kick * 0.4, 0, 0.07, -0.62 + c * 0.12, -0.6] });
   };
   P.sailLean = () => root.rotation.z; // Below 0 is down on the right

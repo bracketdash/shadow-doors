@@ -186,7 +186,7 @@
     if (P.state !== "swim" && !stuck) {
       if (buf.b > 0 && !slam && !(k === "dodge" && u < 0.7)) { buf.b = 0; dodge(); }
       else if (buf.g > 0 && !P.grounded && !slam && P.sail()) buf.g = 0;
-      else if (buf.y > 0 && P.glide) { buf.y = 0; P.waft(); }
+      else if (buf.y > 0 && P.glide) buf.y = 0; // Nothing to jump from
       else if (buf.y > 0 && !slam && !(k === "attack" && u < a.clip.hit[0])) { if (P.grounded || P.coyote > 0 || P.jumped < 2 || (P.touch && P.touch.t < 0.16)) { buf.y = 0; jump(); } }
       // Held down: up they go, or down
       else if (P.held > 0.23 && !P.big && !slam && k !== "slamEnd" && !(k === "attack" && (u < a.clip.next || a.name === "launch" || a.name === "airEnd")) && !(k === "dodge" && u < 0.45)) { P.big = true; buf.x = 0; attack("hold"); }
