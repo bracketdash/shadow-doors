@@ -59,7 +59,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - Drop further than a double jump and Rowan rolls out of the landing, still at full speed. You can attack, jump or dodge out of the roll.
 - It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges he jumps to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
 - Behind the doors, bars, rails, zip lines and cannons need no button: jump at them. Rails go both ways: get on at either end, or land in the middle and ride the way you're facing. Zip lines only run downhill.
-- Press B in the air to hang from the glider: the staff with a sail on it. Steer with the left stick. Click the left stick to go faster, as often as you like, and it lasts while you keep pushing. Jump while it's open for a small lift, as often as you like. Behind the doors the air is thin, so there it only holds you level for a moment. It sinks slowly, so the higher you start, the further you go: jump off a mountain, a ruin or a sky island. Landing, attacking, catching a ledge or taking a hit folds it. Behind the doors it only carries you a short way, and far out at sea the wind turns you back.
+- Press B in the air to hang from the glider: the staff with a sail on it. The left stick flies it: left and right turn, forward dips the nose to dive and gain speed, and back lifts it to climb, which spends that speed. Let go and he sails along level. The camera comes round behind him, and the right stick looks about without turning him. Click the left stick to go faster, as often as you like, and it lasts until you spend it on a climb. Jump while it's open for a small lift, as often as you like. Behind the doors the air is thin, so there it only holds you level for a moment. It sinks slowly, so the higher you start, the further you go: jump off a mountain, a ruin or a sky island. Landing, attacking, catching a ledge or taking a hit folds it. Behind the doors it only carries you a short way, and far out at sea the wind turns you back.
 - Doors stop you, so you can walk straight at one and press A.
 - Jump at a wall and press Y again to kick off it with a backflip, or push into it to run a step higher. Turn round sharply and jump for a side flip. Rowan vaults low walls by himself when running.
 - Leave him alone for a while and he'll balance on his staff, upside down or cross-legged.
@@ -176,7 +176,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/locals.js` has the monsters that keep to one land: their looks, numbers, moves, and what they throw or leave on the ground. Each one's `land` is its home, and the packs and rooms in `src/data.js` say where it waits.
-- `src/glider.js` is the glider. `OUT` and `IN` at the top are how fast it flies and sinks, outside and behind the doors.
+- `src/glider.js` is the glider. `OUT` and `IN` at the top are how fast it flies and sinks, outside and behind the doors, and the line under them is how steeply it dives and climbs, and what that does to its speed.
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
 - `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the old rings, the sky islands and the great climbs outside. `src/sites.js` has the eight kinds of ancient ruin (`KIND`); `G.SITES` in `src/data.js` says where each one stands.
 - `src/chart.js` is the map's own plain model of the island. It leaves out trees, grass and buildings so the map opens at once.
@@ -200,7 +200,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's three fights, feet on a slope, Rowan's hair, and the tunes.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
 - `tests/herds.js` (after `bot.js`): `herds()` checks that packs roam far off without noticing you, and that you can drop on one from the glider.
-- `tests/glide.js` (after `bot.js`): `glide()` checks the glider, and Storm on LB and RB.
+- `tests/glide.js` (after `bot.js`): `glide()` checks the glider (steering, diving, climbing, lifts), and Storm on LB and RB.
 - `tests/locals.js`: `await locals()` checks that each land's monster is found only there, and that all its attacks land and end. `locals.film([["magma", "spew", 0.55]])` draws a move partway through.
 - `tests/scape.js` and `tests/relief.js` draw pictures of the land: `scape([[x, z, up, look x, look z, look up]])`, and `relief()` for the north from above.
 - `tests/ruins.js` (after `bot.js`): `ruins()` checks that the ruins stand clear of everything, climbs to their chests, and times the map; `prowl()` (after `monkey.js` too) mashes buttons in each kind.
