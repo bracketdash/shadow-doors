@@ -1,7 +1,7 @@
 // The numbers to tune first: levels, doors, and what waits behind each one.
 "use strict";
 // Goes up with every change, and shows on the title screen
-G.VERSION = "1.9.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
+G.VERSION = "1.11.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
 (() => {
   // The story ends at about level 12. Past that it's all for fun: each level multiplies what you had, until nothing can stand up to you
   G.LEVELS = 99; const STORY = 12, past = (lv, k) => Math.pow(k, Math.max(0, lv - STORY)), upTo = (lv) => Math.min(lv, STORY);
