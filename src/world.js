@@ -8,17 +8,25 @@
 
   // ---- Height ----
   const riverX = (z) => 120 + Math.sin(z * 0.008) * 70 + Math.sin(z * 0.021) * 22;
+  // Mountains: ridges that split into smaller ridges, bent so none runs straight, with a few great peaks standing over the rest. [x, z, how high, how wide]
+  const PEAKS = (W.peaks = [[120, -620, 150, 250], [-420, -640, 120, 210], [-330, -400, 90, 190], [330, -800, 110, 200], [-130, -430, 95, 170], [360, -560, 70, 160]]);
+  const crags = (x, z) => {
+    const bx = x + G.fbm(x * 0.0045 + 7, z * 0.0045, 2) * 90, bz = z + G.fbm(x * 0.0045, z * 0.0045 + 31, 2) * 90; let s = 0, a = 1, f = 0.0052, w = 1, all = 0;
+    for (let i = 0; i < 5; i++) { let n = 1 - Math.abs(G.noise(bx * f + i * 13.7, bz * f + i * 5.1)); n = n * n * w; s += n * a; all += a; w = G.clamp(n * 1.7); a *= 0.5; f *= 2.13; }
+    let top = 0; for (const [px, pz, h, r] of PEAKS) { const d = Math.hypot(bx - px, bz - pz) / r; if (d < 1) top = Math.max(top, h * (1 - d) ** 1.35); }
+    s /= all; return 8 + s * s * 105 + top * (0.62 + s * 0.75);
+  };
   const raw = (x, z) => {
     const fbm = G.fbm, edge = Math.hypot(x, z) / HALF + fbm(x * 0.003 + 10, z * 0.003) * 0.13, isle = 1 - S(0.74, 0.98, edge);
     let h = 9 + fbm(x * 0.004, z * 0.004) * 15 + fbm(x * 0.016, z * 0.016) * 3;
-    const mt = 1 - S(-430, -190, z + fbm(x * 0.006, 4) * 80), ridge = 1 - Math.abs(G.noise(x * 0.0047 + 3, z * 0.0047));
-    h += mt * (Math.pow(ridge, 2.2) * 105 + fbm(x * 0.013, z * 0.013) * 22 - 12);
+    const mt = 1 - S(-430, -190, z + fbm(x * 0.006, 4) * 80);
+    if (mt > 0) h += mt * (crags(x, z) - 8);
     const ms = (1 - S(-430, -250, x)) * (1 - mt), m = fbm(x * 0.0062 + 50, z * 0.0062);
     h += ms * (S(0.0, 0.07, m) * 24 + S(0.24, 0.31, m) * 26 + 3);
     h -= S(150, 330, x) * S(130, 280, z) * (9 + fbm(x * 0.01, z * 0.01) * 16);
     for (const q of G.REGIONS) {
       const d = Math.hypot(x - q.x, z - q.z) + fbm(x * 0.007 + 5, z * 0.007, 3) * 70; if (d > q.r) continue; const w = 1 - S(q.r * 0.62, q.r, d), n = fbm(x * 0.009 + 20, z * 0.009, 3); let v;
-      if (q.id === "glass") v = 15 + n * 12 + S(0.05, 0.12, n) * 6; else if (q.id === "caps") v = 9 + n * 13; else if (q.id === "dunes") v = 9 + Math.pow(1 - Math.abs(G.noise(x * 0.011 + z * 0.004, z * 0.017)), 2) * 11 + n * 4; else if (q.id === "bloom") v = 16 + n * 20; else if (q.id === "ash") v = 6 + (S(-0.05, 0.03, n) + S(0.16, 0.24, n) + S(0.34, 0.42, n)) * 4.5 + n * 3; else v = 20 + (S(-0.12, -0.05, n) + S(0.12, 0.19, n)) * 6 + n * 5;
+      if (q.id === "glass") v = 15 + n * 12 + S(0.05, 0.12, n) * 6; else if (q.id === "caps") v = 9 + n * 13; else if (q.id === "dunes") v = 9 + Math.pow(1 - Math.abs(G.noise(x * 0.011 + z * 0.004, z * 0.017)), 2) * 11 + n * 4; else if (q.id === "bloom") v = 16 + n * 20; else if (q.id === "ash") v = 6 + (S(-0.05, 0.03, n) + S(0.16, 0.24, n) + S(0.34, 0.42, n)) * 4.5 + n * 3; else v = 20 + (S(-0.3, 0, n) + S(0.05, 0.36, n)) * 6 + n * 7;
       h = G.lerp(h, v, w);
     }
     h = Math.max(h, 2.2 - S(150, 330, x) * S(130, 280, z) * 20);
@@ -85,16 +93,18 @@
   // Shadows of clouds going over
   const CLOUD = "float cloud(vec2 p){ float n=vn(p*.011+uTime*.05)*.65+vn(p*.027-uTime*.03)*.35; return mix(1.,.66,smoothstep(.5,.72,n)); }\n";
 
+  // Broken mountain rock on one face: long splits that run down it, shorter ones across, and grain
+  const CRAG = "float crk(float v){ return min(1.,abs(v*2.-1.)*2.1); } float crag(vec2 q,float px){ vec2 w=q+vec2(vn(q*.05)*9.+vn(q*.31)*1.6,vn(q*.045+7.)*6.+vn(q*.27+3.)*2.); float s=w.x*.35+w.y*.2, a=crk(vn(w*vec2(.15,.045))), b=crk(vn(vec2(w.x*.42+w.y*.12,w.y*.17-w.x*.05)+9.)), c=crk(vn(vec2(w.x*1.1-w.y*.3,w.y*.6+w.x*.2)+4.)); float face=vn(vec2(s*.8,w.y*.1+vn(q*.09)*3.)); float v=.16+face*.2+a*.22+mix(b,.7,smoothstep(.3,1.2,px))*.22+mix(c,.7,smoothstep(.1,.5,px))*.16; if(px<.12){ float n=1.-smoothstep(.02,.12,px); v+=n*((crk(vn(w*vec2(3.1,1.7)+13.))-.7)*.16+(vn(w*vec2(11.,8.))-.5)*.16); } return v; }\n";
+
   // ---- Ground ----
-  const col = new T.Color(), C2 = (h) => new T.Color(h), P = { grass: C2(0x5f8a3c), grass2: C2(0x8ba24a), dry: C2(0xb3a058), sand: C2(0xe2cf96), rock: C2(0x8b8783), red: C2(0xb8693f), red2: C2(0xcf8a55), snow: C2(0xf1f6fb), bed: C2(0x5f7a72), path: C2(0xa48a62), ash: C2(0x5d5560), moss: C2(0x44703a) };
+  const col = new T.Color(), C2 = (h) => new T.Color(h), P = { grass: C2(0x5f8a3c), grass2: C2(0x8ba24a), dry: C2(0xb3a058), sand: C2(0xe2cf96), rock: C2(0x8b8783), crag: C2(0x5d626d), red: C2(0xb8693f), red2: C2(0xcf8a55), snow: C2(0xf1f6fb), bed: C2(0x5f7a72), path: C2(0xa48a62), ash: C2(0x5d5560), moss: C2(0x44703a) };
   const C3 = new T.Color(), C4 = new T.Color();
   const paint = (x, z, h, s) => {
     const n = G.fbm(x * 0.02, z * 0.02, 3), mt = 1 - S(-400, -220, z + n * 50), ms = (1 - S(-400, -260, x + n * 40)) * (1 - mt), fw = S(200, 330, x) * (1 - S(120, 220, z)) * (1 - mt);
     col.copy(P.grass).lerp(P.grass2, G.clamp(n + 0.5)); col.lerp(P.moss, fw * 0.7); col.lerp(P.dry, ms * 0.85);
-    col.lerp(P.snow, mt * S(26, 48, h + n * 12));
-    const rock = S(0.72, 1.05, s); if (rock) col.lerp(ms > 0.4 ? (Math.sin(h * 0.9) > 0 ? P.red : P.red2) : P.rock, rock);
+    const rock = S(0.72, 1.05, s) * (1 - mt * S(60, 130, h) * (1 - S(1.3, 2, s)) * 0.8); col.lerp(P.snow, mt * S(26, 48, h + n * 12)); if (rock) col.lerp(mt > 0.5 ? P.crag : ms > 0.4 ? (Math.sin(h * 0.9) > 0 ? P.red : P.red2) : P.rock, rock);
     col.lerp(P.sand, 1 - S(0.8, 2.4, h)); if (h < -0.5) col.lerp(P.bed, S(0.5, 4, -h));
-    let reg = null, rk = 0; for (const q of G.REGIONS) { const k = 1 - S(q.r * 0.7, q.r * 0.95, Math.hypot(x - q.x, z - q.z) + n * 60); if (k > rk) { rk = k; reg = q; } } if (reg && h > 0.8) { C3.set(reg.ground).lerp(C4.set(reg.ground2), G.clamp(n * 1.6 + 0.5)); if (reg.id === "ash") C3.lerp(C4.set(0xff5a1e), S(0.035, 0.0, Math.abs(G.noise(x * 0.03, z * 0.03))) * 0.85); if (rock) C3.multiplyScalar(1 - rock * 0.3); col.lerp(C3, rk); }
+    let reg = null, rk = 0; for (const q of G.REGIONS) { const k = 1 - S(q.r * 0.7, q.r * 0.95, Math.hypot(x - q.x, z - q.z) + n * 60); if (k > rk) { rk = k; reg = q; } } if (reg && h > 0.8) { C3.set(reg.ground).lerp(C4.set(reg.ground2), G.clamp(n * 1.6 + 0.5)); if (reg.id === "ash") C3.lerp(C4.set(0xff5a1e), S(0.035, 0.0, Math.abs(G.noise(x * 0.03, z * 0.03))) * 0.85); if (rock) { if (reg.id === "ice") C3.lerp(P.crag, rock); else C3.multiplyScalar(1 - rock * 0.3); } col.lerp(C3, rk); }
     for (const v of G.RUINS) col.lerp(P.path, (1 - S(13, 24, Math.hypot(x - v.x, z - v.z) + n * 9)) * 0.7); for (const v of G.TOWNS) col.lerp(P.path, (1 - S(12, 27, Math.hypot(x - v.x, z - v.z) + n * 9)) * 0.55);
     for (const v of G.SITES) { const d = Math.hypot(x - v.x, z - v.z); if (d < 40) col.lerp(P.path, (1 - S(v.r * 0.55, v.r * 1.05, d + n * 7)) * 0.45); }
     for (const d of G.DOORS) col.lerp(P.rock, (1 - S(7, 13, Math.hypot(x - d.x, z - d.z) + n * 4)) * 0.7);
@@ -107,7 +117,7 @@
   groundMat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWP=position; vWN=normal;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN; float bmp=0.;\n" + GLSL + CLOUD).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; varying vec3 vWN; float bmp=0.;\n" + GLSL + CLOUD + CRAG).replace("#include <fog_fragment>", "float fogFactor=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(1.,.3,smoothstep(20.,150.,vWP.y))); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);").replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       { vec3 qx=dFdx(-vViewPosition), qy=dFdy(-vViewPosition), r1=cross(qy,normal), r2=cross(normal,qx); float dt=dot(qx,r1), fade=clamp(1.25-length(vViewPosition)*.014,0.,1.); vec3 gr=sign(dt)*(dFdx(bmp)*r1+dFdy(bmp)*r2); vec3 bent=normalize(abs(dt)*normal-gr*fade); normal=normalize(mix(normal,bent,.8)); }`).replace("#include <color_fragment>", `#include <color_fragment>
       float gl=texture2D(uGloom,wuv(vWP.xz)).r; vec2 wx=vWP.xz; float n0=vn(wx*.19), n1=vn(wx*.9)*.5+vn(wx*3.7)*.3+vn(wx*13.)*.2; vec3 nw=normalize(vWN); float up=nw.y;
       float px=length(fwidth(vWP)), gd=length(vViewPosition), nr=clamp(1.25-gd*.03,0.,1.), mid=clamp(1.3-gd*.007,0.,1.); vec3 base=diffuseColor.rgb;
@@ -117,10 +127,17 @@
       // Meadow: broad patches of light and dark, so no field is one flat color
       vec3 soil=base*(.52+.42*n1)*mix(.84,1.16,n0); soil*=mix(vec3(.9,.98,.86),vec3(1.1,1.03,.9),vn(wx*.047+20.)); bmp=((vn(wx*.9)*.5+vn(wx*3.7)*.3)*.16+vn(wx*13.)*.032*(1.-smoothstep(.015,.06,px))+vn(wx*2.3)*.1)*(1.-snow*.7);
       if(sand>.01){ float dir=wx.x*.8+wx.y*.45+vn(wx*.12)*9.; float rip=sin(dir*5.2+vn(wx*.7)*3.); soil*=1.+rip*.05*sand*nr; bmp+=rip*.028*sand*mid*(1.-road); }
+      vec3 flat0=soil; float flatB=bmp;
       // Cliffs: beds of stone, tilted a little, split by cracks and capped with light
       if(st>.003){ float side=step(abs(nw.x),abs(nw.z)); vec2 q=mix(vWP.zy,vWP.xy,side); float wob=vn(q*vec2(.07,.12))*2.2+vn(q*.33)*.5; float bed=q.y*.3+q.x*.04+wob, soft=(1.-smoothstep(.25,.9,fwidth(q.y)+fwidth(q.x)))*(1.-min(1.,fwidth(side)*9.)), fb=fract(bed), idb=floor(bed); float step1=smoothstep(0.,.16,fb)*(1.-smoothstep(.8,1.,fb)*.45);
         float vx=q.x*(.16+.16*hash(vec2(idb,3.)))+hash(vec2(idb,9.))*9.+vn(q*.8)*.35, fv=abs(fract(vx)-.5); float crack=smoothstep(.5,.46,fv)*smoothstep(0.,.07,fb); float gr=vn(q*1.1)*.5+vn(q*3.7)*.3+mix(.5,vn(q*13.),1.-smoothstep(.02,.07,px))*.2; float tone=hash(vec2(idb,floor(vx)));
         vec3 rk=base*(.5+.5*gr)*mix(.82,1.16,tone)*mix(.55,1.,step1)*mix(.62,1.,crack); rk*=mix(vec3(1.),vec3(1.08,1.,.9),vn(q*.3)); soil=mix(soil,rk,st); bmp=mix(bmp,(step1*.5+crack*.22+gr*.5+tone*.14)*soft*(1.-snow*.55),st); }
+      // The mountains: dark, split rock, with snow lying wherever it's level enough to hold it
+      float mk=smoothstep(-225.,-320.,wx.y+(n0-.5)*70.), cold=0.;
+      if(mk>.003){ float side=smoothstep(.36,.64,abs(nw.z)/(abs(nw.x)+abs(nw.z)+.001)); float cr=mix(crag(vWP.zy,px),crag(vWP.xy+40.,px),side); float bare=smoothstep(.9,.74,up+(cr-.5)*.22);
+        vec3 rk=mix(vec3(.03,.034,.044),vec3(.25,.25,.265),smoothstep(.3,.92,cr))*mix(.8,1.2,n0)*mix(vec3(1.),vec3(1.12,1.,.86),vn(vWP.xz*.03+vWP.y*.02));
+        float line=mix(1.12,.6,smoothstep(14.,90.,vWP.y+(n0-.5)*22.))-.2*smoothstep(90.,190.,vWP.y); line=mix(line,.7,snow*(1.-st)); cold=smoothstep(-.045,.075,up+(cr-.5)*.4+(vn(wx*.33)-.5)*.1-line);
+        vec3 sc=mix(vec3(.6,.7,.84),vec3(.88,.92,.96),smoothstep(.3,.8,n1*.6+vn(wx*.06)*.5)); vec3 m=mix(mix(flat0,rk,bare),sc,cold); soil=mix(soil,m,mk); bmp=mix(bmp,mix(mix(flatB,cr*1.5,bare),flatB*.35+cr*.22*bare,cold),mk); st*=1.-mk*(1.-bare); snow=max(snow,cold*mk); }
       // Close to, there's grain, tufts and small stones in it
       if(nr>0.){ float f1=vn(wx*28.), f2=vn(wx*61.+4.), f3=vn(wx*6.3+9.); soil*=1.+nr*((f1-.5)*.3+(f2-.5)*.22+(f3-.5)*.2)*(1.-snow*.6); bmp+=nr*(f1*.03*(1.-smoothstep(.008,.03,px))+f3*.05)*(1.-st)*(1.-snow*.8); vec2 pc=floor(wx*2.3), pf=fract(wx*2.3)-.5; float ph=hash(pc+3.); vec2 po=(vec2(hash(pc+7.),hash(pc+13.))-.5)*.6; float pr=.05+.13*hash(pc+21.), pd=length((pf-po)*vec2(1.,1.3))+(f1-.5)*.05; float sown=step(mix(.86,.62,road),ph)*(1.-st)*(1.-snow), peb=sown*smoothstep(pr,pr*.75,pd)*nr; soil*=1.-.14*nr*sown*smoothstep(pr*1.7,pr,pd)*(1.-peb); soil=mix(soil,mix(soil,vec3(.34,.31,.28),.55)*(.86+.4*f1),peb*.8); bmp+=peb*.016; }
       // Roads: packed earth with two worn tracks, a lighter middle, and ragged grassy edges
@@ -275,10 +292,10 @@
   G.shadowed(sun); scene.fog = new T.FogExp2(0xffffff, 0.002);
   const sky = new T.Mesh(new T.SphereGeometry(1800, 32, 20), new T.ShaderMaterial({
     uniforms: U, side: T.BackSide, depthWrite: false, fog: false, vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: GLSL + SKY + `varying vec3 d;
+    fragmentShader: GLSL + SKY + `varying vec3 d; uniform vec3 uFog;
       void main(){ vec3 n=normalize(d); vec3 c=skyc(n); float s=max(0.,dot(n,uSun)); c+=uSunC*smoothstep(.99925,.9996,s)*mix(9.,2.4,uNight)*(1.-uG*.9);
       if(uNight>.01&&n.y>0.){ vec3 an=abs(n); vec2 q=n.xz/(n.y+.35)*70.; vec2 id=floor(q); float h=hash(id); vec2 o=vec2(hash(id+3.),hash(id+8.))*.6+.2; float tw=.6+.4*sin(uTime*(1.+h*3.)+h*40.); c+=step(.93,h)*smoothstep(.16,.0,length(fract(q)-o))*(h-.92)*14.*uNight*(1.-uG)*tw*smoothstep(0.,.25,n.y); float mw=vn(n.xz/(n.y+.4)*3.+vec2(2.,7.))*smoothstep(.35,.0,abs(n.x*.7+n.z*.6)); c+=vec3(.1,.11,.2)*mw*uNight*(1.-uG)*.6; }
-      vec4 cl=clouds(n,1.); c=mix(c,cl.rgb,cl.a);
+      vec4 cl=clouds(n,1.); c=mix(c,cl.rgb,cl.a); c=mix(uFog,c,smoothstep(.0,.13,n.y)); // The haze over the sea climbs a little way up the sky, so there's no line between them
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -289,6 +306,8 @@
 
   const K = { top: C2(0x2a66b8), hor: C2(0xb3d0e2), dusk: C2(0xf0a066), dTop: C2(0x4b5f9e), nTop: C2(0x0a1230), nHor: C2(0x2a3f68), gTop: C2(0x1c1730), gHor: C2(0x57496a), sunDay: C2(0xfff0d2), sunLow: C2(0xffa050), moon: C2(0x8fa8e6) }, a1 = new T.Color(), a2 = new T.Color();
   let tick = 0;
+  // Up here it snows, and never rains
+  W.white = (p) => { const q = G.regionAt(p.x, p.z); return q ? q.id === "ice" : p.z < -330 && p.y > 16; };
   W.update = (dt, cam, focus) => {
     U.uTime.value += dt; U.uBlast.value.w *= Math.exp(-2.6 * dt); W.time = (W.time + dt / 1000) % 1;
     if ((tick += dt) > 0.1) { const f = 1 - Math.exp(-0.35 * tick), px = gTex.image.data; for (let i = 0; i < gloom.length; i++) { gloom[i] += (aim[i] - gloom[i]) * f; px[i] = gloom[i] * 255; } gTex.needsUpdate = true; tick = 0; }
@@ -311,7 +330,7 @@
     // Move the shadows in whole texels, or their edges crawl
     const t = (sun.shadow.camera.right * 2) / sun.shadow.mapSize.x, fx = Math.round(focus.x / t) * t, fz = Math.round(focus.z / t) * t; sun.target.position.set(fx, focus.y, fz); sun.position.set(fx, focus.y, fz).addScaledVector(U.uSun.value, 120);
     sky.position.copy(cam.position); water.position.set(cam.position.x, 0, cam.position.z); U.uCenter.value.copy(focus); U.uCam.value.copy(cam.position); U.uWho.value.copy(focus).setY(focus.y + 1.1).applyMatrix4(cam.matrixWorldInverse); if (G.mode === "title") U.uWho.value.z = 0; W.plant(focus.x, focus.z);
-    W.wet = G.damp(W.wet, S(0.5, 0.8, g), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under;
+    W.wet = G.damp(W.wet, S(0.5, 0.8, g), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under && !W.white(focus);
     if (rainLines.visible) { const c = cam.position; drops.forEach((p, i) => { p[1] -= dt * 26; if (p[1] < -8) { p[0] = G.rand(-22, 22); p[2] = G.rand(-22, 22); p[1] += 30; } const o = i * 6, x = c.x + p[0], z = c.z + p[2]; rp[o] = x; rp[o + 1] = c.y + p[1]; rp[o + 2] = z; rp[o + 3] = x + 0.06; rp[o + 4] = c.y + p[1] + 0.65; rp[o + 5] = z; }); rg.attributes.position.needsUpdate = true; }
     if (g > 0.72 && W.wet > 0.5 && Math.random() < dt * 0.05) { W.bolt = 1; G.audio.play("thunder"); }
   };

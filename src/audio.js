@@ -3,7 +3,7 @@
 "use strict";
 (() => {
   const A = (G.audio = {}), M = Math, R = (n, k = 0.06) => n * (1 + (M.random() * 2 - 1) * k), up = (n) => M.pow(2, M.min(n || 0, 24) / 24);
-  let ac, sfx, mus, verb, noise, wind, rain, drone, duck, fightBus, bus, send, curve, own = false, crew = null, voices = 0;
+  let ac, sfx, mus, verb, noise, wind, rain, duck, fightBus, bus, send, curve, own = false, crew = null, voices = 0;
 
   // ---- The desk ----
   A.open = (context, solo) => {
@@ -17,7 +17,7 @@
     const d = ac.createDelay(1), fb = ac.createGain(), echo = ac.createGain(); d.delayTime.value = 0.31; fb.gain.value = 0.38; echo.gain.value = 0.3; mus.connect(d); d.connect(fb); fb.connect(d); d.connect(echo); echo.connect(duck);
     fightBus = ac.createGain(); fightBus.gain.value = 0; fightBus.connect(duck);
     const bed = (type, freq, q = 1) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfx); s.start(); return { f, g }; }; wind = bed("lowpass", 240, 0.4); rain = bed("bandpass", 1500, 0.5);
-    drone = ac.createGain(); drone.gain.value = 0; drone.connect(duck); for (const f of [55, 55.4, 82.2]) { const o = ac.createOscillator(), lp = ac.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 210; o.connect(lp); lp.connect(drone); o.start(); } A.volumes();
+    A.volumes();
   };
   A.wake = () => { if (ac) { if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {}); return; } try { A.open(new AudioContext({ latencyHint: 0.02 })); } catch {} };
   A.volumes = () => { if (!ac || own) return; sfx.gain.value = G.settings.sfx * 1.7; mus.gain.value = G.settings.music * 0.75; };
@@ -61,6 +61,11 @@
     shoot: () => { hiss(2600, 500, 0.2, 0.26, "bandpass", 0, 1.2); tone(620, 140, 0.18, 0.16, "triangle"); tone(1240, 300, 0.12, 0.05, "square", 0, { cut: 2400 }); }, hit: () => S.smack(0), warp: () => { tone(500, 90, 0.7, 0.16, "triangle"); hiss(4000, 260, 0.6, 0.16, "bandpass", 0, 1.4); }, dark: () => { for (const f of [82, 116, 123.5]) tone(f, f * 0.75, 1.1, 0.12, "sawtooth", 0, { cut: 900, cut1: 160, rise: 0.05 }); thud(90, 34, 0.5, 0.3); }, chime: () => chord([523, 659, 784, 1047], 0.6, 0.1, 0.09), seal: () => { chord([262, 330, 392, 523, 659, 784], 1.6, 0.085, 0.13); hiss(200, 6000, 1.6, 0.16, "bandpass", 0, 1, { rise: 1 }); }, open: () => { dirty(() => { tone(74, 36, 1.4, 0.34, "sawtooth", 0, { cut: 500 }); hiss(150, 700, 1.2, 0.3, "bandpass", 0, 1, { rise: 0.4 }); }); }, gate: () => { hiss(240, 90, 0.7, 0.5, "lowpass"); thud(80, 40, 0.4, 0.5); tone(220, 440, 0.5, 0.05, "sawtooth", 0, { cut: 900 }); },
     over: () => [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.98, 0.8, 0.13, "triangle", i * 0.25)), splash: () => { hiss(1500, 350, 0.45, 0.36, "bandpass", 0, 0.8); hiss(3000, 1500, 0.3, 0.12, "bandpass", 0.08); thud(160, 60, 0.14, 0.2); }, thunder: () => { hiss(190, 40, 2.6, 0.7, "lowpass", 0.35); hiss(900, 120, 0.5, 0.18, "lowpass", 0.3); }, bird: () => { const f = R(2900, 0.2); for (let i = 0; i < 3; i++) tone(f, f * R(1, 0.22), 0.09, 0.018, "sine", i * 0.12); },
     voice: (v = 1) => { const f = R(215, 0.16) * v; tone(f, f * R(1.12, 0.12), 0.07, 0.1, "triangle", 0, { rise: 0.012, cut: 1500 }); tone(f * 2.4, f * 2.2, 0.05, 0.03, "sine", 0, { rise: 0.012 }); },
+    // Voices: a breath and a throat, never a word. Rowan's, then theirs
+    effort: (k = 0) => { const f = R(k > 1 ? 205 : 180, 0.08), l = k > 1 ? 0.24 : 0.13; tone(f * 0.92, f * (k > 1 ? 1.25 : 0.8), l, 0.2, "sawtooth", 0, { rise: 0.018, cut: 900, cut1: 520, q: 5 }); tone(f * 0.92, f * (k > 1 ? 1.25 : 0.8), l * 0.8, 0.06, "sawtooth", 0, { rise: 0.02, cut: 2400, cut1: 1500, q: 4 }); hiss(1700, 900, l * 0.7, 0.07, "bandpass", 0, 1.4, { rise: 0.02 }); },
+    ouch: () => { const f = R(225, 0.08); tone(f * 1.2, f * 0.62, 0.2, 0.22, "sawtooth", 0, { rise: 0.01, cut: 1100, cut1: 420, q: 5 }); hiss(1500, 600, 0.12, 0.09, "bandpass", 0, 1.2, { rise: 0.01 }); },
+    yelp: (h = 1.5) => { const f = R(330, 0.16) / M.max(0.7, h / 1.3); tone(f, f * 1.7, 0.07, 0.1, "square", 0, { rise: 0.008, cut: 1500, q: 3 }); tone(f * 1.7, f * 0.8, 0.13, 0.1, "square", 0.06, { rise: 0.008, cut: 1300, cut1: 500, q: 3 }); },
+    roar: (h = 2) => { const f = 130 / M.max(0.8, h / 2); dirty(() => { tone(f * 0.8, f * 1.25, 0.35, 0.4, "sawtooth", 0, { rise: 0.12, cut: 500, cut1: 1100, q: 3 }); tone(f * 1.25, f * 0.6, 0.75, 0.45, "sawtooth", 0.3, { rise: 0.03, cut: 1100, cut1: 260, q: 3 }); hiss(700, 240, 0.95, 0.24, "bandpass", 0.05, 0.8, { rise: 0.2 }); }); },
     menu: () => tone(660, 740, 0.06, 0.07, "triangle"), ok: () => { tone(700, 700, 0.07, 0.07, "triangle"); tone(1050, 1050, 0.11, 0.07, "triangle", 0.05); }, back: () => tone(600, 380, 0.1, 0.07, "triangle"), bad: () => tone(150, 110, 0.2, 0.15, "square", 0, { cut: 900 }),
   };
   Object.assign(S, {
@@ -72,25 +77,21 @@
   });
   A.names = Object.keys(S);
   // Evens them out: measured with tests/sounds.js
-  const LOUD = { grab: 2.6, zip: 3.2, grind: 3, bat: 1.5, bowl: 1.8, lift: 1.3, crumble: 1.4, smack: 2.1, boot: 2, clang: 2, tell: 1.8, reflect: 1.7, gem: 1.6, howl: 1.5, shoot: 2.4, land: 1.7, orb: 2.2, step: 1.7, jump: 1.6, blink: 2.2, daze: 1.6, sent: 1.5, menu: 3, back: 2, ok: 1.5, bad: 1.6, splash: 1.6, thunder: 1.6, skid: 1.2, heal: 1.3 };
+  const LOUD = { effort: 1.8, ouch: 2, yelp: 1.2, grab: 2.6, zip: 3.2, grind: 3, bat: 1.5, bowl: 1.8, lift: 1.3, crumble: 1.4, smack: 2.1, boot: 2, clang: 2, tell: 1.8, reflect: 1.7, gem: 1.6, howl: 1.5, shoot: 2.4, land: 1.7, orb: 2.2, step: 1.7, jump: 1.6, blink: 2.2, daze: 1.6, sent: 1.5, menu: 3, back: 2, ok: 1.5, bad: 1.6, splash: 1.6, thunder: 1.6, skid: 1.2, heal: 1.3 };
   // How much of each goes to the room
-  const WET = { poof: 0.4, gem: 0.4, find: 0.45, howl: 0.4, boom: 0.55, bat: 0.25, bowl: 0.18, burst: 0.2, lift: 0.3, grind: 0.2, zip: 0.12, crack: 0.34, bootHeavy: 0.3, thump: 0.36, splat: 0.2, storm: 0.6, perfect: 0.5, banish: 0.4, clang: 0.3, reflect: 0.35, smack: 0.1, boot: 0.1, seal: 0.6, chime: 0.4, level: 0.5, dark: 0.5, open: 0.5, warp: 0.4, whoosh: 0.12, swing: 0.05, daze: 0.2, full: 0.4, sent: 0.2, shoot: 0.2, blink: 0.25 }, HEAVY = { boom: 0.45, crack: 0.55, bootHeavy: 0.6, thump: 0.6, storm: 0.25, perfect: 0.3 }, last = {};
+  const VOICE = { effort: 1, ouch: 1, yelp: 1, roar: 1 }, WET = { roar: 0.5, effort: 0.12, ouch: 0.12, yelp: 0.2, poof: 0.4, gem: 0.4, find: 0.45, howl: 0.4, boom: 0.55, bat: 0.25, bowl: 0.18, burst: 0.2, lift: 0.3, grind: 0.2, zip: 0.12, crack: 0.34, bootHeavy: 0.3, thump: 0.36, splat: 0.2, storm: 0.6, perfect: 0.5, banish: 0.4, clang: 0.3, reflect: 0.35, smack: 0.1, boot: 0.1, seal: 0.6, chime: 0.4, level: 0.5, dark: 0.5, open: 0.5, warp: 0.4, whoosh: 0.12, swing: 0.05, daze: 0.2, full: 0.4, sent: 0.2, shoot: 0.2, blink: 0.25 }, HEAVY = { boom: 0.45, crack: 0.55, bootHeavy: 0.6, thump: 0.6, storm: 0.25, perfect: 0.3 }, last = {};
   // With this many voices going, only what you need to hear still gets in
   const FULL = 110, MUST = { tell: 1, hurt: 1, storm: 1, perfect: 1, full: 1, level: 1, seal: 1, beat: 1, daze: 1 }; A.voices = () => voices;
   A.play = (name, pos, arg) => {
-    if (!ac || (ac.state !== "running" && !own) || !S[name]) return; const t = ac.currentTime; if (!own && t - (last[name] || -1) < 0.03 && name !== "orb") return; if (voices > FULL && !own && !MUST[name]) return; last[name] = t;
+    if (!ac || (ac.state !== "running" && !own) || !S[name] || (VOICE[name] && !G.settings.voices && !own)) return; const t = ac.currentTime; if (!own && t - (last[name] || -1) < 0.03 && name !== "orb") return; if (voices > FULL && !own && !MUST[name]) return; last[name] = t;
     let vol = 1, pan = 0; if (pos && G.player) { const d = pos.distanceTo(G.player.pos); if (d > 48) return; vol = 1 / (1 + M.max(0, d - 3) * 0.09); const y = G.cam.yaw; pan = d > 1 ? (((pos.x - G.player.pos.x) * M.cos(y) - (pos.z - G.player.pos.z) * M.sin(y)) / M.max(6, d)) * 0.8 : 0; }
     try { const g = ac.createGain(), p = ac.createStereoPanner(); g.gain.value = vol * (LOUD[name] || 1); p.pan.value = G.clamp(pan, -1, 1); g.connect(p); p.connect(sfx); crew = { n: 0, nodes: [g, p] }; if (WET[name]) { send = ac.createGain(); send.gain.value = WET[name]; g.connect(send); send.connect(verb); crew.nodes.push(send); } bus = g; S[name](arg); } catch (e) { A.error = `${name}: ${e.message}`; } bus = sfx; crew = null;
     if (HEAVY[name] && duck && !own) { duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(HEAVY[name], t); duck.gain.linearRampToValueAtTime(1, t + 0.32); }
   };
 
-  // ---- Music: plucks over open land, sour where a door is open, and drums, bass and strings in a fight ----
-  const BRIGHT = [[196, 247, 294, 392, 494, 587], [220, 262, 330, 440, 523, 659], [165, 196, 247, 330, 392, 494], [131, 196, 262, 330, 392, 523]], DARK = [[147, 175, 220, 294, 349, 415], [139, 165, 208, 277, 330, 392]], N = (n) => 440 * M.pow(2, (n - 69) / 12);
-  // Four chords, then four more that climb. Notes are numbered as on a piano, 62 is D
-  const BARS = [[38, 62, 65, 69], [34, 62, 65, 70], [41, 60, 65, 69], [36, 60, 64, 67], [38, 62, 65, 69], [43, 62, 67, 70], [34, 62, 65, 70], [33, 61, 64, 69]], BASS = "x..x..x.x..x..x.", KICK = "x.....x...x.....", FILL = "x.....x.x.x...x.", TUNE = [[0, 74, 3], [3, 77, 3], [6, 76, 2], [8, 74, 4], [12, 72, 4], [16, 74, 6], [22, 70, 2], [24, 69, 8], [32, 72, 3], [35, 77, 3], [38, 81, 2], [40, 79, 4], [44, 77, 4], [48, 76, 6], [54, 72, 2], [56, 76, 8]];
-  let next = 0, step = 0, set = 0, was = false, beat = 0;
-  const drums = (i, at, k) => { const o = { out: fightBus }, bar = beat % 128 >> 4; if ((bar % 4 === 3 ? FILL : KICK)[i] === "x") { tone(150, 44, 0.17, 0.62, "sine", at, { ...o, drop: 0.05, rise: 0.001 }); hiss(3000, 1200, 0.012, 0.2, "bandpass", at, 1, o); } if (i % 8 === 4 || (bar === 7 && i > 11)) { hiss(R(2100), 1300, 0.13, 0.34, "bandpass", at, 0.5, o); tone(210, 150, 0.08, 0.22, "triangle", at, o); } if (i % 2 === 0 || k > 1) hiss(9000, 8000, i % 4 === 2 ? 0.05 : 0.02, i % 4 === 2 ? 0.045 : 0.028, "highpass", at, 1, o); if (i % 16 === 10 || i === 13) tone(98, 70, 0.14, 0.24, "sine", at, { ...o, drop: 0.06 }); };
-  const fightStep = (at, k, len) => { const i = beat % 16, bar = (beat >> 4) % 8, c = BARS[bar], o = { out: fightBus }; drums(i, at, k); if (BASS[i] === "x") tone(N(c[0]), N(c[0]), len * 1.8, 0.24, "sawtooth", at, { ...o, cut: 700, cut1: 160, q: 3 }); const a = [c[1], c[2], c[3], c[1] + 12, c[3], c[2]][i % 6]; tone(N(a), N(a), len * 1.5, i % 4 === 0 ? 0.085 : 0.055, "sawtooth", at, { ...o, cut: 2600, cut1: 700, q: 1.5 }); if (i % 8 === 0) for (const n of c.slice(1)) tone(N(n - 12), N(n - 12), len * 7.5, 0.035, "sawtooth", at, { ...o, cut: 900, rise: 0.05 }); if (k > 1 || (beat >> 7) % 2) { const j = beat % 64, q = TUNE.find((x) => x[0] === j); if (q) for (const s of [1, 1.005]) tone(N(q[1]) * s, N(q[1]) * s, q[2] * len * 1.05, 0.07, "square", at, { ...o, cut: 2300, cut1: 1100, rise: 0.012 }); } beat++; };
+  // ---- Music: score.js has the tunes, and plays them on this ----
+  const N = (n) => 440 * M.pow(2, (n - 69) / 12), band = { tone, hiss, get mus() { return mus; }, get fight() { return fightBus; } }, play2 = (f) => { crew = { n: 0, nodes: [], tune: true }; try { return f(); } finally { crew = null; } };
+  let next = 0, was = false;
   // A happy tune for a shut door: four bars and a last chord, on the same beat as the dance. Notes count up from the key: [beat, note, beats long]
   const PARTY = [
     { chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12], [7, 11, 14]], tune: [[0, 12, 0.5], [0.5, 14, 0.5], [1, 16, 1], [2, 19, 1], [3, 16, 0.5], [3.5, 14, 0.5], [4, 14, 1], [5, 11, 0.5], [5.5, 14, 0.5], [6, 19, 1.5], [8, 16, 0.5], [8.5, 14, 0.5], [9, 12, 1], [10, 16, 1], [11, 21, 1], [12, 21, 0.5], [12.5, 19, 0.5], [13, 17, 0.5], [13.5, 16, 0.5], [14, 14, 0.5], [14.5, 16, 0.5], [15, 17, 0.5], [15.5, 19, 0.5]] },
@@ -115,9 +116,8 @@
   A.update = (gloom, fight, wet) => {
     if (ac) mind();
     if (!ac || own || ac.state !== "running") return; const t = ac.currentTime, on = G.mode !== "title", rage = G.player.rage > 0, boss = !!G.story.boss(), party = t < partyEnd; if (party && fight) A.hush();
-    /* Barely there, and never louder for running */ wind.g.gain.setTargetAtTime(on ? 0.007 + gloom * 0.007 : 0.004, t, 0.8); wind.f.frequency.setTargetAtTime(230 + M.sin(t * 0.4) * 50, t, 0.8); rain.g.gain.setTargetAtTime(wet * 0.016, t, 0.8); drone.gain.setTargetAtTime(fight ? 0.02 : gloom * 0.08, t, 0.8);
-    if (fight && !was) { beat = 0; next = t + 0.03; } if (fight !== was) fightBus.gain.setTargetAtTime(fight ? G.settings.music * 0.85 : 0, t, fight ? 0.05 : 0.7); else if (fight) fightBus.gain.setTargetAtTime(G.settings.music * 0.85, t, 0.2); was = fight; if (next < t - 0.3) next = t + 0.02;
-    while (next < t + 0.13) { const at = next - t; if (fight) { const len = 60 / (boss ? 158 : 148) / 4; fightStep(M.max(0, at), rage ? 2 : 1, len); next += len; continue; }
-      next += 0.32; step++; if (party) continue; if (step % 32 === 0) set++; const l = gloom > 0.5 ? DARK : BRIGHT, n = l[set % l.length], o = { out: mus, rise: 0.006 }; if (step % 16 === 0) for (const f of [n[0] / 2, n[2] / 2, n[1]]) tone(f, f, 5, 0.05, "triangle", at, { out: mus, rise: 1.2 }); if (M.random() < (gloom > 0.5 ? 0.18 : 0.38)) { const f = G.pick(n) * (M.random() < 0.3 ? 2 : 1); tone(f, f, 1.5, 0.08, "triangle", at, o); tone(f * 2, f * 2, 0.5, 0.02, "sine", at, o); } if (gloom < 0.4 && M.random() < 0.05) A.play("bird"); }
+    /* Barely there, and never louder for running */ wind.g.gain.setTargetAtTime(on ? 0.007 + gloom * 0.007 : 0.004, t, 0.8); wind.f.frequency.setTargetAtTime(230 + M.sin(t * 0.4) * 50, t, 0.8); rain.g.gain.setTargetAtTime(wet * 0.016, t, 0.8);
+    if (fight && !was) { next = t + 0.03; G.score.start(); } if (!fight && was) play2(() => G.score.over(band, 0.06)); if (fight !== was) fightBus.gain.setTargetAtTime(fight ? G.settings.music * 0.85 : 0, t, fight ? 0.05 : 0.5); else if (fight) fightBus.gain.setTargetAtTime(G.settings.music * 0.85, t, 0.2); if (was && !fight) next = t + 2; was = fight; if (next < t - 0.3) next = t + 0.02;
+    while (next < t + 0.13) { const at = M.max(0, next - t); if (fight) { next += play2(() => G.score.fight(band, at)); continue; } if (party) { next = partyEnd + 0.4; G.score.fresh(); break; } next += play2(() => G.score.calm(band, at)); if (gloom < 0.4 && M.random() < 0.03) A.play("bird"); }
   };
 })();

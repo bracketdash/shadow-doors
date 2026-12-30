@@ -38,7 +38,7 @@
   const belly = (k, r) => g.loft("by" + k, round(r), 28);
   const ROBE = { hip: 0.52, thigh: 0.22, shin: 0.23, arm: 0.215 }, base = { hip: 0.6, thigh: 0.26, shin: 0.27, chest: 0.28, wide: 0.175, arm: 0.235, neck: 0.33, stance: 0.095, scale: 1 }, size = (o) => ({ ...base, ...o });
 
-  G.lookKit = { limb, egg, round, paint, draw, front };
+  G.lookKit = { limb, egg, round, paint, draw, front, limbs, torus, horn, headOf: head, skull, glare, flare, belly, size, satin, cloth, shiny, metal, GOLD, BONE, SIDES };
 
   // ---- The shades ----
   { // Imp: all head and ears

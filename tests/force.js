@@ -1,0 +1,31 @@
+// Speed and height behind a blow. On the title screen, paste bot.js, then this, then: force()
+"use strict";
+window.force = () => {
+  const out = [], P = G.player, U = Math, E = G.foes, W = G.world, ok = (n, v, x = "") => out.push(`${v ? "ok" : "BAD"} ${n} ${x}`), set = bot.set, f = (n, g) => { for (let i = 0; i < n; i++) { G.frame(1 / 60); if (g?.()) return true; } return false; }, stick = (x, y) => { bot.pad.axes[0] = x; bot.pad.axes[1] = y; }, roam = E.roam, X = -34, Z = 330, floor = () => G.space.top(X, Z);
+  const hit = E.hit; let log = []; E.hit = (e, o) => { const h = e.hp, r = hit(e, o); if (r === true) log.push(h - e.hp > 0 ? o.dmg / G.power(P.lv) : 0); return r; };
+  G.story.fresh(); G.story.wait = 999; E.roam = () => {}; G.drama.reset(Object.fromEntries(Object.keys(E.KIND).map((k) => [k, 1]))); f(4);
+  const fresh = (dist, up = 0) => { stick(0, 0); for (const k of ["a", "b", "x", "y", "l3"]) set(k, 0); f(2); E.clear(); P.act = null; P.lv = 1; P.rage = P.heat = 0; P.sprint = false; P.combo = 0; P.pace = 0; P.env = 99; G.cam.yaw = 0; const y = floor(); P.put(X, y + 0.03 + up, Z, 0); P.env = 99; if (up) { P.grounded = false; P.state = "air"; P.peak = P.pos.y; } let e = null; if (dist) { e = E.spawn("shade", G.v3(X, G.space.top(X, Z - dist), Z - dist), { aware: true, quiet: true, gild: false, hp: 50 }); e.wait = 99; } log = []; return e; };
+  const mean = (g, n = 6) => { let s = 0; for (let i = 0; i < n; i++) s += g(); return s / n; };
+  // Slams
+  const slam = (up) => { fresh(1.2, up); set("a", 1); f(2); set("a", 0); f(300, () => P.grounded); f(3); return { ...P.slammed, did: U.max(0, ...log) }; };
+  const jump = () => { fresh(1.2); set("y", 1); f(60, () => P.vel.y < 0.5 && !P.grounded); set("y", 0); set("a", 1); f(2); set("a", 0); f(200, () => P.grounded); f(3); return { ...P.slammed, did: U.max(0, ...log) }; };
+  const plain = mean(() => { fresh(1.7); f(20); log = []; set("x", 1); f(2); set("x", 0); f(30, () => log.length); return log[0] || 0; }), one = jump(); ok("a slam from one jump does less than a plain hit", one.did > 0 && one.did < plain, `${one.did.toFixed(1)} against ${plain.toFixed(1)}, from ${one.h.toFixed(1)} m`);
+  const l = [2, 4, 8, 16, 32].map(slam); ok("the higher the drop, the more it does", l.every((q, i) => q.did > 0 && (!i || q.did > l[i - 1].did * 1.3)), l.map((q) => q.did.toFixed(0)).join(", ")); ok("and the wider it reaches", l.every((q, i) => !i || q.r > l[i - 1].r), l.map((q) => q.r.toFixed(1)).join(", ")); ok("a big one reaches further than a small one", l[4].r > 8 && l[0].r < 3);
+  { const e = fresh(6, 25); set("a", 1); f(2); set("a", 0); f(300, () => P.grounded); f(3); const far = log.length; fresh(6, 2); set("a", 1); f(2); set("a", 0); f(300, () => P.grounded); f(3); ok("it catches someone 6 m off from up high, and not from low down", far > 0 && !log.length, e ? "" : "none"); }
+  // Falling already when he presses it: the same as from the top
+  { fresh(1.2, 16); f(200, () => P.pos.y < floor() + 4); set("a", 1); f(2); set("a", 0); f(200, () => P.grounded); f(3); ok("pressed late in a long fall, it still counts", U.max(...log) > l[2].did, U.max(0, ...log).toFixed(0)); }
+  // Held: he hangs there and gathers it up
+  const play = G.audio.play, wrong = []; G.audio.play = (n, at, k) => { if (at && !at.isVector3) wrong.push(n); return play(n, at, k); };
+  const hold = (up, secs) => { fresh(1.2, up); const y = P.pos.y; set("a", 1); f(3); let hung = 0, low = y; for (let i = 0; i < 60 * secs; i++) { f(1); if (P.act?.charging) { hung++; low = U.min(low, P.pos.y); } } set("a", 0); f(200, () => P.grounded); f(3); return { ...P.slammed, did: U.max(0, ...log), hung: hung / 60, sank: y - low }; };
+  const c = [0.4, 1.2, 2.2, 5].map((q) => hold(4, q)); ok("held longer, it does more, and reaches further", c.every((q, i) => q.did > 0 && q.did > (i ? c[i - 1].did * 1.12 : l[1].did) && (!i || q.r > c[i - 1].r)), c.map((q) => q.did.toFixed(0) + "/" + q.r.toFixed(1)).join(", ")); ok("three seconds at most, then he drops", U.abs(c[3].hung - 3) < 0.1 && c[3].c === 3, c[3].hung.toFixed(2)); ok("he stays up there meanwhile", c.every((q) => q.sank < 0.4), c.map((q) => q.sank.toFixed(2)).join(", "));
+  { const seen = []; for (let i = 0; i < 12; i++) { fresh(0, 8); set("a", 1); f(20); seen.push(P.act?.hold?.name); set("a", 0); f(60); } const all = new Set(seen); ok("a different pose each time", !seen.includes(undefined) && all.size >= 5 && seen.every((s, i) => !i || s !== seen[i - 1]), [...all].join(", ")); }
+  { fresh(1.2, 4); set("a", 1); f(4); set("a", 0); const n = f(60, () => P.grounded) && 1; f(2); ok("a tap doesn't wait", n && !P.slammed.c, P.slammed.c); }
+  { fresh(0, 6); set("a", 1); f(40); const was = P.act?.charging; P.safe = 0; P.hurt(5, G.v3(P.pos.x, P.pos.y, P.pos.z - 1), 5, 3); f(2); ok("a hit breaks it", was && P.act?.name !== "slam"); set("a", 0); f(120); }
+  G.audio.play = play; ok("its sounds are asked for properly", !wrong.length, wrong.join(" "));
+  // On the ground
+  const run = (v) => { fresh(0); P.vel.set(0, 0, -v); P.pace = v; const y = P.pos; const e = E.spawn("shade", G.v3(y.x, G.space.top(y.x, y.z - 2), y.z - 2), { aware: true, quiet: true, gild: false, hp: 50 }); e.wait = 99; if (v) stick(0, -1); set("x", 1); f(1); const a = P.act?.force; f(1); set("x", 0); stick(0, 0); f(40, () => log.length); return a; };
+  const q = [0, 10.4, 17, 30, 44].map(run); ok("standing still is the plain amount", q[0] === 1, q[0]); ok("a run, a sprint and flat out are each stronger", q.every((v, i) => !i || v > q[i - 1]) && q[2] > 1.35 && q[4] < 2.7, q.map((v) => v?.toFixed(2)).join(", "));
+  { const by = (v) => mean(() => { run(v); return log[0] / (P.act?.clip?.dmg || 10); }, 8), a = by(0), b = by(17); ok("and it reaches the shade", b > a * 1.2, `${a.toFixed(2)}, ${b.toFixed(2)}`); }
+  { fresh(0); stick(0, -1); set("l3", 1); f(3); set("l3", 0); f(50); const v = U.hypot(P.vel.x, P.vel.z); set("x", 1); f(2); set("x", 0); const a = P.act.force; stick(0, 0); f(30); set("x", 1); f(2); set("x", 0); f(4); const b = P.act?.force; ok("with a real sprint, the first blow has it and the next doesn't", a > 1.35 && b < 1.12, `${v.toFixed(0)} m/s: ${a.toFixed(2)}, then ${b?.toFixed(2)}`); }
+  E.hit = hit; E.roam = roam; fresh(0); return out;
+};

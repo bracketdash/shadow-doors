@@ -67,7 +67,7 @@
     return sp;
   };
 
-  G.setSpace = (sp) => { const old = G.space; G.clearShots(); F.clear(); G.space = sp; P.chain = 0; sp.scene.add(G.actors, G.camera); G.cam.snap = true; G.cam.scene = null; if (old?.door && old !== sp) old.scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); o.shadow?.map?.dispose(); }); };
+  G.setSpace = (sp) => { const old = G.space; G.clearShots(); F.clear(); G.space = sp; P.chain = 0; sp.scene.add(G.actors, G.camera); G.cam.snap = true; G.cam.scene = null; if (old?.door && old !== sp) for (const e of old.enemies || []) e.rig.free(); if (old?.door && old !== sp) old.scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); o.shadow?.map?.dispose(); }); };
   G.PRACTICE = { id: "practice", name: "The Gauntlet", i: 7, practice: true, state: "open" };
   G.temple = {
     enter(door) { G.hud.fade(); G.audio.play("warp"); const sp = make(door); G.setSpace(sp); P.put(sp.start.x, sp.start.y, sp.start.z, 0); if (!door.tutorial) G.hud.place(door.name, door.practice ? "They keep coming. Pause to leave." : ""); I.eat(); },

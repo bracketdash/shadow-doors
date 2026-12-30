@@ -21,16 +21,16 @@
       let w = dt; if (G.stop > 0) { G.stop -= dt; w = dt * 0.03; } else if (G.slowT > 0) { G.slowT -= dt; w = dt * 0.3; }
       // A shade that bursts does it right away, even while the hit holds everything else
       G.popT = U.max(0, (G.popT || 0) - dt); G.fxDt = G.popT > 0 ? U.max(w, dt * 0.7) : 0;
-      sound(); P.update(w, dt); if (G.mode !== "play") { G.cam.update(dt); return; }
-      G.towns.mend(w); G.slowFoe -= dt; G.foes.update(G.slowFoe > 0 ? w * 0.16 : w, G.fxDt || w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.feel.update(w, dt); G.story.update(w, dt); if (G.space.outside) { G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); G.towns.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
+      G.drama.step(dt); sound(); P.update(w, dt); if (G.mode !== "play") { G.cam.update(dt); return; }
+      G.towns.mend(w); G.slowFoe -= dt; G.foes.update((G.slowFoe > 0 ? w * 0.16 : w) * G.drama.pace(), G.fxDt || w, w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.feel.update(w, dt); G.story.update(w, dt); if (G.space.outside) { G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); G.towns.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
     } else if (m === "talk") { G.towns.talk.step(dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
-    else if (m === "scene") { G.scenes.step(dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
+    else if (m === "scene") { G.scenes.step(dt); if (P.act) P.act.t = U.min(P.act.clip.dur, P.act.t + dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
     else if (m === "menu") G.menu.step(dt);
     else if (m === "dying" || m === "over") { P.drop(dt * 0.7); P.pose(dt); G.fx.update(dt * 0.3); if (G.space.outside) W.update(dt * 0.3, G.camera, P.pos); G.cam.update(dt); if (m === "over") G.menu.overStep(dt); }
     // Rowan on top of a broken wall, looking out over the village at first light
     else if (m === "title") { const t = (G.titleT = (G.titleT || 0) + dt), c = G.RUINS[0], x = c.x + 18.5, z = c.z + 4.5, y = c.y + 4.2, s = U.sin(t * 0.09), v = (G.titleView ||= { a: -1.75, time: 0.045 }), a = v.a + s * 0.09; W.time = v.time; P.pos.set(x, W.space.top(x, z, 9), z); P.vel.set(0, 0, 0); P.yaw = a + 0.5; W.update(dt, G.camera, P.pos); G.life.update(dt); G.towns.update(dt); P.pose(dt);
       const f = G.v3(-U.sin(a), 0, -U.cos(a)), r = G.v3(U.cos(a), 0, -U.sin(a)), q = P.pos, w0 = G.phone && innerWidth > innerHeight ? -0.45 : 1.25; G.camera.position.set(q.x - f.x * 3.7 - r.x * w0, y + 1.75 + s * 0.1, q.z - f.z * 3.7 - r.z * w0); G.camera.lookAt(q.x + f.x * 30 - r.x * w0, y + 0.4, q.z + f.z * 30 - r.z * w0); G.menu.titleStep(dt); }
-    G.air.now.value += dt; if (!G.space.outside) { G.air.rimC.value.setScalar(0); } G.post.update(dt); G.audio.update(G.space.outside ? W.g || 0 : 0.6, G.foes.fight && m === "play", G.space.outside ? W.wet : 0);
+    G.air.now.value += dt; if (!G.space.outside) { G.air.rimC.value.setScalar(0); } G.drama.update(real); G.post.update(dt); G.audio.update(G.space.outside ? W.g || 0 : 0.6, G.foes.fight && m === "play", G.space.outside ? W.wet : 0);
   });
   G.draw = () => { if (resize) { resize = false; size(); } const map = G.mode === "menu" && G.menu.blade === "map"; if (map) { R.setRenderTarget(null); R.render(G.chart, G.menu.mapCam); } else G.post.render(G.space.scene, G.camera); };
 

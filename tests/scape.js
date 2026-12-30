@@ -1,0 +1,7 @@
+// Pictures of the land side by side, to check how it looks. Paste into the console, then: scape([[x, z, up, look x, look z, look up], ...]). up and look up are meters above the ground.
+"use strict";
+window.scape = (views, cols = 2, time = 0.36) => {
+  document.querySelector("#title").style.display = "none"; if (G.mode !== "play") G.story.fresh(); for (const d of G.DOORS) d.state = "sealed"; G.world.refresh(); G.world.settle(); G.foes.roam = () => {}; const g = document.querySelector("#game"), w = Math.floor(1000 / cols), h = Math.round((w * g.height) / g.width), cv = document.querySelector("#scape") || document.createElement("canvas"); cv.id = "scape"; cv.width = w * cols; cv.height = h * Math.ceil(views.length / cols); cv.style.cssText = "position:fixed;left:0;top:0;z-index:9999"; const c = cv.getContext("2d"), P = G.player, cam = G.camera, W = G.world;
+  views.forEach(([x, z, up, lx, lz, lu = 0, fov = 58], i) => { P.put(x, W.space.top(x, z) + 0.05, z, 0); G.world.time = time; for (let k = 0; k < 4; k++) G.frame(1 / 60); G.world.time = time; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(x, W.ground(x, z) + up, z); cam.lookAt(lx, W.ground(lx, lz) + lu, lz); cam.updateMatrixWorld(); W.update(0.001, cam, P.pos); G.draw(); c.drawImage(g, (i % cols) * w, Math.floor(i / cols) * h, w, h); });
+  document.body.append(cv); G.frame = () => {}; G.draw = () => {}; return cv.height;
+};

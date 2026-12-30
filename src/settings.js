@@ -1,7 +1,7 @@
 // Settings, kept in the browser
 "use strict";
 (() => {
-  const d = { sens: 1, invert: false, rumble: true, music: 0.6, sfx: 0.8, quality: G.phone ? 0 : 2, level: "normal", buttons: "auto", shake: 1, follow: true, flashes: true, big: false, goal: true };
+  const d = { sens: 1, invert: false, rumble: true, music: 0.6, sfx: 0.8, quality: G.phone ? 0 : 2, level: "normal", buttons: "auto", shake: 1, follow: true, flashes: true, voices: true, big: false, goal: true };
   try { Object.assign(d, JSON.parse(localStorage.getItem("shadow-doors-settings") || "{}")); } catch {}
   if (d.relaxed) d.level = "relaxed"; delete d.relaxed; // How it was kept before 1.3
   d.god = false; G.settings = d;
