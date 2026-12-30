@@ -4,10 +4,10 @@
   const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
   const KEYS = { KeyE: "a", Enter: "a", KeyQ: "b", Backspace: "b", Space: "y", Tab: "lb", KeyC: "lt", KeyF: "rt", KeyM: "view", Escape: "menu", KeyP: "menu", ShiftLeft: "l3", KeyZ: "r3", Equal: "rb", NumpadAdd: "rb", Minus: "lb", NumpadSubtract: "lb", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
   const I = (G.input = { held: {}, hit: {}, gone: {}, move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, mouse: { x: 0, y: 0 }, trig: { lt: 0, rt: 0 }, pad: false, padName: "", wheel: 0, any: false });
-  const keys = new Set(), buttons = new Set();
+  const keys = new Set(), buttons = new Set(), taps = new Set(); I.tap = (k) => taps.add(k); // One press, for a finger that's gone again before the next frame
   const canvas = () => document.getElementById("game");
 
-  addEventListener("keydown", (e) => { if (KEYS[e.code] || e.code.startsWith("Arrow")) e.preventDefault(); keys.add(e.code); I.pad = false; I.key ||= !e.repeat; });
+  addEventListener("keydown", (e) => { if (KEYS[e.code] || e.code.startsWith("Arrow")) e.preventDefault(); keys.add(e.code); I.pad = false; if (KEYS[e.code]) I.touch = false; I.key ||= !e.repeat; });
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", () => { keys.clear(); buttons.clear(); });
   addEventListener("mousedown", (e) => {
@@ -50,6 +50,7 @@
     } else { I.padName = ""; I.pad = false; }
     for (const c of keys) if (KEYS[c]) now[KEYS[c]] = true;
     if (keys.has("KeyF")) I.trig.rt = 1; if (keys.has("KeyC")) I.trig.lt = 1; if (keys.has("KeyA")) mv.x = -1; if (keys.has("KeyD")) mv.x = 1; if (keys.has("KeyW")) mv.y = -1; if (keys.has("KeyS")) mv.y = 1;
+    if (I.touch) { for (const k of I.fingers) now[k] = true; const t = stick(I.thumb.x, I.thumb.y, 0.14); if (t.x || t.y) mv = t; } for (const k of taps) now[k] = true; taps.clear(); if (I.pad) I.touch = false;
     const m = Math.hypot(mv.x, mv.y); if (m > 1) { mv.x /= m; mv.y /= m; }
     if (G.mode === "play") { if (buttons.has(2)) now.rb = true; if (buttons.has(0)) now.x = true; }
     I.any = false;
@@ -61,5 +62,5 @@
   };
   // Forget presses, so one press can't act twice when the mode changes
   I.eat = () => { for (const k in PAD) I.hit[k] = I.gone[k] = false; };
-  I.rumble = (strong, weak = strong, ms = 120) => { if (I.pad && G.settings.rumble) G.pads.rumble(G.clamp(strong), G.clamp(weak), ms); };
+  I.rumble = (strong, weak = strong, ms = 120) => { if (I.pad && G.settings.rumble) G.pads.rumble(G.clamp(strong), G.clamp(weak), ms); else if (I.touch && G.settings.rumble && strong > 0.35) navigator.vibrate?.(Math.min(45, ms * 0.3)); };
 })();

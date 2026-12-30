@@ -100,7 +100,7 @@
   small("bones", (b) => { for (let i = 0; i < 4; i++) b.limb([v3(-0.1 + i * 0.13, -0.08, -0.2), v3(-0.1 + i * 0.13, 0.32 - i * 0.03, -0.12), v3(-0.1 + i * 0.13, 0.34 - i * 0.03, 0.1), v3(-0.1 + i * 0.13, 0.05, 0.24)], [0.03, 0.028, 0.022, 0.01], 0xe8dcc0, -5, 5, 5); });
 
   // ---- The surface ----
-  FL.near = 118; const HASH = "float dz(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }\n";
+  FL.near = G.phone ? 56 : 118; const HASH = "float dz(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }\n";
   FL.materials = (U3, GLSL) => {
     const vert = (s, far, rad) => { Object.assign(s.uniforms, U3, { atlas: { value: atlas }, uRad: { value: rad } }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float leaf; uniform vec3 uCenter; uniform float uRad; uniform vec3 uCam; varying float vL,vG,vD,vUp,vH,vK; varying vec2 vU; varying vec3 vO;\n" + GLSL).replace("#include <begin_vertex>", `#include <begin_vertex>
         vec3 ip=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vL=leaf; vU=uv; vO=position*length(instanceMatrix[0].xyz); vD=distance(ip.xz,uCenter.xz); vK=distance(ip+vec3(0.,1.,0.),uCam); vH=hash(floor(ip.xz)); vUp=normalize(mat3(instanceMatrix)*normal).y; float lf=step(.5,leaf);

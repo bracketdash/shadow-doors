@@ -33,6 +33,20 @@ The table uses Xbox names. The game shows the names on the controller you're hol
 - An adapter or Steam can make any controller look like an Xbox one. **Settings**, Button names puts the right names back.
 - If a controller's buttons are mixed up, or you'd like them elsewhere, use **Settings**, Set up buttons. It asks for each button in turn, and remembers them for that controller. If you can't reach it with the controller, use the arrow keys and Enter.
 
+### Phones and tablets
+
+The game notices a touch screen and puts the controls on it. Hold the phone sideways.
+
+- Drag anywhere on the left to walk, and anywhere on the right to look. A finger that starts on a button can slide off it to look round too.
+- Attack, Spin, Dodge, Jump and Sprint are at the bottom right. Storm joins them when the gold bar is full.
+- Tap the round map to open the big one: drag to move, pinch to zoom, twist to turn, and tap a place to bring it to the middle.
+- When words show at the bottom, such as at a door, tap them.
+- A Bluetooth controller works too, and the buttons on the screen go away while you use it.
+- Phones start on the Fast picture, which is lighter than Fast on a computer. A recent phone may manage Balanced or Best in **Settings**. An old one may be too slow: the game is still at its best on a computer.
+- A phone can't open the files straight from a folder, so it needs the game from a web address. With the computer and phone on the same Wi-Fi, run `python -m http.server 8750` in this folder, then open `http://<the computer's address>:8750` on the phone.
+
+`index.html?touch` shows the touch controls on a computer, and `?desktop` hides them on a phone.
+
 ### Good to know
 
 - Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
@@ -145,7 +159,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
 - `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story.
 - `src/feel.js` has the landing mark, the rings that warn of big blows, the grade after a fight, and the closer look at the last hit.
-- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds.
+- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds. `src/touch.js` is the stick and buttons on a touch screen, and `src/light.js` draws less and uses less memory on a phone.
 
 ## Tests
 
@@ -157,6 +171,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
 - `tests/ruins.js` (after `bot.js`): `ruins()` checks that the ruins stand clear of everything, climbs to their chests, and times the map; `prowl()` (after `monkey.js` too) mashes buttons in each kind.
 - `tests/hearing.js` (after `bot.js`): `await hearing()` plays a fight through the game's sound desk and looks for gaps and broken values; `await soundness()` checks that finished sounds are let go and that sound comes back if it stops (click the page first). `tests/noise.js` does the same with every sound at random.
+- `tests/touch.js` plays with pretend fingers. Open `index.html?touch` in a window the size of a phone held sideways, then `await touchTest()`.
 - `tests/jumps.js` (after `bot.js`): `jumps()` measures every jump, and `escape()` tries to get away from the tutorial's fights.
 - `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
 - `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.

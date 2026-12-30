@@ -62,7 +62,7 @@ window.G = {};
     for (const [g0, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx] of parts) {
       const g = g0.index ? g0.toNonIndexed() : g0.clone();
       m.compose(G.v3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), G.v3(sx, sy, sz)); g.applyMatrix4(m);
-      pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(color);
+      for (const v of g.attributes.position.array) pos.push(v); for (const v of g.attributes.normal.array) nor.push(v); c.set(color);
       for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
     }
     const out = new T.BufferGeometry();

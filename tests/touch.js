@@ -1,0 +1,26 @@
+// Plays with pretend fingers. Open index.html?touch at a phone's size, then: await touchTest()
+window.touchTest = async () => {
+  const out = [], ok = (n, v) => out.push([n, v ? "ok" : "FAIL"]), $ = (s) => document.querySelector(s), P = G.player, layer = $("#touch"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true, cancelable: true })), mid = (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const run = (n) => { for (let i = 0; i < n; i++) { G.touch.update(); G.hud.update(1 / 60); G.frame(1 / 60); G.light.update(); } }, down = (b, id = 5) => ev(layer, "pointerdown", id, ...mid($("#t-" + b))), up = (id = 5) => ev(layer, "pointerup", id, 0, 0), tap = (b) => { down(b); up(); run(1); };
+  G.story.save = () => {}; $("#title").style.display = "none"; G.story.fresh(); G.mode = "play"; run(60);
+  ok("Buttons are up in play", layer.classList.contains("on"));
+  // Every button is on the screen, and none covers another or the map
+  const all = ["x", "y", "a", "b", "l3", "menu"].map((b) => $("#t-" + b).getBoundingClientRect()), rt = $("#t-rt").getBoundingClientRect(), mini = $("#mini").getBoundingClientRect();
+  ok("All on screen", [...all, rt, mini].every((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)); const far = (a, b) => Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) >= (a.width + b.width) / 2 - 1, disc = [...all, rt, { x: mini.x + mini.width * 0.09, y: mini.y + mini.height * 0.09, width: mini.width * 0.82, height: mini.height * 0.82 }]; ok("None overlap", disc.every((a, i) => disc.every((b, j) => i >= j || far(a, b))));
+  const p0 = P.pos.clone(); ev(layer, "pointerdown", 1, 120, innerHeight - 120); ev(layer, "pointermove", 1, 120, innerHeight - 180); run(50); ok("The stick walks", P.pos.distanceTo(p0) > 3); const v0 = Math.hypot(P.vel.x, P.vel.z); tap("l3"); run(6); ok("Sprint while steering", P.sprint && Math.hypot(P.vel.x, P.vel.z) > v0 + 3); tap("y"); run(4); ok("Jump while steering", !P.grounded); ev(layer, "pointerup", 1, 0, 0); run(90); ok("Letting go stops", Math.hypot(P.vel.x, P.vel.z) < 1);
+  const yaw = G.cam.yaw; ev(layer, "pointerdown", 2, innerWidth * 0.55, 150); ev(layer, "pointermove", 2, innerWidth * 0.55 + 100, 150); run(1); ev(layer, "pointerup", 2, 0, 0); ok("Dragging looks round", Math.abs(G.wrap(G.cam.yaw - yaw)) > 0.4);
+  { const y = G.cam.yaw, [x, z] = mid($("#t-x")); down("x"); ev(layer, "pointermove", 5, x - 60, z); run(1); up(); ok("So does sliding off a button", Math.abs(G.wrap(G.cam.yaw - y)) > 0.2); run(80); }
+  tap("x"); ok("Attack", P.act?.kind === "attack"); run(80); tap("a"); run(2); ok("Spin", P.act?.name === "spin"); run(90); tap("b"); run(2); ok("Dodge", P.act?.kind === "dodge"); run(80);
+  P.heat = 100; run(1); ok("Storm shows when full", !$("#t-rt").classList.contains("off")); tap("rt"); run(2); ok("Storm", P.rage > 0); run(120); P.rage = 0; P.heat = 0; run(2); ok("And goes again", $("#t-rt").classList.contains("off"));
+  down("x"); run(3); ok("A held button is held", G.input.held.x); up(); run(2); ok("And let go", !G.input.held.x);
+  const [mx, my] = mid($("#mini")); ev(layer, "pointerdown", 3, mx, my); run(2); ok("The round map opens the big one", G.mode === "menu" && G.menu.blade === "map"); ok("Buttons are gone there", !layer.classList.contains("on"));
+  const menu = $("#menu"), at = () => { const q = G.menu.mapCam.position; return [q.x, q.y, q.z]; }, m0 = at(); ev(menu, "pointerdown", 1, 300, 200); for (let i = 1; i < 9; i++) ev(menu, "pointermove", 1, 300 + i * 10, 200); run(1); ev(menu, "pointerup", 1, 380, 200); const m1 = at(); ok("Drag moves the map", m1[0] < m0[0] - 10); ev(menu, "pointerdown", 1, 300, 200); ev(menu, "pointerdown", 2, 400, 200); ev(menu, "pointermove", 2, 500, 200); run(1); ok("Pinch zooms", at()[1] < m1[1] * 0.8); ev(menu, "pointerup", 1, 0, 0); ev(menu, "pointerup", 2, 0, 0);
+  { const c = G.RUINS[0]; $("#menu footer button").click(); run(2); P.put(c.x, c.y + 0.5, c.z, 0); G.story.mark = null; G.menu.open("map"); run(2); const note = () => { $(".map-note").click(); run(2); }; note(); ok("A mark goes on a ring", !!G.story.mark); note(); ok("And comes off again", !G.story.mark); }
+  $("#menu footer button").click(); run(2); ok("Back leaves the map", G.mode === "play"); tap("menu"); run(2); ok("Pause", G.menu.blade === "pause");
+  G.menu.show("settings"); const row = [...document.querySelectorAll("[data-nav=sens]")][0], s0 = G.settings.sens; row.querySelector(".less").click(); ok("Minus lowers", G.settings.sens < s0); row.querySelector("i:last-child").click(); ok("Plus raises", G.settings.sens === s0);
+  $("#menu footer button").click(); run(2); $("#menu footer button").click(); run(2); ok("Back to the game", G.mode === "play");
+  // Fifty fast taps between frames are never lost or stuck
+  for (let i = 0; i < 50; i++) { down("x"); up(); run(3); } ok("Mashing works", P.combo > 0 || P.act?.kind === "attack"); ok("Nothing stuck", G.input.fingers.size === 0); ok("No errors", !G.lastError);
+  return out.filter((r) => r[1] !== "ok").length ? out.filter((r) => r[1] !== "ok") : `${out.length} all ok`;
+};

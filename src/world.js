@@ -303,7 +303,7 @@
     W.bolt = Math.max(0, W.bolt - dt * 3); sun.color.copy(a1); sun.intensity = force + 0.05; U.uSunC.value.copy(a1).multiplyScalar(force / 3.8);
     hemi.color.copy(U.uHor.value).lerp(C2(0xffffff), 0.35); hemi.groundColor.set(0x5b5340); hemi.intensity = 0.72 + 0.62 * L + W.bolt * 3 + g * 0.25;
     U.uLight.value.copy(a1).multiplyScalar(force * 0.42).add(a2.copy(hemi.color).multiplyScalar(hemi.intensity * 0.5));
-    const under = cam.position.y < 0, fogD = under ? 0.05 : G.lerp(0.0014, 0.0062, S(0.3, 0.95, g)) + (1 - L) * 0.0006;
+    const under = cam.position.y < 0, fogD = under ? 0.05 : G.lerp(0.0014, 0.0062, S(0.3, 0.95, g)) + (1 - L) * 0.0006 + (G.light?.far ? 1.05 / G.light.far : 0);
     U.uFogD.value = under ? fogD : G.damp(U.uFogD.value, fogD, 2, dt); U.uFog.value.copy(under ? a1.set(0x0f4a5c) : U.uHor.value); if (!under) { const q = G.regionAt(cam.position.x, cam.position.z); W.tint = G.damp(W.tint || 0, q ? 0.3 : 0, 1.2, dt); if (q) (W.tone ||= new T.Color()).set(q.rim); if (W.tint > 0.01) U.uFog.value.lerp(a1.copy(W.tone).multiplyScalar(0.35 + 0.65 * G.clamp(U.uLight.value.g / 1.5)), W.tint); } scene.fog.color.copy(U.uFog.value); scene.fog.density = U.uFogD.value;
     // Mist lies in the low ground early and late, and near an open door
     W.mist = 0.0004 + 0.0042 * low * S(-0.25, 0.05, el) * (1 - g) + 0.003 * g + 0.0012 * (1 - L);
