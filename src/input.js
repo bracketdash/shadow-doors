@@ -52,7 +52,7 @@
     if (keys.has("KeyF")) I.trig.rt = 1; if (keys.has("KeyC")) I.trig.lt = 1; if (keys.has("KeyA")) mv.x = -1; if (keys.has("KeyD")) mv.x = 1; if (keys.has("KeyW")) mv.y = -1; if (keys.has("KeyS")) mv.y = 1;
     if (I.touch) { for (const k of I.fingers) now[k] = true; const t = stick(I.thumb.x, I.thumb.y, 0.14); if (t.x || t.y) mv = t; } for (const k of taps) now[k] = true; taps.clear(); if (I.pad) I.touch = false;
     const m = Math.hypot(mv.x, mv.y); if (m > 1) { mv.x /= m; mv.y /= m; }
-    if (G.mode === "play") { if (buttons.has(2)) now.rb = true; if (buttons.has(0)) now.x = true; }
+    if (G.mode === "play") { if (buttons.has(2)) now.rb = true; if (buttons.has(0)) now.x = true; } else if (G.mode === "learn" && buttons.has(0)) now.x = true;
     I.any = false;
     for (const k in PAD) { const w = !!I.held[k]; I.hit[k] = now[k] && !w; I.gone[k] = !now[k] && w; I.held[k] = !!now[k]; if (I.hit[k]) I.any = true; }
     I.move = mv; I.look = lk;

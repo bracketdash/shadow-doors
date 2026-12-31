@@ -29,7 +29,7 @@
   const floor = () => { const sea = G.space.water(P.pos.x, P.pos.z, P.pos.y); return U.max(G.foes.floorAt(P.pos.x, P.pos.z, P.pos.y), sea ?? -1e3); };
   const fold = (P.fold = () => { if (!P.glide) return; P.glide = null; G.audio.play("dodge"); F.puff(P.mid().setY(P.pos.y + 2), { n: 6, color: 0xf0dfb4, dark: 0.3, speed: 2, size: 0.2, life: 0.3 }); });
   P.sail = () => {
-    if (P.glide) { fold(); P.leapPose = null; R.cut(0.12); return true; } if (!G.gifts.has("glider")) return false; if (P.act?.kind === "hurt" || P.pos.y - floor() < LOW) return false;
+    if (P.glide) { fold(); P.leapPose = null; R.cut(0.12); return true; } if (!G.gifts.has("glider") || G.story.held) return false; if (P.act?.kind === "hurt" || P.pos.y - floor() < LOW) return false;
     P.act = null; P.lip = null; P.holdY = false; P.hang = 0; const power = G.gifts.has("engine"); for (const q of tips) q.color.set(power ? 0xffd257 : 0x9ff5ff); P.glide = { power, t: 0, turn: 0, nose: 0, a: 0, run: true }; vel = 3; R.cut(0.09); R.sq = 0.12; G.audio.play("whoosh"); G.input.rumble(0.25, 0.5, 110); F.ring(P.mid().setY(P.pos.y + 1.9), 1.7, 0x9ff5ff, 0.25); for (const q of tips) q.clear(); P.flights = (P.flights || 0) + 1; return true;
   };
   // Anything else he does folds it: landing, swimming, a hit, a ledge, a swing of the staff

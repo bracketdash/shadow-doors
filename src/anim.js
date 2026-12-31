@@ -59,7 +59,7 @@
     J("hips", inner, 0, S.hip, 0); J("torso", j.hips, 0, 0.05, 0); J("head", j.torso, 0, S.neck, S.headZ || 0); J("lids", j.head, 0, 0, 0);
     for (const [n, s] of [["L", -1], ["R", 1]]) { J("arm" + n, j.torso, S.wide * s, S.chest, S.armZ || 0); J("fore" + n, j["arm" + n], 0, -S.arm, 0); J("hand" + n, j["fore" + n], 0, -S.arm, 0); J("leg" + n, j.hips, S.stance * s, -0.02, 0); J("shin" + n, j["leg" + n], 0, -S.thigh, 0); J("foot" + n, j["shin" + n], 0, -S.shin, 0); }
     if (o.flaps) for (const n of ["skFL", "skFR", "skBL", "skBR"]) J(n, j.hips, 0, 0, 0);
-    const made = o.key && (made0[o.key] ||= {}), merge = (n, l) => (made ? (made[n] ||= G.merge(l, true)) : G.merge(l, true)), list = {}, mat = A.skin(o.rim, o.rimPower, o.shade), shine = {}; o.parts((n, ...p) => (list[n] ||= []).push(p), (n, ...p) => (shine[n] ||= []).push(p));
+    const made = o.key && (made0[o.key] ||= {}), merge = (n, l) => (made ? (made[n] ||= G.merge(l, true)) : G.merge(l, true)), list = {}, mat = A.skin(o.rim, o.rimPower, o.shade, o.solid), shine = {}; o.parts((n, ...p) => (list[n] ||= []).push(p), (n, ...p) => (shine[n] ||= []).push(p));
     const hang = (n, geo, m, cast) => { const q = new T.Mesh(geo, m); q.castShadow = cast; q.receiveShadow = cast; (j[n] || inner).add(q); return q; };
     let bent = null;
     // The whole body is one surface over a skeleton, so elbows, knees, shoulders and the waist bend instead of hinging

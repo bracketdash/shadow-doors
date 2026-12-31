@@ -39,10 +39,10 @@
   // ---- The Doorwright, three times over. Each time he's less sure of himself ----
   const LINES = [null,
     { on: ["That bar was holding my door shut.", "Put it down, and go home."], mid: ["You swing it like a broom.", "Enough. I've work to do."] },
-    { on: ["Eight. Do you know how long a good door takes?", "Every one you shut, I hear him less."], mid: ["Leave them open!", "He's only lost. He's only lost."] },
+    { on: ["Nine. Do you know how long a good door takes?", "Every one you shut, I hear him less."], mid: ["Leave them open!", "He's only lost. He's only lost."] },
     { on: ["Listen. He's just behind me.", "If that isn't my Tam, I don't want to know."], mid: ["Don't you touch that door!", "He said Papa. You didn't hear him say it."] }];
   // The third visit falls between the second fight and the last
-  LINES[2.5] = { on: ["Twelve. You don't even stop to look at them.", "I made every one with a handle he could reach."], mid: ["I'm so close. Can't you hear him?", "He'd be twelve this spring. Twelve!"] };
+  LINES[2.5] = { on: ["Thirteen. You don't even stop to look at them.", "I made every one with a handle he could reach."], mid: ["I'm so close. Can't you hear him?", "He'd be twelve this spring. Twelve!"] };
   D.boss = (e, n, done) => {
     const d = G.v3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z).normalize(), at = e.pos.clone(), eye = at.clone().add(G.v3(0, 1.62, 0)), feet = at.clone().add(G.v3(0, 0.3, 0)), c = M.enter["boss" + n], w = LINES[n]; e.yaw = U.atan2(-d.x, -d.z);
     const go = (from) => () => { e.act = null; e.react = { kind: "enter", clip: c, t: from * c.dur, dur: c.dur }; e.rig.cut(0); }, near2 = clear(eye, [near(at, d, 0.32, 1.9, 1.5), near(at, d, -0.32, 1.9, 1.5), near(at, d, 0, 2.4, 1.6)]), wide = clear(eye, [near(at, d, 0.7, 5.4, 0.7), near(at, d, -0.7, 5.4, 0.7), near(at, d, 0.2, 5, 1.6)]), shoulder = clear(eye, [P.pos.clone().addScaledVector(d, 2.1).add(spin(d, 1.57).multiplyScalar(0.9)).add(G.v3(0, 1.75, 0)), near(at, d, 0, 6, 2)]);

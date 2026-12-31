@@ -1,7 +1,7 @@
 // The numbers to tune first: levels, doors, and what waits behind each one.
 "use strict";
 // Goes up with every change, and shows on the title screen
-G.VERSION = "1.13.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
+G.VERSION = "1.14.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
 (() => {
   // The story ends at about level 12. Past that it's all for fun: each level multiplies what you had, until nothing can stand up to you
   G.LEVELS = 99; const STORY = 12, past = (lv, k) => Math.pow(k, Math.max(0, lv - STORY)), upTo = (lv) => Math.min(lv, STORY);
@@ -10,7 +10,7 @@ G.VERSION = "1.13.0"; document.getElementById("version").textContent = `Version 
   G.power = (lv) => (1 + (upTo(lv) - 1) * 0.11) * past(lv, 1.045);
   // How much of a hit you take. Shades take the same number of hits to beat either way
   G.hurts = { relaxed: 0.5, normal: 1.4, hard: 2.2 };
-  // Every door is open from the start and can be shut in any order. Shades get tougher as more are shut.
+  // Five doors open on the first night, and the rest in three more waves (WAVES, further down). Open doors can be shut in any order. Shades get tougher as more are shut.
   // rooms: each is a list of waves, and each wave a list of shades
   G.DOORS = [
     ["meadow", "Meadow Door", -130, 190, [[["shade", "shade", "imp"], ["shade", "shade", "imp", "bomber"]], [["imp", "imp", "imp", "bomber", "shade"], ["shade", "shade", "shade", "imp", "imp"]]]],
@@ -29,7 +29,11 @@ G.VERSION = "1.13.0"; document.getElementById("version").textContent = `Version 
     ["fen", "Fen Door", 1120, 70, [[["bogling", "bogling", "wisp", "imp"], ["chanter", "bogling", "lurk", "lurk"]], [["bogling", "bogling", "bogling", "imp"], ["reaper", "bogling", "wisp", "wisp"], ["brute", "bogling", "bogling", "caster"]]]],
     ["amber", "Amber Door", 690, 1005, [[["stag", "hound", "hound", "imp"], ["stag", "dancer", "lurk", "shade"]], [["stag", "stag", "imp", "imp"], ["lancer", "lancer", "stag", "bomber"], ["knight", "stag", "stag", "hound"]]]],
     ["spring", "Geyser Door", 905, -885, [[["geyser", "geyser", "imp", "imp"], ["roller", "geyser", "drummer", "shade"]], [["geyser", "geyser", "hound", "hound"], ["reaper", "geyser", "dancer", "imp"], ["colossus", "geyser", "geyser", "bomber"]]]],
-  ].map(([id, name, x, z, rooms], i) => ({ id, name, x, z, rooms, i, state: "open", found: true }));
+  ].map(([id, name, x, z, rooms], i) => ({ id, name, x, z, rooms, i }));
+  // When each door opens (wave), what the land around it is called, and whether it's loud: a loud door throws its dark into the sky for anyone to see. A quiet one has to be found.
+  // state is "dormant" (an empty stone frame), "open" or "sealed". found: Rowan knows where it is
+  const WAVES = { meadow: [0, "The Meadows", 1], hill: [0, "The Low Hills"], wood: [0, "The East Woods"], mesa: [0, "The Red Mesas", 1], tide: [0, "The South Shore"], pine: [1, "The North Pines"], glass: [1, "The Glass Fields", 1], petal: [1, "The Blossom Hills"], cap: [2, "The Cap Wood"], bone: [2, "The Bone Dunes"], frost: [2, "The White Shelf"], storm: [2, "The Thunder Fells", 1], ash: [3, "The Ash Coast", 1], fen: [3, "The Drowned Fen"], amber: [3, "The Amber Wood"], spring: [3, "The Steaming Flats"] };
+  for (const d of G.DOORS) { const [wave, land, loud] = WAVES[d.id]; Object.assign(d, { wave, land, loud: !!loud, state: wave ? "dormant" : "open", found: !!loud }); }
   G.FINAL = { x: 0, z: -60, r: 33 };
   // The last door stands at the back of that ring. It opens when all the others are shut, and the Doorwright waits in its last room
   G.LAST = { id: "first", name: "The First Door", x: G.FINAL.x, z: G.FINAL.z - 14, i: G.DOORS.length, final: true, found: true, get state() { return G.story.final; }, rooms: [[["hound", "hound", "lancer", "imp", "imp"], ["reaper", "dancer", "bomber", "bomber"]], [["knight", "roller", "wisp", "wisp"], ["drummer", "dancer", "dancer", "lurk"], ["brute", "reaper", "hound", "hound"]], [["reaper", "reaper", "caster", "imp"], ["colossus", "lancer", "bomber", "bomber"]], [["boss"]]] };

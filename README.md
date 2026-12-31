@@ -1,15 +1,15 @@
 # Shadow Doors
 
-A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. The Doorwright has opened sixteen doors to the shadow realm. The Shadow Staff has chosen Rowan: with it, he can banish the Shades back to the shadow realm and seal the doors.
+A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. One night every lamp on the island goes out, and doors to the shadow realm stand open where there were only stone frames. The Shadow Staff has chosen Rowan: with it, he can banish the Shades back to the shadow realm and seal the doors. Who opened them, and how many there are, is for him to find out.
 
 ## How to play
 
 1. Plug in or pair the controller, then open `index.html` in Chrome or Edge. It works from disk and offline.
 2. Press any button to wake the controller. The title screen says when it's ready.
 3. Choose **New game** for the story. It starts with a short tutorial, which View skips, and a short scene, which any button skips; **Tutorial** on the title screen plays it again. **Gauntlet** is endless waves in a ring. The version number is in the bottom corner.
-4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order. The line at the top right says what's next.
+4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order. The line at the top right says what's next. Some doors show no light: look for black clouds, go in under them, and follow the knocking and the way the dark runs along the ground until you find the door.
 5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end. Rowan dances when a door shuts; press anything to cut it short.
-6. The Doorwright comes looking for you after your fourth door, and again after your eighth and your twelfth, stronger each time.
+6. More doors open as the story goes on. The Doorwright is waiting outside when you shut your fifth door, and again at your ninth and your thirteenth, stronger each time. There's no running or flying away from him: he follows until one of you is beaten.
 7. When all sixteen are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Go in, get through its level, beat the Doorwright in the last room, and seal his door. If he beats you, you start again at his room.
 
 | Button | Does | Keyboard and mouse |
@@ -53,11 +53,11 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 
 - Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
 - Rowan wears a key on his belt for every door he has shut. The mark the staff left on his arm glows blue, and gold when a finishing blow or Storm mode is ready.
-- Rowan learns four big moves along the way. The ground slam comes at level 3, and the triple jump at level 5. The glider comes with the first door you shut. After you drive the Doorwright off the first time, it gets an engine.
+- Rowan learns four big moves along the way. The ground slam comes at level 4, the glider once you've shut two doors, an engine for it after you drive the Doorwright off the first time, and the triple jump at level 9. A pop-up shows how each one works. They never come within ten minutes of each other: one that's due sooner waits.
 - There are 36 combos to find. You start with five, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
 - X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
 - X uses what's around you too: Rowan runs up a wall and drops on them, swings round a pillar, or bats a crystal at them. Shades you send flying knock over others and smash crystals.
-- Keep running and press Y again just as you land: the second jump is higher. From level 5 the third is a big flip that goes about twice as high as a double jump, even with a quick tap. Pressing Y in the air starts the count again.
+- Keep running and press Y again just as you land: the second jump is higher. Once you've learned the triple jump, the third is a big flip that goes about twice as high as a double jump, even with a quick tap. Pressing Y in the air starts the count again.
 - Drop further than a double jump and Rowan rolls out of the landing, still at full speed. You can attack, jump or dodge out of the roll.
 - It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges he jumps to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
 - Behind the doors, bars, rails, zip lines and cannons need no button: jump at them. Rails go both ways: get on at either end, or land in the middle and ride the way you're facing. Zip lines only run downhill.
@@ -170,7 +170,7 @@ Each door leads to a world with its own sky, scenery, rooms and route, and a way
 | Tide | Jets of wind to float between |
 | Bone | A long back to run along, which later crumbles |
 | Petal | Petals that rise without end, and leaves that drift by in rows |
-| Frost | Chutes of ice with gaps to jump |
+| Frost | Chutes of ice with gaps to jump. There's nothing to hold on to at the end, so miss the jump and you fall |
 | Ember | Fire that comes and goes across the path. Dodging through is safe |
 | Thunder | Slabs that lightning strikes on a beat. A ring on the floor says when |
 | Fen | Lily pads that sink under you |
@@ -188,7 +188,8 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. It also has the version number, `G.VERSION`: raise it with every change. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
 - `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js`, `src/moves5.js` (flips, wall kicks and balancing) and `src/moves6.js` (the dances, timed in beats to match `A.party` in `src/audio.js`) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
 - `src/moves8.js` has the moves for the second set of combos, and the poses for the scenes. `src/arts.js` says when each of those combos happens (`X.pick`) and does the staff throw, the lightning and the shadows.
-- `src/gifts.js` is what Rowan learns along the way (`G.gifts.has("glider")`), and when. `SLAM` and `TRIPLE` are the levels.
+- `src/gifts.js` is what Rowan learns along the way (`G.gifts.has("glider")`), when, and what each pop-up says. `SLAM` and `TRIPLE` are the levels, and `GAP` the least time between two.
+- `src/blight.js` is the dark places: clouds, knocking, and finding a door nobody has seen. `WAVES` in `src/data.js` says which doors open when, and which can be seen from far off.
 - `src/moves7.js` has more of Rowan's moves, his fighting stances (`M.guard`), the finishing moves (`M.finisher`), and how each shade stands (`M.stance`), taunts (`M.taunt`), staggers and comes on (`M.enter`). `M.foeAlt` has other ways to do the same attack: they must land at the same moment as the first.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf. Each body is one surface over a skeleton, so joints bend smoothly (`body1` decides which bones move each point). `A.snap` holds a pose before a blow and crosses to it in a frame or two, without changing when it lands. `R.follow` is what comes after the pose: feet finding the ground, a body giving way to a hit (`R.jolt`), hair trailing, and the smear on a fast move. Call `R.free()` when a body is thrown away.
 - `src/drama.js` stages things: finishing moves, entrances, what the Doorwright says (`LINES`), his falling keys, speed lines, and the frames where the picture turns to ink.
@@ -206,7 +207,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/chart.js` is the map's own plain model of the island. It leaves out trees, grass and buildings so the map opens at once.
 - `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
 - `src/rifts.js` runs the fights out on the land, and the portals before the last door. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
-- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is), the last fight and the save.
+- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is, and `chase` keeps him after Rowan), the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
 - `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story. `X.sealed` says which scene each door brings. A last shot marked `home` ends on the camera you play with, so there's no cut.
 - `src/feel.js` has the landing mark, the rings that warn of big blows, the grade after a fight, and the closer look at the last hit.
@@ -223,6 +224,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
 - `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
+- `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
 - `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
 - `tests/herds.js` (after `bot.js`): `herds()` checks that packs roam far off without noticing you, and that you can drop on one from the glider.
@@ -233,7 +235,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/ruins.js` (after `bot.js`): `ruins()` checks that the ruins stand clear of everything, climbs to their chests, and times the map; `prowl()` (after `monkey.js` too) mashes buttons in each kind.
 - `tests/hearing.js` (after `bot.js`): `await hearing()` plays a fight through the game's sound desk and looks for gaps and broken values; `await hum()` checks that no low note drones on under the music; `await soundness()` checks that finished sounds are let go and that sound comes back if it stops (click the page first). `tests/noise.js` does the same with every sound at random.
 - `tests/touch.js` plays with pretend fingers. Open `index.html?touch` in a window the size of a phone held sideways, then `await touchTest()`.
-- `tests/jumps.js` (after `bot.js`): `jumps()` measures every jump, and `escape()` tries to get away from the tutorial's fights.
+- `tests/jumps.js` (after `bot.js`): `jumps()` measures every jump, `slides()` checks that missing the jump on the Frost Door's ice means a fall, and `escape()` tries to get away from the tutorial's fights.
 - `tests/load.js`: `await loading()` shows which scripts take the time while the game loads. It needs a server too.
 - `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
 - `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.

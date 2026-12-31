@@ -19,7 +19,7 @@
   const free = (x, y, z, jumped = 1) => { P.ride = null; P.peak = P.pos.y; P.hops = 0; P.state = "air"; P.grounded = false; P.vel.set(x, y, z); P.jumped = jumped; P.coyote = 0; P.holdY = false; P.leapPose = null; P.skip = 0.3; R.now[AT.tilt] = G.wrap(R.now[AT.tilt]); R.cut(0.1); };
 
   // ---- Ledges ----
-  const holds = (b) => b.solid && !b.thin && !b.tree && b.max.x - b.min.x > 0.6 && b.max.z - b.min.z > 0.6;
+  const holds = (b) => b.solid && !b.ice && !b.thin && !b.tree && b.max.x - b.min.x > 0.6 && b.max.z - b.min.z > 0.6; // Nobody holds on to ice: miss the jump on the Frost Door's slide, and he falls
   // The nearest bit of a box's edge: which way it faces, and the height of its lip
   const edge = (b, p) => {
     const cx = G.clamp(p.x, b.min.x, b.max.x), cz = G.clamp(p.z, b.min.z, b.max.z), l = p.x - b.min.x, r = b.max.x - p.x, f = p.z - b.min.z, k = b.max.z - p.z; let nx = 0, nz = 0;

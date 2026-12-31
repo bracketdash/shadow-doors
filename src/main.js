@@ -22,9 +22,10 @@
       // A shade that bursts does it right away, even while the hit holds everything else
       G.popT = U.max(0, (G.popT || 0) - dt); G.fxDt = G.popT > 0 ? U.max(w, dt * 0.7) : 0;
       G.drama.step(dt); sound(); P.update(w, dt); if (G.mode !== "play") { G.cam.update(dt); return; }
-      G.towns.mend(w); G.slowFoe -= dt; G.foes.update((G.slowFoe > 0 ? w * 0.16 : w) * G.drama.pace(), G.fxDt || w, w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.feel.update(w, dt); G.story.update(w, dt); if (G.space.outside) { G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); G.towns.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
+      G.towns.mend(w); G.slowFoe -= dt; G.foes.update((G.slowFoe > 0 ? w * 0.16 : w) * G.drama.pace(), G.fxDt || w, w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.feel.update(w, dt); G.story.update(w, dt); if (G.space.outside) { G.blight.update(w); G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); G.towns.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
     } else if (m === "talk") { G.towns.talk.step(dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
     else if (m === "scene") { G.scenes.step(dt); if (P.act) P.act.t = U.min(P.act.clip.dur, P.act.t + dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
+    else if (m === "learn") { G.gifts.show(dt); P.pose(dt * 0.3); G.cam.update(dt); }
     else if (m === "menu") G.menu.step(dt);
     else if (m === "dying" || m === "over") { P.drop(dt * 0.7); P.pose(dt); G.fx.update(dt * 0.3); if (G.space.outside) W.update(dt * 0.3, G.camera, P.pos); G.cam.update(dt); if (m === "over") G.menu.overStep(dt); }
     // Rowan on top of a broken wall, looking out over the village at first light

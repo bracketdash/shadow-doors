@@ -27,3 +27,14 @@ window.escape = () => {
     if (X.ring()) bad.push("still shut in"); if (title() !== "Take the zipline") bad.push(`ended at ${title()}`); else { P.put(0, 3.45, D.E + 8, 0); frame(60); if (G.space.near(0, D.E, 0.2).some((b) => b.solid && b.moves && b.max.y > 20)) bad.push("the far end never opened"); } out.push(`${bad.length ? "BAD" : "ok"} no way out of the fights at z ${z.toFixed(0)}, and they open when won ${bad.join("; ")}`); X.stop(); }
   G.temple.leave(); G.toTitle(); return out;
 };
+// The ice slides behind the Frost Door: miss the jump in the middle and he falls, with nothing to catch. Jump, and he makes it. After bot.js: slides()
+window.slides = () => {
+  const P = G.player, U = Math, { set } = bot, out = [], roam = G.foes.roam; G.foes.roam = () => {}; document.querySelector("#title").style.display = "none"; G.story.fresh(); G.story.openAll(); G.temple.enter(G.DOORS.find((d) => d.id === "frost")); bot.run(0.2); for (const q of G.space.rooms) q.done = true;
+  const ice = G.space.boxes.filter((b) => b.ice).sort((a, b) => b.max.z - a.max.z), ends = ice.map((b, i) => ice[i + 1] && b.min.z - ice[i + 1].max.z < 6 && b.min.z > ice[i + 1].max.z ? i : -1).filter((i) => i >= 0);
+  for (const i of ends) for (const how of ["nothing", "forward", "jump"]) for (const x of [0, 1.8]) {
+    bot.stop(); set("y", 0); const b = ice[i], n = ice[i + 1], cx = (b.min.x + b.max.x) / 2 + x, top = n.top(cx, n.max.z); P.put(cx, b.top(cx, b.max.z - 2) + 0.1, b.max.z - 2, 0); if (how !== "nothing") bot.pad.axes[1] = -1; let hung = false, made = false, low = false;
+    for (let k = 0; k < 400 && !hung && !made && !low; k++) { if (how === "jump") set("y", P.grounded && P.pos.z < b.min.z + 1.6); G.frame(1 / 60); hung = !!P.ride; made = P.grounded && P.floor === n; low = P.pos.y < top - 3.2 && P.pos.z < b.min.z + 1; }
+    out.push(`${(how === "jump" ? made : low && !hung) ? "ok" : "BAD"} slide ${i}, ${how}, ${x} across: ${hung ? "caught" : made ? "made it" : low ? "fell" : "neither"}`);
+  }
+  bot.stop(); set("y", 0); G.foes.roam = roam; G.temple.leave(); return ends.length ? out : ["BAD no slides found"];
+};

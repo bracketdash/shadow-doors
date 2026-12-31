@@ -69,14 +69,14 @@
   const GN = 64, gloom = new Float32Array(GN * GN).fill(0.6), aim = new Float32Array(GN * GN).fill(0.6), gTex = new T.DataTexture(new Uint8Array(GN * GN), GN, GN, T.RedFormat);
   gTex.minFilter = gTex.magFilter = T.LinearFilter;
   W.retarget = () => {
-    const shut = G.DOORS.filter((d) => d.state === "sealed").length / G.DOORS.length, open = G.DOORS.filter((d) => d.state === "open"), end = G.story?.final === "open" ? 0.92 : 0;
+    const open = G.DOORS.filter((d) => d.state === "open"), all = Math.min(0.36, open.length * 0.042), /* The whole island gets darker as more of them stand open */ end = G.story?.final === "open" ? 0.92 : 0;
     for (let k = 0; k < GN; k++) for (let i = 0; i < GN; i++) {
-      const x = ((i + 0.5) / GN) * SIZE - HALF, z = ((k + 0.5) / GN) * SIZE - HALF; let g = 0.34 * (1 - shut);
-      for (const d of open) g = Math.max(g, 0.96 * (1 - S(70, 330, far(x - d.x, z - d.z))));
+      const x = ((i + 0.5) / GN) * SIZE - HALF, z = ((k + 0.5) / GN) * SIZE - HALF; let g = all;
+      for (const d of open) { const c = d.found || !d.dark ? d : d.dark; g = Math.max(g, 0.96 * (1 - S(d.found ? 70 : 115, d.found ? 330 : 310, far(x - c.x, z - c.z)))); }
       aim[k * GN + i] = Math.max(g, end * (1 - S(300, 900, far(x - G.FINAL.x, z - G.FINAL.z))));
     }
   };
-  W.settle = () => { gloom.set(aim); };
+  W.settle = () => { gloom.set(aim); G.blight?.sky(0, true); };
   W.gloomAt = (x, z) => {
     const u = G.clamp(((x + HALF) / SIZE) * GN - 0.5, 0, GN - 1.001), v = G.clamp(((z + HALF) / SIZE) * GN - 0.5, 0, GN - 1.001), i = u | 0, k = v | 0, a = u - i, b = v - k, g = (p, q) => gloom[q * GN + p];
     return G.lerp(G.lerp(g(i, k), g(i + 1, k), a), G.lerp(g(i, k + 1), g(i + 1, k + 1), a), b);
@@ -279,7 +279,7 @@
     L.rubble(0, 0, 6.6, 16, A, (a, b) => (Math.hypot(a, b) > 4.9 ? 0.33 : 0.68), { size: 0.7 });
     const m = G.ruin.mesh(L, scene, x, y, z); m.scale.setScalar(big); G.ruin.ivy([{ at: G.v3(-2.3, 5.9, -1.4), out: G.v3(0, 0, 1), wide: 1, long: 3.4 }, { at: G.v3(1.9, 6.7, -1.28), out: G.v3(0, 0, 1), wide: 1.9, long: 1.5 }, { at: G.v3(2.62, 5.8, -2), out: G.v3(1, 0, 0), wide: 0.9, long: 3 }], m, U0);
     sp.add(x, y - 1, z, 9 * big, 1 + 0.35 * big, 9 * big); sp.add(x, y - 1, z, 6.6 * big, 1 + 0.7 * big, 6.6 * big); if (big > 1) { sp.add(x, y - 1, z, 9.8 * big, 1 + 0.17 * big, 9.8 * big); sp.add(x, y - 1, z, 7.4 * big, 1 + 0.52 * big, 7.4 * big); } for (const s of [-1, 1]) sp.add(x + 2.1 * s * big, y, z - 2 * big, big, 6 * big, 1.1 * big, { climb: true, grip: true }); sp.add(x, y + 5.8 * big, z - 2 * big, 6 * big, 1.6 * big, 1.4 * big, { climb: true, grip: true });
-    const p = new T.Mesh(new T.CircleGeometry(1, 40), G.portal(0xa04dff)); p.scale.set(1.65 * big, 2.55 * big, 1); p.position.set(x, y + 3.35 * big, z - 2 * big); scene.add(p);
+    const p = new T.Mesh(new T.CircleGeometry(1, 40), G.portal(0xa04dff)); p.renderOrder = 4; /* Over the clouds behind it */ p.scale.set(1.65 * big, 2.55 * big, 1); p.position.set(x, y + 3.35 * big, z - 2 * big); scene.add(p);
     const beam = new T.Mesh(new T.CylinderGeometry(7 * big, 2.2 * big, 260, 20, 1, true), beamMat(0x3c1266, true)); beam.position.set(x, y + 130, z - 2 * big); beam.frustumCulled = false; scene.add(beam);
     const light = new T.Mesh(new T.CylinderGeometry(0.35 * big, 1.3 * big, 46, 16, 1, true), beamMat(0x8a6a34, false)); light.position.set(x, y + 23, z - 2 * big); scene.add(light);
     // Something to stop at, right in the opening, so you end up standing where you can use the door
@@ -289,7 +289,7 @@
   W.final = stone(G.FINAL.x, ground(G.FINAL.x, G.FINAL.z), G.FINAL.z - 14, 2.1);
   W.final.boxes = sp.boxes.slice(-8); G.LAST.y = ground(G.FINAL.x, G.FINAL.z) + 0.8; // his steps are taller
   W.refresh = () => {
-    for (const d of G.DOORS) { const s = d.site; s.shut.solid = d.state !== "dormant"; s.p.visible = d.state !== "dormant"; s.p.material.uniforms.c.value.set(d.state === "open" ? 0x9b3dff : 0xffc45a); s.p.material.uniforms.k.value = d.state === "open" ? 1 : 0.35; s.beam.visible = d.state === "open"; s.light.visible = d.state === "sealed"; }
+    for (const d of G.DOORS) { const s = d.site; s.shut.solid = d.state !== "dormant"; s.p.visible = d.state !== "dormant"; s.p.material.uniforms.c.value.set(d.state === "open" ? 0x9b3dff : 0xffc45a); s.p.material.uniforms.k.value = d.state === "open" ? 1 : 0.35; s.beam.visible = d.state === "open" && d.found; s.light.visible = d.state === "sealed"; }
     const f = W.final, on = G.story.final !== "hidden"; f.m.visible = on; f.p.visible = on; for (const b of f.boxes) b.solid = on; f.beam.visible = G.story.final === "open"; f.light.visible = G.story.final === "sealed"; f.p.material.uniforms.c.value.set(G.story.final === "sealed" ? 0xffc45a : 0xff2d5e);
     W.retarget();
   };
@@ -319,6 +319,7 @@
   // Up here it snows, and never rains
   W.white = (p) => { const q = G.regionAt(p.x, p.z); return q ? q.id === "ice" || (q.id === "storm" && p.y > 62) : cold(p.x, p.z) > 0.9 && p.y > (p.z < -330 ? 16 : 40); };
   W.update = (dt, cam, focus) => {
+    G.blight?.sky(dt);
     U.uTime.value += dt; U.uBlast.value.w *= Math.exp(-2.6 * dt); W.time = (W.time + dt / 1000) % 1;
     if ((tick += dt) > 0.1) { const f = 1 - Math.exp(-0.35 * tick), px = gTex.image.data; for (let i = 0; i < gloom.length; i++) { gloom[i] += (aim[i] - gloom[i]) * f; px[i] = gloom[i] * 255; } gTex.needsUpdate = true; tick = 0; }
     // Days are long and nights are short

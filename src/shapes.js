@@ -27,8 +27,9 @@
   // Like a painted toy: clean color, soft light, a gentle shine, and never black in the shade
   G.air = { rimC: { value: new T.Color(0) }, rimD: { value: G.v3(0, 1, 0) }, now: { value: 0 } }; // Outside, the sun draws a bright edge round everyone
   // Shades get more: smooth black ink with light round the edges, stone with cracks that glow, scuffed armor, and feet that sink into shadow. foot is how high the ground is
-  G.anim.skin = (rim = 0xbfd8ff, power = 0.35, shade = false) => {
-    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), u = (m.userData.u = { rim: { value: new T.Color(rim).multiplyScalar(power) }, flash: { value: 0 }, fade: { value: new T.Color(0xffffff) }, foot: { value: 0 }, vein: { value: new T.Color(rim) }, tall: { value: 1 }, ...G.anim.loose() }); if (shade) m.defines = { ...m.defines, SHADE: 1 };
+  // solid: one that's a man in the dark, like the Doorwright. The rest are only shadows: no light falls on them or shines off them
+  G.anim.skin = (rim = 0xbfd8ff, power = 0.35, shade = false, solid = false) => {
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), u = (m.userData.u = { rim: { value: new T.Color(rim).multiplyScalar(power) }, flash: { value: 0 }, fade: { value: new T.Color(0xffffff) }, foot: { value: 0 }, vein: { value: new T.Color(rim) }, tall: { value: 1 }, ...G.anim.loose() }); if (shade) m.defines = { ...m.defines, SHADE: 1, ...(solid ? {} : { SHADOW: 1 }) };
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u, G.air);
       s.vertexShader = G.anim.bend(s.vertexShader).replace("#include <common>", "#include <common>\nattribute vec3 surf; varying vec3 vS; varying vec3 vO; varying float vY;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS=surf; vO=position;").replace("#include <project_vertex>", "vY=(modelMatrix*vec4(transformed,1.)).y;\n#include <project_vertex>");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 rim,fade,rimC,rimD; uniform float flash,foot,now,tall; uniform vec3 vein; varying vec3 vS; varying vec3 vO; varying float vY; float lit2=0., sink=0., bm2=0.;\nfloat hs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float ns(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z); }")
@@ -54,6 +55,14 @@
         outgoingLight+=rim*smoothstep(.1,.9,fr)*(.25+.75*smoothstep(-.4,.6,up))*.8; outgoingLight+=rimC*(.35+diffuseColor.rgb)*pow(clamp(1.-dot(normal,vd),0.,1.),2.2)*smoothstep(-.15,.75,dot(normal,rimD))*1.1; 
         #ifdef SHADE
         outgoingLight+=vein*vein*lit2*1.7*(1.-sink); if(kd>5.6){ float ed=1.-clamp(dot(normal,vd),0.,1.); outgoingLight+=vein*(.004+.09*ed*ed*ed)+vein*vein*.45*smoothstep(.62,1.,ed)*(.75+.25*sin(now*1.7+vO.y*tall*5.)); } outgoingLight+=vec3(.2,.06,.42)*sink*fr*1.1;
+        #endif
+        #ifdef SHADOW
+        { float ed=1.-clamp(dot(normalize(vNormal),vd),0.,1.), near2=clamp(1.7-length(fwidth(vO))*55.,0.,1.); vec3 q=vO*tall;
+          // The edges fray and drift upward
+          if(kd<9.&&ed>.7+.62*ns(vec3(q.x*13.,q.y*8.-now*1.3,q.z*13.))+(1.-near2)) discard;
+          float smoke=ns(vec3(q.x*4.5,q.y*3.-now*.55,q.z*4.5)); vec3 al=diffuseColor.rgb; float lum=dot(al,vec3(.3,.59,.11));
+          outgoingLight=vec3(.0045,.003,.0095)*(.5+smoke)+mix(vec3(lum),al,.8)*vec3(.105,.09,.13)/(1.+lum*1.6)*(.55+.7*smoke);
+          outgoingLight+=rim*.17*ed*ed*ed*ed*(.4+.9*smoke)+vein*vein*lit2*1.7*(1.-sink); }
         #endif
         outgoingLight=mix(outgoingLight,fade*1.05,flash);\n#include <opaque_fragment>`); };
     return m;

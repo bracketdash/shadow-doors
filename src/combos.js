@@ -42,7 +42,8 @@
     ["skybreaker", "Skybreaker", 11, ["Y", "hold A"], "A slam charged all the way brings the sky down with it", "Hold a slam for as long as you can"],
   ].map(([id, name, lv, keys, text, hint]) => ({ id, name, lv, keys, text, hint }));
   const by = Object.fromEntries(C.list.map((c) => [c.id, c]));
-  C.can = (id) => !by[id] || G.player.lv >= by[id].lv;
+  const NEEDS = { slam: "slam", aftershock: "slam", meteor: "slam", skybreaker: "slam", swoop: "glider", hawk: "glider" };
+  C.can = (id) => !by[id] || (G.player.lv >= by[id].lv && (!NEEDS[id] || G.gifts.has(NEEDS[id])));
   C.open = () => C.list.filter((c) => C.can(c.id) && !C.known.has(c.id)).length;
   C.did = (id) => { const c = by[id]; if (!c || C.known.has(id) || !C.can(id) || G.space.door?.tutorial) return; C.known.add(id); G.audio.play("find"); G.hud.found(c); if (!G.space.door?.practice) G.player.learn(6 + c.lv * 3); };
   C.load = (l = []) => { C.known = new Set(l.filter((id) => by[id])); };

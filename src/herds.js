@@ -12,7 +12,7 @@
     pack.forEach((k, i) => { const a = i * 2.4, r = i ? 1.2 + U.sqrt(i) * 1.5 : 0, p = G.v3(x + U.cos(a) * r, 0, z + U.sin(a) * r); p.y = top(p.x, p.z); const e = E.spawn(k, p, { camp: "herd", quiet: true }); e.herd = h; e.off = { x: U.cos(a) * r, z: U.sin(a) * r }; h.list.push(e); }); herds.push(h); return h;
   });
   // Come in far off, and not where you'd see them appear: behind you, or a long way ahead
-  let wait = 0; const add = () => { for (let i = 0; i < 8; i++) { const a = G.rand(6.28), l = G.rand(FAR * 0.5, FAR * 0.85), x = P.pos.x + U.cos(a) * l, z = P.pos.z + U.sin(a) * l, ahead = U.abs(G.wrap(U.atan2(-(x - P.pos.x), -(z - P.pos.z)) - G.cam.yaw)) < 0.9; if (ahead && l < FAR * 0.65) continue; if (W().gloomAt(x, z) > 0.24 && !herds.some((h) => G.flat(h, { x, z }) < 60) && good(x, z)) { make(x, z); return true; } } return false; };
+  let wait = 0; const add = () => { for (let i = 0; i < 8; i++) { const a = G.rand(6.28), l = G.rand(FAR * 0.5, FAR * 0.85), x = P.pos.x + U.cos(a) * l, z = P.pos.z + U.sin(a) * l, ahead = U.abs(G.wrap(U.atan2(-(x - P.pos.x), -(z - P.pos.z)) - G.cam.yaw)) < 0.9; if (ahead && l < FAR * 0.65) continue; if (W().gloomAt(x, z) > 0.16 && !herds.some((h) => G.flat(h, { x, z }) < 60) && good(x, z)) { make(x, z); return true; } } return false; };
   E.graze = (dt) => {
     for (let i = herds.length - 1; i >= 0; i--) {
       const h = herds[i], l = alive(h); if (!l.length) { herds.splice(i, 1); wait = U.max(wait, G.rand(15, 30)); continue; }

@@ -15,10 +15,10 @@
   F.points = pts; const c = new T.Color();
   // dark: 0 shines, 1 is smoke
   F.puff = (p, o = {}) => {
-    const { n = 8, color = 0xffffff, speed = 3, size: s = 0.25, life = 0.6, grav = 0, dark = 0, up = 0, spread = 0.1, drag = 1.5, pull = 0 } = o;
+    const { n = 8, color = 0xffffff, speed = 3, size: s = 0.25, life = 0.6, grav = 0, dark = 0, up = 0, spread = 0.1, drag = 1.5, pull = 0, go } = o; // go: which way they're all heading
     for (let i = 0; i < n; i++) {
       const q = list[next]; q.i = next; next = (next + 1) % N; const a = Math.random() * 6.283, z = G.rand(-1, 1), r = Math.sqrt(1 - z * z), v = speed * G.rand(0.4, 1);
-      q.x = p.x + G.rand(-spread, spread); q.y = p.y + G.rand(-spread, spread); q.z = p.z + G.rand(-spread, spread); q.vx = Math.cos(a) * r * v; q.vy = z * v + up; q.vz = Math.sin(a) * r * v;
+      q.x = p.x + G.rand(-spread, spread); q.y = p.y + G.rand(-spread, spread); q.z = p.z + G.rand(-spread, spread); q.vx = Math.cos(a) * r * v; q.vy = z * v + up; q.vz = Math.sin(a) * r * v; if (go) { q.vx += go.x; q.vy += go.y; q.vz += go.z; }
       if (pull) { q.x += Math.cos(a) * r * pull; q.y += z * pull; q.z += Math.sin(a) * r * pull; q.vx = (p.x - q.x) / life; q.vy = (p.y - q.y) / life; q.vz = (p.z - q.z) / life; }
       q.life = q.full = life * G.rand(0.6, 1.1); q.size = s * G.rand(0.6, 1.3); c.set(Array.isArray(color) ? G.pick(color) : color); q.r = c.r; q.g = c.g; q.b = c.b; q.dark = dark; q.grav = grav; q.drag = pull ? 0 : drag; q.home = null;
     }

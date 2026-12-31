@@ -42,6 +42,8 @@
     crack: (n) => { const k = up((n || 0) / 2); hiss(5200, 700, 0.05, 0.7, "highpass"); wood(R(330, 0.08) * k, 0.55); wood(R(410, 0.08) * k, 0.35, 0.014); dirty(() => { thud(R(190), 36, 0.42, 0.95); hiss(1700, 110, 0.24, 0.5, "lowpass"); }); hiss(700, 90, 0.5, 0.22, "bandpass", 0.03, 0.6); },
     bootHeavy: () => { hiss(2400, 200, 0.07, 0.65, "lowpass"); dirty(() => { thud(R(165), 34, 0.4, 1); hiss(800, 90, 0.2, 0.5, "lowpass"); }); hiss(3600, 900, 0.03, 0.4); hiss(600, 90, 0.42, 0.2, "bandpass", 0.03, 0.6); },
     clang: () => { for (const [f, l] of [[1240, 0.34], [1873, 0.28], [2790, 0.22], [4130, 0.14]]) tone(R(f, 0.01), f * 0.995, l, 0.1, "sine", 0, { rise: 0.001 }); hiss(5000, 3000, 0.03, 0.35, "highpass"); thud(240, 120, 0.08, 0.3); },
+    // Knuckles on a thick door, twice, from the other side
+    knock: (k = 1) => { for (const [at, v] of [[0, 1], [0.21, 0.8]]) { wood(R(118, 0.04), 0.5 * k * v, at); thud(R(92, 0.04), 44, 0.2, 0.75 * k * v, at); hiss(420, 120, 0.09, 0.3 * k * v, "lowpass", at); } },
     thump: () => { dirty(() => { thud(R(150), 30, 0.6, 1); hiss(900, 60, 0.36, 0.6, "lowpass"); }); hiss(2600, 300, 0.05, 0.4); for (let i = 0; i < 4; i++) hiss(R(1500, 0.4), 700, 0.04, 0.13, "bandpass", 0.07 + M.random() * 0.22, 3); },
     splat: () => { thud(R(140), 44, 0.24, 0.8); hiss(1500, 140, 0.16, 0.5, "lowpass"); for (let i = 0; i < 3; i++) hiss(R(1700, 0.4), 800, 0.04, 0.13, "bandpass", 0.05 + M.random() * 0.14, 3); },
     // Air: quiet, then loud as the tip goes by, then gone
@@ -82,7 +84,7 @@
   // Evens them out: measured with tests/sounds.js
   const LOUD = { effort: 1.8, ouch: 2, yelp: 1.2, grab: 2.6, zip: 3.2, grind: 3, bat: 1.5, bowl: 1.8, lift: 1.3, crumble: 1.4, smack: 2.1, boot: 2, clang: 2, tell: 1.8, reflect: 1.7, gem: 1.6, howl: 1.5, shoot: 2.4, land: 1.7, orb: 2.2, step: 1.7, jump: 1.6, blink: 2.2, daze: 1.6, sent: 1.5, menu: 3, back: 2, ok: 1.5, bad: 1.6, splash: 1.6, thunder: 1.6, skid: 1.2, heal: 1.3 };
   // How much of each goes to the room
-  const VOICE = { effort: 1, ouch: 1, yelp: 1, roar: 1 }, WET = { roar: 0.5, effort: 0.12, ouch: 0.12, yelp: 0.2, poof: 0.4, gem: 0.4, find: 0.45, howl: 0.4, boom: 0.55, bat: 0.25, bowl: 0.18, burst: 0.2, lift: 0.3, grind: 0.2, zip: 0.12, crack: 0.34, bootHeavy: 0.3, thump: 0.36, splat: 0.2, storm: 0.6, perfect: 0.5, banish: 0.4, clang: 0.3, reflect: 0.35, smack: 0.1, boot: 0.1, seal: 0.6, chime: 0.4, level: 0.5, dark: 0.5, open: 0.5, warp: 0.4, whoosh: 0.12, swing: 0.05, daze: 0.2, full: 0.4, sent: 0.2, shoot: 0.2, blink: 0.25 }, HEAVY = { boom: 0.45, crack: 0.55, bootHeavy: 0.6, thump: 0.6, storm: 0.25, perfect: 0.3 }, last = {};
+  const VOICE = { effort: 1, ouch: 1, yelp: 1, roar: 1 }, WET = { roar: 0.5, effort: 0.12, ouch: 0.12, yelp: 0.2, poof: 0.4, gem: 0.4, find: 0.45, howl: 0.4, boom: 0.55, bat: 0.25, bowl: 0.18, burst: 0.2, lift: 0.3, grind: 0.2, zip: 0.12, crack: 0.34, bootHeavy: 0.3, thump: 0.36, knock: 0.5, splat: 0.2, storm: 0.6, perfect: 0.5, banish: 0.4, clang: 0.3, reflect: 0.35, smack: 0.1, boot: 0.1, seal: 0.6, chime: 0.4, level: 0.5, dark: 0.5, open: 0.5, warp: 0.4, whoosh: 0.12, swing: 0.05, daze: 0.2, full: 0.4, sent: 0.2, shoot: 0.2, blink: 0.25 }, HEAVY = { boom: 0.45, crack: 0.55, bootHeavy: 0.6, thump: 0.6, storm: 0.25, perfect: 0.3 }, last = {};
   // With this many voices going, only what you need to hear still gets in
   const FULL = 110, MUST = { tell: 1, hurt: 1, storm: 1, perfect: 1, full: 1, level: 1, seal: 1, beat: 1, daze: 1 }; A.voices = () => voices;
   A.play = (name, pos, arg) => {
