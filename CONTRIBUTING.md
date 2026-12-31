@@ -1,0 +1,87 @@
+# Working on Shadow Doors
+
+Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js in `vendor/`. Open `index.html` from disk, or serve the folder. A push to `main` goes live.
+
+To try your own copy on a phone, put the computer and phone on the same Wi-Fi, run `python -m http.server 8750` in this folder, then open `http://<the computer's address>:8750` on the phone. `index.html?touch` shows the touch controls on a computer, and `?desktop` hides them on a phone.
+
+## The story
+
+**This gives away the ending.** Keep new lines true to it.
+
+- **Before.** Tam was nine, the only son of the Doorwright and Asta, in Gullhaven. Rowan taught him to sail. Three years ago Tam took his skiff, the Biscuit, out past the point. Rowan found it with nobody in it, and still blames himself. Asta left for Cairnhold.
+- **The voice.** The First Door has always stood under the oldest stones in the middle of the island, with a bar across it. What's behind it has no voice, so it borrows one you'd open a door for. It called to the Doorwright in Tam's voice. He took off the bar, but the door was still too heavy to open, and it asked him for more. It took him three years to make sixteen, one for every place Tam had ever asked to see.
+- **The staff.** The night he turned the first five keys, he threw the bar in the sea so nobody could shut the doors. It washed up at Rowan's feet. It's the Shadow Staff.
+- **The mystery.** Nobody knows who's opening doors, or how many there are. After the third is shut, a dark figure with keys opens three more.
+- **The turn.** The Doorwright comes after the fifth door, and Rowan knows him. He opens four more, and the last four after the ninth. By then we know about Tam, and that Rowan found the boat.
+- **The low point.** After the thirteenth, every door he made has been open and nobody has come home. At fourteen, Asta sets out: in three years the voice has never once asked for its mother.
+- **The end.** With sixteen shut, the First Door is the only way left through. Rowan beats him there. The voice says to open it, and he asks what it called its boat. It doesn't know. He gives Rowan the last key. Asta sits down with him, the lamps are lit, and Rowan sails the Biscuit out past the point and home again.
+
+The short scenes (`src/scenes.js`) and what the Doorwright says (`LINES` in `src/drama.js`) tell all of that by themselves, a line or two at a time. The villagers (`src/towns.js`), the carved stones (`src/stones.js`) and the Journal (`CHAPTERS` in `src/menu.js`) add to it, and nobody has to find them. What's left open on purpose: what the thing behind the door is, and whether the staff chose Rowan.
+
+Scenes play when a village wakes up, at six, ten and fourteen doors, after each of the Doorwright's visits, and when Rowan gets something new. Any button skips one. They wait until he's standing still with nobody to fight. Other doors bring only a voice (`HEARD` in `src/story.js`).
+
+## How it works
+
+- `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. It also has the version number, `G.VERSION`: raise it with every change. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
+- `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js`, `src/moves5.js` (flips, wall kicks and balancing) and `src/moves6.js` (the dances, timed in beats to match `A.party` in `src/audio.js`) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
+- `src/moves8.js` has the moves for the second set of combos, and the poses for the scenes. `src/arts.js` says when each of those combos happens (`X.pick`) and does the staff throw, the lightning and the shadows.
+- `src/gifts.js` is what Rowan learns along the way (`G.gifts.has("glider")`), when, and what each pop-up says. `SLAM` and `TRIPLE` are the levels, and `GAP` the least time between two.
+- `src/blight.js` is the dark places: clouds, knocking, and finding a door nobody has seen. `WAVES` in `src/data.js` says which doors open when, and which can be seen from far off.
+- `src/moves7.js` has more of Rowan's moves, his fighting stances (`M.guard`), the finishing moves (`M.finisher`), and how each shade stands (`M.stance`), taunts (`M.taunt`), staggers and comes on (`M.enter`). `M.foeAlt` has other ways to do the same attack: they must land at the same moment as the first.
+- `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf. Each body is one surface over a skeleton, so joints bend smoothly (`body1` decides which bones move each point). `A.snap` holds a pose before a blow and crosses to it in a frame or two, without changing when it lands. `R.follow` is what comes after the pose: feet finding the ground, a body giving way to a hit (`R.jolt`), hair trailing, and the smear on a fast move. Call `R.free()` when a body is thrown away.
+- `src/drama.js` stages things: finishing moves, entrances, what the Doorwright says (`LINES`), his falling keys, speed lines, and the frames where the picture turns to ink.
+- `src/score.js` is the music. Each tune is a line of numbers for the notes of its scale, and the chords are worked out from it. `X.fight` adds instruments as `X.heat` rises.
+- `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them (the ideas behind his design are at the top), `src/looks.js` every shade, `src/figure.js` the body the villagers share, `src/folk.js` who wears what, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
+- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into.
+- `src/herds.js` is the packs that roam the land, and spotting them from the air.
+- `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
+- `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
+- `src/locals.js` has the monsters that keep to one land: their looks, numbers, moves, and what they throw or leave on the ground. Each one's `land` is its home, and the packs and rooms in `src/data.js` say where it waits.
+- `src/spiral.js` is the spiral that A sends out on the ground.
+- `src/glider.js` is the glider. `PLAIN` at the top is how it glides before it has an engine. `OUT` and `IN` are how fast and how high it flies with one, outside and behind the doors, and the line under them is how steeply it dives and climbs, and what that does to its speed.
+- `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
+- `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the old rings and the great climbs outside. `src/sites.js` has the ten kinds of ancient ruin (`KIND`); `G.SITES` in `src/data.js` says where each one stands.
+- `src/chart.js` is the map's own plain model of the island. It leaves out trees, grass and buildings so the map opens at once.
+- `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
+- `src/rifts.js` runs the fights out on the land, and the portals before the last door. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
+- `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is, and `chase` keeps him after Rowan), the last fight and the save.
+- `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
+- `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story. `X.sealed` says which scene each door brings. A last shot marked `home` ends on the camera you play with, so there's no cut.
+- `src/feel.js` has the landing mark, the rings that warn of big blows, the grade after a fight, and the closer look at the last hit.
+- `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds. `src/touch.js` is the stick and buttons on a touch screen, and `src/light.js` draws less and uses less memory on a phone.
+
+## Tests
+
+Paste a file into the browser's console on the title screen, then run one of these.
+
+- `tests/bot.js` plays with a pretend controller, and replaces the saved game. `bot.checks()` tries each move and screen, `bot.story(0.7)` plays the story (the number is how often it dodges, 0 to 1), and `bot.walks()` walks from the first ring to every door. `bot.story()` skips the walks. `bot.tour("hill")` does only the jumping behind one door, and `bot.climb([[x, y, z], …], [x, y, z, 0])` climbs a list of places from a start.
+- `tests/bot2.js` (paste it after `bot.js`): `bot.news()` checks combos by level, crystals and lines after a fall, `bot.lesson()` plays the tutorial, and `bot.reach()` checks that X reaches shades far off or below.
+- `tests/all.js`: `await all("bugs")` loads a check with `bot.js`, runs it, and shows only what went wrong. It needs the page to come from a server, not from disk.
+- `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door, and `monkey(60, 0, 7, { foes: 1, rage: 1 })` adds shades and Storm. Use a fresh page: it says so if Rowan never moved.
+- `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
+- `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
+- `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
+- `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
+- `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
+- `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
+- `tests/herds.js` (after `bot.js`): `herds()` checks that packs roam far off without noticing you, and that you can drop on one from the glider.
+- `tests/spiral.js` (after `bot.js`): `spiral()` checks how far the spiral reaches, what it hits, and what stops it.
+- `tests/glide.js` (after `bot.js`): `glide()` checks the glider (steering, diving, climbing), and Storm on LB and RB.
+- `tests/locals.js`: `await locals()` checks that each land's monster is found only there, and that all its attacks land and end. `locals.film([["magma", "spew", 0.55]])` draws a move partway through.
+- `tests/scape.js` and `tests/relief.js` draw pictures of the land: `scape([[x, z, up, look x, look z, look up]])`, and `relief()` for the north from above.
+- `tests/ruins.js` (after `bot.js`): `ruins()` checks that the ruins stand clear of everything, climbs to their chests, and times the map; `prowl()` (after `monkey.js` too) mashes buttons in each kind.
+- `tests/hearing.js` (after `bot.js`): `await hearing()` plays a fight through the game's sound desk and looks for gaps and broken values; `await hum()` checks that no low note drones on under the music; `await soundness()` checks that finished sounds are let go and that sound comes back if it stops (click the page first). `tests/noise.js` does the same with every sound at random.
+- `tests/touch.js` plays with pretend fingers. Open `index.html?touch` in a window the size of a phone held sideways, then `await touchTest()`.
+- `tests/jumps.js` (after `bot.js`): `jumps()` measures every jump, `slides()` checks that missing the jump on the Frost Door's ice means a fall, and `escape()` tries to get away from the tutorial's fights.
+- `tests/load.js`: `await loading()` shows which scripts take the time while the game loads. It needs a server too.
+- `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
+- `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.
+- `tests/studio.js` is for judging Rowan: `studio()` from every side, `studio("face")`, `studio("close")`, `studio("moves")`, and `studio("far")` at the size you see him in the game. After `bot.js`, `film("run")`, `film("fight")` or `film("glide")` shows him moving in the real game. Reload the page afterwards.
+- `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
+- `tests/views.js` draws set places side by side: `views("land")`, `views("regions")`. `tests/people.js` does the same for a village: `people("redwell")`. `tests/speed.js` (after `views.js`) says how long a frame takes and what on: `speed()`.
+- `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.
+- `tests/sounds.js` plays every sound silently and measures it: `await sounds()` lists how loud and long each one is, and marks any that clip or are too quiet. Reload the page afterwards.
+
+## What it leaves out
+
+This version is about the fighting and getting about. Nobody sells anything, and there's no armor or money: gifts from the villages are the only things to own. Voices are written, not spoken. The first draft had a bow with sixteen arrows, armor, skills, puzzle temples and dialogue. All of that is out, and kept in `archive/first-draft-with-bow.zip`. `archive/second-draft-staff.zip` is the first staff version, before launchers, air combos, Storm and rifts. `archive/third-draft-combos.zip` is the one before ledges, scenery in fights and the bigger island. `archive/fourth-draft-big-island.zip` is the one before the tutorial, the five extra doors and the current models.

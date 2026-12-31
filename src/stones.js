@@ -4,10 +4,10 @@
   const P = G.player, W = G.world, U = Math, sp = W.space, M = G.mesh, g = G.geo, X = (G.stones = { list: [] });
   const TEXT = [
     ["I build doors. Good ones. They open when they should, and they stay shut when they should.", "Whoever you are, I'm sorry about the second part."],
-    ["Black pine doesn't warp and it doesn't rot. Osk said sixteen doors' worth was more than any village needed.", "I told him it was for somebody who was lost. He wouldn't take my money after that."],
-    ["Tam could swim before he could walk straight. The boat came back on the tide.", "I sat here nine days, one for each year of him. Nothing else came back."],
-    ["There was a door at the bottom of the well that nobody had built. I put my ear to it, out of habit.", "It said my name, the way he used to say it."],
-    ["The bar was lighter than I'd expected. I stood it against the wall and opened the door.", "It was dark in there, and he said: Papa, there are so many of us. Leave it open."],
+    ["Black pine doesn't warp and it doesn't rot. Osk said sixteen doors' worth was more than any village needed.", "I told him it was for somebody who was lost. He didn't ask who. He charged me double, and couldn't look at me."],
+    ["Tam could swim before he could walk straight. Rowan brought the boat in, and stood there holding the rope.", "I sat here nine days, one for each year of him. Nothing else came back."],
+    ["There was a door under the oldest stones that nobody had built. I put my ear to it, out of habit.", "It said my name, the way he used to say it."],
+    ["The bar was lighter than I'd expected. I took it down, and still the door wouldn't move.", "It's too heavy, Papa, he said. Make me some more. Make me lots."],
     ["He never asks about his mother. He never asks if the dog is all right. I know what that means. I've known for a while.", "If somebody comes with the bar, I hope I don't win."],
     ["Asta went up into the fells after the boat came back. She said she could hear the thunder there, and not the sea.", "I told her I was building something. She said she knew. She didn't ask me to stop, and I wish she had."],
     ["The door in the fen sank twice before it stood. The third time I hung it in water up to my neck.", "It's good work. That's the worst of it. I was proud of every one."],

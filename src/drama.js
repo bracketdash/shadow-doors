@@ -38,8 +38,8 @@
 
   // ---- The Doorwright, three times over. Each time he's less sure of himself ----
   const LINES = [null,
-    { on: ["That bar was holding my door shut.", "Put it down, and go home."], mid: ["You swing it like a broom.", "Enough. I've work to do."] },
-    { on: ["Nine. Do you know how long a good door takes?", "Every one you shut, I hear him less."], mid: ["Leave them open!", "He's only lost. He's only lost."] },
+    { on: ["Rowan? I threw that bar in the sea.", "Put it down, and go home."], mid: ["You swing it like an oar.", "Enough. I've work to do."] },
+    { on: ["You brought me home an empty boat.", "I'm bringing home my boy."], mid: ["Every one you shut, I hear him less!", "He's only lost. He's only lost."] },
     { on: ["Listen. He's just behind me.", "If that isn't my Tam, I don't want to know."], mid: ["Don't you touch that door!", "He said Papa. You didn't hear him say it."] }];
   // The third visit falls between the second fight and the last
   LINES[2.5] = { on: ["Thirteen. You don't even stop to look at them.", "I made every one with a handle he could reach."], mid: ["I'm so close. Can't you hear him?", "He'd be twelve this spring. Twelve!"] };
