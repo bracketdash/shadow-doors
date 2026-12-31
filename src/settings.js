@@ -6,5 +6,7 @@
   if (d.relaxed) d.level = "relaxed"; delete d.relaxed; // How it was kept before 1.3
   d.god = false; G.settings = d;
   G.saveSettings = () => { const { god, ...s } = d; try { localStorage.setItem("shadow-doors-settings", JSON.stringify(s)); } catch {} G.audio.volumes(); document.documentElement.classList.toggle("big", d.big); G.applyQuality?.(); };
+  // What the debug menu (debug.js, on the ~ key) can bend. This is how things normally are, and a reload puts them back
+  G.tweak = { power: 1, speed: 1, jump: 1, pace: 1, sky: "auto", storm: false, fly: false, still: false, frozen: false, calm: false, bare: false };
   G.mode = "title";
 })();

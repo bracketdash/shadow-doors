@@ -50,6 +50,17 @@ Scenes play when a village wakes up, at six, ten and fourteen doors, after each 
 - `src/feel.js` has the landing mark, the rings that warn of big blows, the grade after a fight, and the closer look at the last hit.
 - `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds. `src/touch.js` is the stick and buttons on a touch screen, and `src/light.js` draws less and uses less memory on a phone.
 
+## The debug menu
+
+Press **~** (the key left of 1) at any time, even on the title or in the middle of a scene. The game waits while it's open. It works with the mouse, the arrow keys or a controller.
+
+- **Story** goes to any moment, forward or back, and changes single things: fights with the Doorwright, favors, stones, chests. It also plays any scene without changing the game.
+- **Doors** sets each door to not yet, hidden, open or shut, goes to it, or goes in. Behind a door it can clear the room, go to the end or shut it.
+- **Rowan** is his level, abilities and combos, and cheats. **Shades** brings any of them in. **World** is the time, sky and game speed. **Travel** is a map: click it to go there.
+- **Saves** has your own game, copied before the first change, and three slots. Undo takes back the last 40 changes to the game. Cheats last until you reload the page.
+
+It's all in `src/debug.js`. The story is only ever changed through a save (`S.data` and `S.restore` in `src/story.js`), so anything new you want it to change has to be in the save. Add a story moment to `MOMENTS`, a scene to `SCENES`, and a new cheat to `G.tweak` in `src/settings.js` and `BADGE`.
+
 ## Tests
 
 Paste a file into the browser's console on the title screen, then run one of these.
@@ -59,6 +70,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/all.js`: `await all("bugs")` loads a check with `bot.js`, runs it, and shows only what went wrong. It needs the page to come from a server, not from disk.
 - `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door, and `monkey(60, 0, 7, { foes: 1, rage: 1 })` adds shades and Storm. Use a fresh page: it says so if Rowan never moved.
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
+- `tests/debug.js` (after `bot.js`): `await debug()` goes to every moment, watches every scene, and tries every door, cheat, place and save on the debug menu.
 - `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
 - `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.

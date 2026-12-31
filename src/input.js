@@ -13,7 +13,7 @@
   addEventListener("mousedown", (e) => {
     if (e.target !== canvas()) return;
     I.pad = false;
-    if (G.mode === "play" && document.pointerLockElement !== canvas()) { try { canvas().requestPointerLock()?.catch?.(() => {}); } catch {} }
+    if (G.mode === "play" && !G.debug?.on && document.pointerLockElement !== canvas()) { try { canvas().requestPointerLock()?.catch?.(() => {}); } catch {} }
     buttons.add(e.button);
   });
   addEventListener("mouseup", (e) => buttons.delete(e.button));
@@ -21,7 +21,7 @@
   addEventListener("mousemove", (e) => { if (document.pointerLockElement) { I.mouse.x += e.movementX; I.mouse.y += e.movementY; } });
   addEventListener("wheel", (e) => { I.wheel += Math.sign(e.deltaY); });
   // Esc leaves pointer lock before the page hears the key, so losing the lock is what pauses
-  document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && G.mode === "play") G.menu?.open("pause"); });
+  document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && G.mode === "play" && !G.debug?.on) G.menu?.open("pause"); });
   addEventListener("gamepadconnected", (e) => G.hud?.toast("Controller connected", G.pads.title(e.gamepad.id)));
   // Only the one in your hands stops the game
   addEventListener("gamepaddisconnected", (e) => { if (G.pads.pad && e.gamepad && e.gamepad.index !== G.pads.pad.index) return; G.hud?.toast("Controller lost", "Turn it back on, or use the keyboard and mouse"); if (G.mode === "play") G.menu?.open("pause"); });

@@ -320,11 +320,11 @@
   W.white = (p) => { const q = G.regionAt(p.x, p.z); return q ? q.id === "ice" || (q.id === "storm" && p.y > 62) : cold(p.x, p.z) > 0.9 && p.y > (p.z < -330 ? 16 : 40); };
   W.update = (dt, cam, focus) => {
     G.blight?.sky(dt);
-    U.uTime.value += dt; U.uBlast.value.w *= Math.exp(-2.6 * dt); W.time = (W.time + dt / 1000) % 1;
+    U.uTime.value += dt; U.uBlast.value.w *= Math.exp(-2.6 * dt); if (!G.tweak.still) W.time = (W.time + dt / 1000) % 1;
     if ((tick += dt) > 0.1) { const f = 1 - Math.exp(-0.35 * tick), px = gTex.image.data; for (let i = 0; i < gloom.length; i++) { gloom[i] += (aim[i] - gloom[i]) * f; px[i] = gloom[i] * 255; } gTex.needsUpdate = true; tick = 0; }
     // Days are long and nights are short
     const day = W.time < 0.76 ? (W.time / 0.76) * Math.PI : Math.PI + ((W.time - 0.76) / 0.24) * Math.PI, el = Math.sin(day), L = S(-0.12, 0.25, el), low = 1 - S(0.08, 0.5, Math.abs(el));
-    const g = (W.g = G.damp(W.g ?? 0.5, W.gloomAt(focus.x, focus.z), 1.2, dt));
+    const g = (W.g = G.damp(W.g ?? 0.5, { clear: 0, dark: 0.95 }[G.tweak.sky] ?? W.gloomAt(focus.x, focus.z), 1.2, dt));
     a1.copy(K.nTop).lerp(K.top, L).lerp(K.dTop, low * 0.6); U.uTop.value.copy(a1).lerp(K.gTop, g * 0.92).multiplyScalar(0.35 + 0.65 * L + 0.25 * (1 - g));
     a2.copy(K.nHor).lerp(K.hor, L).lerp(K.dusk, low * 0.75 * (el > -0.1 ? 1 : 0.2)); U.uHor.value.copy(a2).lerp(K.gHor, g * 0.85).multiplyScalar(0.45 + 0.55 * L);
     U.uG.value = g; U.uNight.value = 1 - L;
@@ -341,7 +341,7 @@
     // Move the shadows in whole texels, or their edges crawl
     const t = (sun.shadow.camera.right * 2) / sun.shadow.mapSize.x, fx = Math.round(focus.x / t) * t, fz = Math.round(focus.z / t) * t; sun.target.position.set(fx, focus.y, fz); sun.position.set(fx, focus.y, fz).addScaledVector(U.uSun.value, 120);
     sky.position.copy(cam.position); water.position.set(cam.position.x, 0, cam.position.z); U.uCenter.value.copy(focus); U.uCam.value.copy(cam.position); U.uWho.value.copy(focus).setY(focus.y + 1.1).applyMatrix4(cam.matrixWorldInverse); if (G.mode === "title") U.uWho.value.z = 0; W.plant(focus.x, focus.z);
-    const loud = G.regionAt(focus.x, focus.z)?.id === "storm"; /* It never quite clears over the Fells */ W.wet = G.damp(W.wet, Math.max(S(0.5, 0.8, g), loud ? 0.62 : 0), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under && !W.white(focus);
+    const loud = G.regionAt(focus.x, focus.z)?.id === "storm" && G.tweak.sky !== "clear"; /* It never quite clears over the Fells */ W.wet = G.damp(W.wet, Math.max(S(0.5, 0.8, g), loud ? 0.62 : 0), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under && !W.white(focus);
     if (rainLines.visible) { const c = cam.position; drops.forEach((p, i) => { p[1] -= dt * 26; if (p[1] < -8) { p[0] = G.rand(-22, 22); p[2] = G.rand(-22, 22); p[1] += 30; } const o = i * 6, x = c.x + p[0], z = c.z + p[2]; rp[o] = x; rp[o + 1] = c.y + p[1]; rp[o + 2] = z; rp[o + 3] = x + 0.06; rp[o + 4] = c.y + p[1] + 0.65; rp[o + 5] = z; }); rg.attributes.position.needsUpdate = true; }
     if ((g > 0.72 || loud) && W.wet > 0.5 && Math.random() < dt * (loud ? 0.09 : 0.05)) { W.bolt = 1; G.audio.play("thunder"); }
   };
