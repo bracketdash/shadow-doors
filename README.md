@@ -52,6 +52,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 ### Good to know
 
 - Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
+- Rowan wears a key on his belt for every door he has shut. The mark the staff left on his arm glows blue, and gold when a finishing blow or Storm mode is ready.
 - Rowan learns four big moves along the way. The ground slam comes at level 3, and the triple jump at level 5. The glider comes with the first door you shut. After you drive the Doorwright off the first time, it gets an engine.
 - There are 36 combos to find. You start with five, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
 - X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
@@ -192,7 +193,7 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf. Each body is one surface over a skeleton, so joints bend smoothly (`body1` decides which bones move each point). `A.snap` holds a pose before a blow and crosses to it in a frame or two, without changing when it lands. `R.follow` is what comes after the pose: feet finding the ground, a body giving way to a hit (`R.jolt`), hair trailing, and the smear on a fast move. Call `R.free()` when a body is thrown away.
 - `src/drama.js` stages things: finishing moves, entrances, what the Doorwright says (`LINES`), his falling keys, speed lines, and the frames where the picture turns to ink.
 - `src/score.js` is the music. Each tune is a line of numbers for the notes of its scale, and the chords are worked out from it. `X.fight` adds instruments as `X.heat` rises.
-- `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them, `src/looks.js` every shade, `src/folk.js` the people, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
+- `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them (the ideas behind his design are at the top), `src/looks.js` every shade, `src/figure.js` the body the villagers share, `src/folk.js` who wears what, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
 - `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into.
 - `src/herds.js` is the packs that roam the land, and spotting them from the air.
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
@@ -220,7 +221,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/all.js`: `await all("bugs")` loads a check with `bot.js`, runs it, and shows only what went wrong. It needs the page to come from a server, not from disk.
 - `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door, and `monkey(60, 0, 7, { foes: 1, rage: 1 })` adds shades and Storm. Use a fresh page: it says so if Rowan never moved.
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
-- `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair, and the tunes.
+- `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
 - `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
@@ -236,6 +237,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/load.js`: `await loading()` shows which scripts take the time while the game loads. It needs a server too.
 - `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
 - `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.
+- `tests/studio.js` is for judging Rowan: `studio()` from every side, `studio("face")`, `studio("close")`, `studio("moves")`, and `studio("far")` at the size you see him in the game. After `bot.js`, `film("run")`, `film("fight")` or `film("glide")` shows him moving in the real game. Reload the page afterwards.
 - `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.
 - `tests/views.js` draws set places side by side: `views("land")`, `views("regions")`. `tests/people.js` does the same for a village: `people("redwell")`. `tests/speed.js` (after `views.js`) says how long a frame takes and what on: `speed()`.
 - `tests/poses.js` draws animations as strips of frames, to check by eye: `poses("light")`, or `poses("foe", "shade")`.
