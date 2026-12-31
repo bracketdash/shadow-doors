@@ -38,10 +38,10 @@
       }` })); sky.frustumCulled = false; sky.renderOrder = 3; W.scene.add(sky); X.cloud = sky;
   { let i = 0; G.DOORS.forEach((d, n) => { const r = G.rng(n * 37 + 11); for (let j = 0; j < N; j++, i++) { const a = r() * 6.283, l = U.sqrt((j + 0.5) / N) * 165; at.set([U.cos(a + j * 2.4) * l, 74 + r() * 34 - l * 0.09, U.sin(a + j * 2.4) * l, 62 + r() * 40], i * 4); more[i * 2] = r() * 6; } }); }
   const base = at.slice(), mid = G.DOORS.map(() => null);
-  // now: at once, with no fading
+  // now: at once, with no fading. roll: a scene says how much cloud there is, and how far it's come
   X.sky = (dt, now) => {
-    let n = 0; G.DOORS.forEach((d, i) => { const on = d.state === "open" ? 1 : 0, c = on && !d.found ? d.dark : on ? d : mid[i]; k[i] = now ? on : G.damp(k[i], on, on ? 0.5 : 0.9, dt); if (on) { if (!mid[i] || now) mid[i] = { x: c.x, z: c.z }; mid[i].x = G.damp(mid[i].x, c.x, 0.5, dt); mid[i].z = G.damp(mid[i].z, c.z, 0.5, dt); } if (k[i] < 0.01 || !mid[i]) return;
-      for (let j = 0; j < N; j += G.settings.quality ? 1 : 2) { const s = (i * N + j) * 4, o = n * 4; at[o] = mid[i].x + base[s]; at[o + 1] = U.max(8, d.y) + base[s + 1]; at[o + 2] = mid[i].z + base[s + 2]; at[o + 3] = base[s + 3] * (G.settings.quality ? 1 : 1.3); more[n * 2] = i + j * 0.37; more[n * 2 + 1] = k[i]; n++; } });
+    let n = 0; G.DOORS.forEach((d, i) => { const on = d.state === "open" ? 1 : 0, c = on && !d.found ? d.dark : on ? d : mid[i]; k[i] = now ? on : G.damp(k[i], on, on ? 0.5 : 0.9, dt); if (on) { if (!mid[i] || now) mid[i] = { x: c.x, z: c.z }; mid[i].x = G.damp(mid[i].x, c.x, 0.5, dt); mid[i].z = G.damp(mid[i].z, c.z, 0.5, dt); } const r = X.roll; if (r) k[i] = on * r.k; if (k[i] < 0.01 || !mid[i]) return;
+      for (let j = 0; j < N; j += G.settings.quality ? 1 : 2) { const s = (i * N + j) * 4, o = n * 4; at[o] = mid[i].x + base[s] + (r ? r.x : 0); at[o + 1] = U.max(8, d.y) + base[s + 1]; at[o + 2] = mid[i].z + base[s + 2] + (r ? r.z : 0); at[o + 3] = base[s + 3] * (G.settings.quality ? 1 : 1.3); more[n * 2] = i + j * 0.37; more[n * 2 + 1] = k[i]; n++; } });
     geo.instanceCount = n; sky.visible = n > 0; geo.attributes.at.needsUpdate = geo.attributes.more.needsUpdate = true;
   };
 })();

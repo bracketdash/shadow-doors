@@ -27,7 +27,6 @@
   H.town = (x, up, s = 1) => { x.save(); x.scale(s, s); x.fillStyle = up ? "#ffb45a" : "#8d8798"; x.strokeStyle = "#2a1c14"; x.lineWidth = 2.5; x.lineJoin = "round"; x.beginPath(); x.moveTo(-9, 9); x.lineTo(-9, -1); x.lineTo(-12, -1); x.lineTo(0, -11); x.lineTo(12, -1); x.lineTo(9, -1); x.lineTo(9, 9); x.closePath(); x.fill(); x.stroke(); x.fillStyle = "#2a1c14"; x.fillRect(-3, 2, 6, 7); x.restore(); };
   H.pin = (x, s = 1) => { x.save(); x.scale(s, s); x.fillStyle = "#ff6a5a"; x.strokeStyle = "#fff"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 11); x.quadraticCurveTo(-9, 0, -8, -5); x.arc(0, -5, 8, Math.PI, 0); x.quadraticCurveTo(9, 0, 0, 11); x.closePath(); x.fill(); x.stroke(); x.fillStyle = "#fff"; x.beginPath(); x.arc(0, -5, 3, 0, 7); x.fill(); x.restore(); };
   H.dot = (x) => { x.fillStyle = "#ffe36b"; x.strokeStyle = "#4a3408"; x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill(); x.stroke(); };
-  let teach = 0; H.teach = () => { teach = 45; };
   const css = (el, k, v) => { if (el["_" + k] !== v) { el["_" + k] = v; el.style[k] = v; } }, html = (el, v) => { if (el._h !== v) { el._h = v; el.innerHTML = v; return true; } };
   H.size = () => { const k = G.phone ? U.min(2, devicePixelRatio) : 1; H.w = innerWidth; H.h = innerHeight; over.width = H.w * k; over.height = H.h * k; o.setTransform(k, 0, 0, k, 0, 0); };
   H.project = (p, cam = G.camera) => { const v = p.clone().project(cam); return v.z > 1 || v.z < -1 ? null : [(v.x * 0.5 + 0.5) * H.w, (0.5 - v.y * 0.5) * H.h, v.z]; };
@@ -85,10 +84,9 @@
 
   // ---- Per frame ----
   H.update = (dt) => {
-    o.clearRect(0, 0, over.width, over.height); if (G.mode !== "menu") G.drama.draw(o, over.width, over.height, dt); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play || G.drama.busy()); if (G.mode === "menu") return; css($("#goal"), "opacity", "0"); H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; if (G.space.door?.tutorial) teach = 0; drawMini(dt); edges(dt); teach -= dt; const pad = G.input.pad, story = !G.space.door?.practice;
+    o.clearRect(0, 0, over.width, over.height); if (G.mode !== "menu") G.drama.draw(o, over.width, over.height, dt); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play || G.drama.busy()); if (G.mode === "menu") return; css($("#goal"), "opacity", "0"); H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; drawMini(dt); edges(dt); const pad = G.input.pad, story = !G.space.door?.practice;
     css($("#low"), "opacity", P.low ? (0.45 + U.sin(performance.now() / 180) * 0.25).toFixed(2) : "0"); css($("#flash"), "opacity", (U.min(1, H.flash) * (G.settings.flashes ? 1 : 0.35)).toFixed(2));
     const pr = G.prompt; css($("#prompt"), "display", pr ? "block" : "none"); if (pr) html($("#prompt"), G.pads.btn("use") + esc(pr.label));
-    html($("#keys"), teach > 0 && !G.input.touch ? [["x", "Attack. Keep pressing for a combo"], ["a", G.gifts.has("slam") ? "Spin, for a wide spiral. In the air, slam" : "Spin, for a wide spiral"], ["b", G.gifts.has("glider") ? "Dodge. In the air, open the glider" : "Dodge"], ["y", "Jump. You catch ledges by yourself"], ["l3", pad ? "Click the stick to sprint, again to go faster" : "Sprint, and again to go faster"]].map(([k, t]) => `<span>${G.pads.btn(k)} ${t}</span>`).join("") : "");
     css($("#storm"), "display", P.heat >= 100 && !G.input.touch ? "block" : "none"); if (P.heat >= 100) html($("#storm"), (pad ? G.pads.btn("lb") + G.pads.btn("rb") : G.pads.btn("rt")) + "Storm");
     const c = $("#combo"); css(c, "opacity", P.chain > 2 && !G.cam.scene ? "1" : "0"); if (P.chain > 2 && html(c, `<b>${P.chain}</b> hits`)) c.firstChild.animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], 140);
     const b = G.story.boss(); css($("#bossbar"), "display", b && !b.talk ? "block" : "none"); if (b) css($("#bossbar i"), "width", U.round((b.hp / b.max) * 1000) / 10 + "%");

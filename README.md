@@ -1,6 +1,6 @@
 # Shadow Doors
 
-A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. One night every lamp on the island goes out, and doors to the shadow realm stand open where there were only stone frames. The Shadow Staff has chosen Rowan: with it, he can banish the Shades back to the shadow realm and seal the doors. Who opened them, and how many there are, is for him to find out.
+A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. One night, doors to the shadow realm open in old stone frames. Shades pour out, dark clouds roll in, and people run for their homes. But Rowan has found the Shadow Staff, or it has found him, and with it he alone can send the Shades back to the shadow realm and seal the doors behind them. Who opened them, and how many there are, is for him to find out.
 
 ## How to play
 
