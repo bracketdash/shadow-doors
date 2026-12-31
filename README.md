@@ -1,6 +1,6 @@
 # Shadow Doors
 
-A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. The Doorwright has opened twelve doors to the shadow realm. The Shadow Staff has chosen Rowan: with it, he can banish the Shades back to the shadow realm and seal the doors.
+A 3D action game for the browser, made for a controller: Xbox, PlayStation, Switch and most others. The Doorwright has opened sixteen doors to the shadow realm. The Shadow Staff has chosen Rowan: with it, he can banish the Shades back to the shadow realm and seal the doors.
 
 ## How to play
 
@@ -9,14 +9,14 @@ A 3D action game for the browser, made for a controller: Xbox, PlayStation, Swit
 3. Choose **New game** for the story. It starts with a short tutorial, which View skips, and a short scene, which any button skips; **Tutorial** on the title screen plays it again. **Gauntlet** is endless waves in a ring. The version number is in the bottom corner.
 4. Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order. The line at the top right says what's next.
 5. Inside, beat each room to open the way on, jump to the next one, and seal the door at the end. Rowan dances when a door shuts; press anything to cut it short.
-6. The Doorwright comes looking for you after your fourth door, and again, stronger, after your eighth.
-7. When all twelve are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Go in, get through its level, beat the Doorwright in the last room, and seal his door. If he beats you, you start again at his room.
+6. The Doorwright comes looking for you after your fourth door, and again after your eighth and your twelfth, stronger each time.
+7. When all sixteen are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Go in, get through its level, beat the Doorwright in the last room, and seal his door. If he beats you, you start again at his room.
 
 | Button | Does | Keyboard and mouse |
 | --- | --- | --- |
 | X | Attack. Keep pressing for a combo and a finisher | Left click |
-| A | Spin, and send a spiral out all round you, or slam in the air. Also enters doors, seals them and takes lines | F, and E to use |
-| B | Dodge. You can't be hurt at the start of it. In the air, open the glider, and press again to fold it | Q or right click |
+| A | Spin, and send a spiral out all round you, or slam in the air once you've learned to. Also enters doors, seals them and takes lines | F, and E to use |
+| B | Dodge. You can't be hurt at the start of it. In the air, open the glider once you have it, and press again to fold it | Q or right click |
 | RB | Dodge, in the air as well | |
 | Y | Jump, and again in the air. Three in a row on the run go higher each time | Space |
 | LB and RB together | Storm, once the gold bar is full | F |
@@ -52,14 +52,16 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 ### Good to know
 
 - Pressing X is always enough. Every press throws you at the nearest shade, even one that's far off or a long way below.
-- There are 24 combos to find. You start with seven, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
+- Rowan learns four big moves along the way. The ground slam comes at level 3, and the triple jump at level 5. The glider comes with the first door you shut. After you drive the Doorwright off the first time, it gets an engine.
+- There are 36 combos to find. You start with five, and more open up as you level. **Combos** on the pause screen shows the ones you've found, and gives hints for the ones you can find now.
 - X fits where you are. Above a shade it's a down slash, stab or stomp; below one, a rising cut. There are others for a shade behind you, one on each side, small ones and big ones.
 - X uses what's around you too: Rowan runs up a wall and drops on them, swings round a pillar, or bats a crystal at them. Shades you send flying knock over others and smash crystals.
-- Keep running and press Y again just as you land: the second jump is higher, and the third is a big flip, always higher than a double jump, even with a quick tap. Pressing Y in the air starts the count again.
+- Keep running and press Y again just as you land: the second jump is higher. From level 5 the third is a big flip that goes about twice as high as a double jump, even with a quick tap. Pressing Y in the air starts the count again.
 - Drop further than a double jump and Rowan rolls out of the landing, still at full speed. You can attack, jump or dodge out of the roll.
 - It's hard to fall. Rowan stops at big drops when attacking or walking slowly, and catches ledges he jumps to or falls off. Push in, or press Y, X or A, to climb up; B lets go.
 - Behind the doors, bars, rails, zip lines and cannons need no button: jump at them. Rails go both ways: get on at either end, or land in the middle and ride the way you're facing. Zip lines only run downhill.
-- Press B in the air to fly: the glider is the staff with a sail on it, and it goes as if it had an engine. Any jump is enough to take off from. Pull the left stick back to climb, push it forward to dive, and use left and right to turn. Let go and he flies on level. It never slows down: it works up speed by itself, a dive adds to that, and so does each click of the left stick, which makes him climb faster too. Each click adds more than the last, up to 200 m a second, which crosses the island in about ten seconds. The camera comes round behind him, and the right stick looks about without turning him. Out on the land he can go higher than any mountain. Behind the doors he can climb to 5 m above the last place he stood, so the way up is still to be found. Press B again to fold it. Landing, attacking, catching a ledge or taking a hit folds it too. Far out at sea the wind turns you back.
+- Press B in the air to open the glider: the staff with a sail on it. At first it only glides. It sinks slowly, pushing the stick forward dives and gains speed, and pulling back climbs for as long as the speed lasts. High ground is the place to start from.
+- With the engine it flies, and any jump is enough to take off from. Pull the left stick back to climb, push it forward to dive, and use left and right to turn. Let go and he flies on level. It never slows down: it works up speed by itself, a dive adds to that, and so does each click of the left stick, which makes him climb faster too. Each click adds more than the last, up to 200 m a second, which crosses the island in about ten seconds. The camera comes round behind him, and the right stick looks about without turning him. Out on the land he can go higher than any mountain. Behind the doors he can climb to 5 m above the last place he stood, so the way up is still to be found. Press B again to fold it. Landing, attacking, catching a ledge or taking a hit folds it too. Far out at sea the wind turns you back.
 - Doors stop you, so you can walk straight at one and press A.
 - Jump at a wall and press Y again to kick off it with a backflip, or push into it to run a step higher. Turn round sharply and jump for a side flip. Rowan vaults low walls by himself when running.
 - Leave him alone for a while and he'll balance on his staff, upside down or cross-legged.
@@ -79,15 +81,16 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - Walls stop blows, yours and the shades'. X won't aim at a shade behind one, but you can still reach round a thin pillar.
 - The last hit on a brute or a colossus turns into a finishing move, seen up close. The last shade of a fight sometimes gets one too. You can't be hurt during one, and B or Y cuts it short.
 - The first time you meet a brute, a reaper, a colossus or a land's own monster, it gets a short entrance with a hint. Any button skips it, and the Doorwright's.
+- Which way you dodge matters. After a dodge away from a shade, holding X throws the staff through all of them and back. After one toward it or past it, holding X strikes one after another.
 - From his second visit the Doorwright calls down keys: get out of the red rings. In the last fight he also steps through his own doors to strike several times in a row.
 - Speed is strength. A blow at a run hits harder than one standing still, a sprint makes it about half as hard again, and flat out it's more than double, with a bigger flash to match. In a combo, it's the first blow that has the run behind it. Falling counts too.
 - A on the ground spins the staff, and a spiral of light unwinds from it, out to about three times as far as the staff can reach. It hits everyone it passes once, harder close in. A run behind it sends it further. Walls stop it, and so do guards' shields.
-- A slam goes by how far you drop. From a single jump it does less than a plain hit. From a double jump it's a little more, and from a cliff, a sky island or the glider it can flatten everyone for ten steps around.
+- A slam goes by how far you drop. From a single jump it does less than a plain hit. From a double jump it's a little more, and from a cliff, a tower or the glider it can flatten everyone for ten steps around.
 - Hold A in the air and Rowan hangs there, charging the slam. Let go to drop, or he drops by himself after 3 seconds. He has six ways of holding it. A full charge does almost three times the damage and reaches much wider, on top of what the height gives. A quick tap still slams at once.
 - Not every pack comes out of a portal. Some are already out there, walking the land, with a thread of shadow over them that shows from far off. From the air, a gold mark shows each pack that hasn't seen you, and a red ring shows who you'd land on: press A to fold the glider and drop on them.
 - A guard's shield stops light hits from the front. Finishers, spins and slams break it.
 - Round the mini-map, the green bar is health and the gold one is Storm. The LVL badge under it has your level, and its blue ring fills with EXP. Each level adds health and strength.
-- Levels go up to 99. The story ends at about level 12; after that each level multiplies your strength and health, up to about 100 times the strength you began with.
+- Levels go up to 99. The story ends at about level 17. After level 12, each level multiplies your strength and health, up to about 100 times the strength you began with.
 - Rowan swims as fast as he runs, and you can click the stick to sprint in the water too.
 - Health comes back when a fight is over.
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. On Hard they take about half as much again, and shades wait less. Shades take the same number of hits to beat on all three.
@@ -96,9 +99,9 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 
 ## The island
 
-- Six outer lands ring the middle: the Glass Fields, the Cap Wood, the Bone Dunes, the Blossom Hills, the Ash Coast and the White Shelf. Each has its own ground, plants, monster, and one great thing to climb with a chest on top. The White Shelf has a range of high, snowy mountains, with a pass through to the Frost Door.
-- Ancient ruins stand all over it: halls, aqueducts, stepped pyramids, temples, theaters, great gates, standing needles, and little rooms packed wall to wall. The pyramids and aqueducts have a chest at the top. Ten chains of islands in the sky each end at a chest too, and bounce flowers throw you up.
-- Old rings, with pillars and crystals, are good places for a fight. Each of the six has a carved stone to read. Together they say who the Doorwright was.
+- Ten outer lands ring the middle: the Glass Fields, the Cap Wood, the Bone Dunes, the Blossom Hills, the Ash Coast, the White Shelf, the Thunder Fells, the Drowned Fen, the Amber Wood and the Steaming Flats. Each has its own ground, plants, monster, and one great thing to climb with a chest on top. The White Shelf has a range of high, snowy mountains, with a pass through to the Frost Door.
+- Ancient ruins stand all over it: halls, aqueducts, stepped pyramids, temples, theaters, great gates, standing needles, barrows, stone circles, and little rooms packed wall to wall. There are 20 chests, all of them up high, and bounce flowers throw you up.
+- Old rings, with pillars and crystals, are good places for a fight. Each of the ten has a carved stone to read. Together they say who the Doorwright was.
 - Roads join the doors, villages and rings.
 - The shades are imps, shades, casters, guards and brutes, plus:
   - bombers, which run at you and go off. Knock them into the others
@@ -110,6 +113,9 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
   - chanters, which call more shades. Get to them first
   - reapers, with a long scythe
   - colossi, which shake the ground
+  - lurkers, which sink into the ground and come up under you
+  - drummers, whose beat makes the others faster and stronger. Get to them first too
+  - knights, which turn light hits aside. The third in a row gets through, and so does a heavy one
 - Each outer land also has a monster that lives nowhere else. You meet it in the open, at the rifts there, and behind that land's door:
 
   | Land | Monster | What it does |
@@ -120,6 +126,10 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
   | Cap Wood | Spore | Bounces on you cap first, and leaves a cloud that hurts to stand in |
   | Bone Dunes | Husk | Cracks its wrappings like a whip, or goes under the sand and comes up at your feet |
   | Blossom Hills | Bramble | Sends roots along the ground, which you can jump, and spins its petals up close |
+  | Thunder Fells | Thunderhead | Calls lightning down where you stand, and crosses the room as a bolt |
+  | Drowned Fen | Bogling | Hops, and catches you with its tongue |
+  | Amber Wood | Stag | Puts its head down and charges. A tree or a wall stops it |
+  | Steaming Flats | Geyser | Sends hot water up under your feet, and steams up close |
 - Every land and village has its own tune, and the open country between has a few that take turns, with a rest after each. A fight plays the tune in a minor key, with more of the band joining in as things heat up.
 - A few shades are gilded: tougher, and worth more.
 - A beaten shade bursts into a dark cloud, which is pulled into a portal.
@@ -127,7 +137,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 
 ## The villages
 
-Four villages have 20 people between them. While the door nearest a village is open, only one of them is outdoors; shut it and the rest come out. Walk up and press A to talk. What they say changes as doors shut.
+Five villages have 25 people between them. While the door nearest a village is open, only one of them is outdoors; shut it and the rest come out. Walk up and press A to talk. What they say changes as doors shut.
 
 One person in each has a favor to ask, and a gift for doing it:
 
@@ -137,6 +147,11 @@ One person in each has a favor to ask, and a gift for doing it:
 | Pinehollow | Bring three goats home | Goat bell: crystals come to you from a few steps away |
 | Redwell | Hold the well against three waves | Red band: Storm fills a third faster |
 | Gullhaven | Run ten rings in 50 seconds | Gull feather: a perfect dodge slows shades for longer |
+| Cairnhold | Ring the four storm bells out on the heights | Bell clapper: your slams reach a third further |
+
+## The story
+
+Short scenes tell it as you go: when a village wakes up, at six, ten and fourteen doors, after each of the Doorwright's visits, and when Rowan gets something new. Any button skips one. They wait until you're standing still with nobody to fight. Other doors bring only a voice.
 
 ## Behind the doors
 
@@ -156,6 +171,10 @@ Each door leads to a world with its own sky, scenery, rooms and route, and a way
 | Petal | Petals that rise without end, and leaves that drift by in rows |
 | Frost | Chutes of ice with gaps to jump |
 | Ember | Fire that comes and goes across the path. Dodging through is safe |
+| Thunder | Slabs that lightning strikes on a beat. A ring on the floor says when |
+| Fen | Lily pads that sink under you |
+| Amber | Great logs that swing across the bridge |
+| Geyser | Spouts of water that throw you up to the next ledge |
 
 ## What it leaves out
 
@@ -167,6 +186,8 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 
 - `src/data.js` has the levels, the doors, the lands, and which shades wait in each room. It also has the version number, `G.VERSION`: raise it with every change. Start here to change how hard it is: `G.hurts` is how much of each hit you take.
 - `src/moves.js`, `src/moves2.js`, `src/moves3.js`, `src/moves4.js`, `src/moves5.js` (flips, wall kicks and balancing) and `src/moves6.js` (the dances, timed in beats to match `A.party` in `src/audio.js`) have every animation as a short list of poses, with when it hits, how hard, and how far it throws. A hit picks at random from its list, never the same one twice running, and most can also play mirrored. Add one to a list and the game uses it.
+- `src/moves8.js` has the moves for the second set of combos, and the poses for the scenes. `src/arts.js` says when each of those combos happens (`X.pick`) and does the staff throw, the lightning and the shadows.
+- `src/gifts.js` is what Rowan learns along the way (`G.gifts.has("glider")`), and when. `SLAM` and `TRIPLE` are the levels.
 - `src/moves7.js` has more of Rowan's moves, his fighting stances (`M.guard`), the finishing moves (`M.finisher`), and how each shade stands (`M.stance`), taunts (`M.taunt`), staggers and comes on (`M.enter`). `M.foeAlt` has other ways to do the same attack: they must land at the same moment as the first.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf. Each body is one surface over a skeleton, so joints bend smoothly (`body1` decides which bones move each point). `A.snap` holds a pose before a blow and crosses to it in a frame or two, without changing when it lands. `R.follow` is what comes after the pose: feet finding the ground, a body giving way to a hit (`R.jolt`), hair trailing, and the smear on a fast move. Call `R.free()` when a body is thrown away.
 - `src/drama.js` stages things: finishing moves, entrances, what the Doorwright says (`LINES`), his falling keys, speed lines, and the frames where the picture turns to ink.
@@ -178,15 +199,15 @@ Plain HTML, CSS and JavaScript with no build step, drawn with a copy of Three.js
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
 - `src/locals.js` has the monsters that keep to one land: their looks, numbers, moves, and what they throw or leave on the ground. Each one's `land` is its home, and the packs and rooms in `src/data.js` say where it waits.
 - `src/spiral.js` is the spiral that A sends out on the ground.
-- `src/glider.js` is the glider. `OUT` and `IN` at the top are how fast and how high it flies, outside and behind the doors, and the line under them is how steeply it dives and climbs, and what that does to its speed.
+- `src/glider.js` is the glider. `PLAIN` at the top is how it glides before it has an engine. `OUT` and `IN` are how fast and how high it flies with one, outside and behind the doors, and the line under them is how steeply it dives and climbs, and what that does to its speed.
 - `src/parkour.js` is ledges, bars, rails and lines, and what stops you at an edge. `src/scenery.js` is how walls, pillars and crystals join a fight.
-- `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the old rings, the sky islands and the great climbs outside. `src/sites.js` has the eight kinds of ancient ruin (`KIND`); `G.SITES` in `src/data.js` says where each one stands.
+- `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the old rings and the great climbs outside. `src/sites.js` has the ten kinds of ancient ruin (`KIND`); `G.SITES` in `src/data.js` says where each one stands.
 - `src/chart.js` is the map's own plain model of the island. It leaves out trees, grass and buildings so the map opens at once.
 - `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
 - `src/rifts.js` runs the fights out on the land, and the portals before the last door. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
 - `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is), the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
-- `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story. A last shot marked `home` ends on the camera you play with, so there's no cut.
+- `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story. `X.sealed` says which scene each door brings. A last shot marked `home` ends on the camera you play with, so there's no cut.
 - `src/feel.js` has the landing mark, the rings that warn of big blows, the grade after a fight, and the closer look at the last hit.
 - `src/hud.js` and `src/menu.js` are everything drawn on top. `src/pads.js` knows each kind of controller, its button names and any you've changed; `src/input.js` reads it, `src/audio.js` makes the sounds. `src/touch.js` is the stick and buttons on a touch screen, and `src/light.js` draws less and uses less memory on a phone.
 
@@ -199,7 +220,9 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/all.js`: `await all("bugs")` loads a check with `bot.js`, runs it, and shows only what went wrong. It needs the page to come from a server, not from disk.
 - `tests/bugs.js` (after `bot.js`): `bugs()` plays through every bug found so far, to see that none is back. `tests/monkey.js` (after `bot.js`): `monkey(60)` mashes random buttons for a minute and lists anything that should never happen, such as being inside a wall. `monkey(60, "meadow")` does it behind a door, and `monkey(60, 0, 7, { foes: 1, rage: 1 })` adds shades and Storm. Use a fresh page: it says so if Rowan never moved.
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
-- `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's three fights, feet on a slope, Rowan's hair, and the tunes.
+- `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair, and the tunes.
+- `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
+- `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
 - `tests/herds.js` (after `bot.js`): `herds()` checks that packs roam far off without noticing you, and that you can drop on one from the glider.
 - `tests/spiral.js` (after `bot.js`): `spiral()` checks how far the spiral reaches, what it hits, and what stops it.
@@ -210,6 +233,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/hearing.js` (after `bot.js`): `await hearing()` plays a fight through the game's sound desk and looks for gaps and broken values; `await hum()` checks that no low note drones on under the music; `await soundness()` checks that finished sounds are let go and that sound comes back if it stops (click the page first). `tests/noise.js` does the same with every sound at random.
 - `tests/touch.js` plays with pretend fingers. Open `index.html?touch` in a window the size of a phone held sideways, then `await touchTest()`.
 - `tests/jumps.js` (after `bot.js`): `jumps()` measures every jump, and `escape()` tries to get away from the tutorial's fights.
+- `tests/load.js`: `await loading()` shows which scripts take the time while the game loads. It needs a server too.
 - `tests/watch.js` (after `bot.js`): `watch("frost", 30)` plays one door over and over for 30 seconds, and says where it was if it never got through. The last door is `"first"`.
 - `tests/pads.js` (after `bot.js`): `pads()` plugs in ten kinds of pretend controller, and checks that every button works and is called the right thing. Reload the page afterwards.
 - `tests/lineup.js` and `tests/zoo.js` stand models side by side: `lineup(["rowan", "shade"])`, `zoo(["stag", "oak"])`. Reload the page afterwards.

@@ -1,7 +1,7 @@
 // The map's own model of the island: the shape and color of the land, roads, rivers and bridges, and nothing else. No trees, grass or houses, so it opens at once.
 "use strict";
 (() => {
-  const T = THREE, W = G.world, U = Math, STEP = 8, n = U.round(W.SIZE / STEP), scene = (G.chart = new T.Scene()), HAZE = new T.Color(0x9fc0d2), pos = [], nor = [], idx = [];
+  const T = THREE, W = G.world, U = Math, STEP = 9.6, n = U.round(W.SIZE / STEP), scene = (G.chart = new T.Scene()), HAZE = new T.Color(0x9fc0d2), pos = [], nor = [], idx = [];
   // One sheet, coarser than the real land, and flat where there's water
   for (let k = 0; k <= n; k++) for (let i = 0; i <= n; i++) { const x = i * STEP - W.SIZE / 2, z = k * STEP - W.SIZE / 2, s = W.slope(x, z), l = U.hypot(s.x, 1, s.z); pos.push(x, U.max(0, W.ground(x, z)), z); nor.push(-s.x / l, 1 / l, -s.z / l); if (i < n && k < n) { const a = k * (n + 1) + i, c = a + n + 1; idx.push(a, c, a + 1, c, c + 1, a + 1); } }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);

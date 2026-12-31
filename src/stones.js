@@ -1,14 +1,18 @@
-// Six carved stones, one in each old ring. The Doorwright cut them, and they say why he did it. The Journal keeps the ones you've read.
+// Ten carved stones, one in each old ring. The Doorwright cut them, and they say why he did it. The Journal keeps the ones you've read.
 "use strict";
 (() => {
   const P = G.player, W = G.world, U = Math, sp = W.space, M = G.mesh, g = G.geo, X = (G.stones = { list: [] });
   const TEXT = [
     ["I build doors. Good ones. They open when they should, and they stay shut when they should.", "Whoever you are, I'm sorry about the second part."],
-    ["Black pine doesn't warp and it doesn't rot. Osk said twelve doors' worth was more than any village needed.", "I told him it was for somebody who was lost. He wouldn't take my money after that."],
+    ["Black pine doesn't warp and it doesn't rot. Osk said sixteen doors' worth was more than any village needed.", "I told him it was for somebody who was lost. He wouldn't take my money after that."],
     ["Tam could swim before he could walk straight. The boat came back on the tide.", "I sat here nine days, one for each year of him. Nothing else came back."],
     ["There was a door at the bottom of the well that nobody had built. I put my ear to it, out of habit.", "It said my name, the way he used to say it."],
     ["The bar was lighter than I'd expected. I stood it against the wall and opened the door.", "It was dark in there, and he said: Papa, there are so many of us. Leave it open."],
     ["He never asks about his mother. He never asks if the dog is all right. I know what that means. I've known for a while.", "If somebody comes with the bar, I hope I don't win."],
+    ["Asta went up into the fells after the boat came back. She said she could hear the thunder there, and not the sea.", "I told her I was building something. She said she knew. She didn't ask me to stop, and I wish she had."],
+    ["The door in the fen sank twice before it stood. The third time I hung it in water up to my neck.", "It's good work. That's the worst of it. I was proud of every one."],
+    ["He used to bring the yellow leaves home in his pockets. We'd be finding them till spring.", "I asked him, through the door, what color they were. It was quiet for a while, and then he said: dark."],
+    ["Sixteen doors, one for every place he ever asked to see. I thought if there were enough of them, he'd be sure to find one.", "I never stopped to think what else would."],
   ];
   const fresh = G.glow(0xffcf7a), dim = G.glow(0x4f7f86), rock = G.ruin.stone({ color: 0xa39a8c, vertex: true });
   const clear = (x, z, y) => !sp.near(x, z, 1.5).some((b) => b.solid && b.max.y > y + 0.4 && b.min.y < y + 2.4 && x > b.min.x - 1.4 && x < b.max.x + 1.4 && z > b.min.z - 1.4 && z < b.max.z + 1.4);
@@ -24,7 +28,7 @@
   X.saved = () => X.list.map((s) => (s.read ? 1 : 0)); X.reset = (l) => X.list.forEach((s, i) => { s.read = !!l?.[i]; s.light(!s.read); });
   const read = (s) => {
     const f = G.v3(U.sin(s.yaw), 0, U.cos(s.yaw)); P.pos.set(s.pos.x + f.x * 0.4, s.y, s.pos.z + f.z * 0.4); P.yaw = s.yaw; const p = G.v3(s.x + f.x * 2.7 + f.z * 1.5, s.y + 1.85, s.z + f.z * 2.7 - f.x * 1.5);
-    G.towns.talk.read("Cut in the stone", s.name, s.text, { pos: p, look: G.v3(s.x, s.y + 1.15, s.z) }, () => { if (s.read) return; s.read = true; s.light(false); const n = X.count(); P.learn(25 + G.story.sealed() * 6); G.audio.play("full"); G.fx.ring(P.mid(), 2.4, 0xffcf7a, 0.6); G.hud.toast(X.all() ? "You've read all six" : `Carved stone, ${n} of ${X.list.length}`, X.all() ? "Now you know what he knows" : "It's in your Journal"); if (X.all()) P.learn(200 + P.lv * 20); });
+    G.towns.talk.read("Cut in the stone", s.name, s.text, { pos: p, look: G.v3(s.x, s.y + 1.15, s.z) }, () => { if (s.read) return; s.read = true; s.light(false); const n = X.count(); P.learn(25 + G.story.sealed() * 6); G.audio.play("full"); G.fx.ring(P.mid(), 2.4, 0xffcf7a, 0.6); G.hud.toast(X.all() ? "You've read them all" : `Carved stone, ${n} of ${X.list.length}`, X.all() ? "Now you know what he knows" : "It's in your Journal"); if (X.all()) P.learn(200 + P.lv * 20); });
   };
   X.uses = () => X.list.filter((s) => G.flat(s.pos, P.pos) < 3).map((s) => ({ pos: s.pos, r: 1.9, label: s.read ? "Read the stone again" : "Read the stone", act: () => read(s) }));
 })();

@@ -5,10 +5,12 @@
   // Where the river can be crossed: [z, half length]
   const CROSS = [-110, 300, 470], WIDE = 2.6;
   // Which places have a road between them. A name is a door, a village, a ring, or "last"
-  const LINKS = "old lanternford|old meadow|old hill|meadow last|meadow mesa|hill mesa|lanternford wood|lanternford salt|wood pinehollow|pinehollow fern|pinehollow pine|pinehollow last|fern glass|pine frost|hill blossom|blossom petal|mesa redwell|redwell sand|sand bone|salt gullhaven|gullhaven tide|gullhaven cap|wood cap|salt ashring|ashring ash|old ashring|redwell blossom";
+  const LINKS = "old lanternford|old meadow|old hill|meadow last|meadow mesa|hill mesa|lanternford wood|lanternford salt|wood pinehollow|pinehollow fern|pinehollow pine|pinehollow last|fern glass|pine frost|hill blossom|blossom petal|mesa redwell|redwell sand|sand bone|salt gullhaven|gullhaven tide|gullhaven cap|wood cap|salt ashring|ashring ash|old ashring|redwell blossom|sand cairnhold|cairnhold thunderring|thunderring storm|frost thunderring|glass steam|steam spring|fern mire|mire fen|cap fen|cap amberring|gullhaven amberring|amberring amber|ashring amberring";
+  // The old rings by the names used here, in the order they stand in data.js
+  R.RINGS = ["old", "fern", "salt", "sand", "blossom", "ashring", "thunderring", "mire", "amberring", "steam"];
   R.plan = (ground, SIZE, riverX) => {
     const H = SIZE / 2, C = 12, N = SIZE / C, cost = new Float32Array(N * N), used = new Uint8Array(N * N), at = (i) => ({ x: ((i % N) + 0.5) * C - H, z: (U.floor(i / N) + 0.5) * C - H }), cell = (x, z) => G.clamp(U.floor((z + H) / C), 0, N - 1) * N + G.clamp(U.floor((x + H) / C), 0, N - 1);
-    const places = {}; for (const d of G.DOORS) places[d.id] = { x: d.x, z: d.z + 9 }; for (const t of G.TOWNS) places[t.id] = { x: t.x, z: t.z }; ["old", "fern", "salt", "sand", "blossom", "ashring"].forEach((k, i) => (places[k] = { x: G.RUINS[i].x, z: G.RUINS[i].z })); places.last = { x: G.FINAL.x, z: G.FINAL.z + 26 };
+    const places = {}; for (const d of G.DOORS) places[d.id] = { x: d.x, z: d.z + 9 }; for (const t of G.TOWNS) places[t.id] = { x: t.x, z: t.z }; R.RINGS.forEach((k, i) => (places[k] = { x: G.RUINS[i].x, z: G.RUINS[i].z })); places.last = { x: G.FINAL.x, z: G.FINAL.z + 26 };
     // A bridge runs straight along x, from bank to bank
     for (const z of CROSS) { const m = riverX(z); let a = m, b = m; while (ground(a, z) < 2.2 && m - a < 90) a -= 1; while (ground(b, z) < 2.2 && b - m < 90) b += 1; a -= 4; b += 4; R.bridges.push({ z, a, b, ya: ground(a, z), yb: ground(b, z), rise: 2.6, w: WIDE }); }
     for (let i = 0; i < N * N; i++) { const p = at(i), h = ground(p.x, p.z), s = U.hypot(ground(p.x + 6, p.z) - ground(p.x - 6, p.z), ground(p.x, p.z + 6) - ground(p.x, p.z - 6)) / 12, wet = h < 1.6 && !R.bridges.some((b) => U.abs(p.z - b.z) < C * 0.6 && p.x > b.a - C && p.x < b.b + C); cost[i] = (1 + s * s * 40 + (s > 0.75 ? 25 : 0) + (G.SITES.some((v) => U.hypot(v.x - p.x, v.z - p.z) < v.r + 14) ? 60 : 0)) * (wet ? 60 : 1); }
@@ -31,7 +33,7 @@
   };
   // The picture the ground reads: red is road, green is shade under trees and walls, blue is trodden earth
   R.picture = (SIZE, spots) => {
-    const S = 2048, k = S / SIZE, H = SIZE / 2, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"), px = (v) => (v + H) * k; x.fillStyle = "#000"; x.fillRect(0, 0, S, S); x.globalCompositeOperation = "lighter"; x.lineCap = x.lineJoin = "round";
+    const S = G.phone ? 2048 : 2560, k = S / SIZE, H = SIZE / 2, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"), px = (v) => (v + H) * k; x.fillStyle = "#000"; x.fillRect(0, 0, S, S); x.globalCompositeOperation = "lighter"; x.lineCap = x.lineJoin = "round";
     const line = (l, w, style) => { x.strokeStyle = style; x.lineWidth = w * k; x.beginPath(); l.pts.forEach((p, i) => x[i ? "lineTo" : "moveTo"](px(p.x), px(p.z))); x.stroke(); };
     x.globalCompositeOperation = "lighten"; for (const [w, v] of [[8.4, 45], [6.8, 90], [5.4, 150], [4, 215], [2.6, 255]]) for (const l of R.lines) line(l, w, `rgb(${v},0,0)`);
     for (const t of G.TOWNS) { const g = x.createRadialGradient(px(t.x), px(t.z), 0, px(t.x), px(t.z), 26 * k); g.addColorStop(0, "rgb(255,0,150)"); g.addColorStop(0.5, "rgb(200,0,120)"); g.addColorStop(1, "rgb(0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(px(t.x), px(t.z), 26 * k, 0, 7); x.fill(); }

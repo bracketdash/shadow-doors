@@ -16,6 +16,11 @@
     bloom: { key: 62, scale: MAJ, bpm: 84, lead: "koto", back: "harp", tune: "5-6-a--- 6-5-3--- 2-3-5-6- 5---.... a-b-c--- b-a-6--- 5-3-2-3- 1---...." },
     ash: { key: 60, scale: MIN, bpm: 72, lead: "strings", back: "guitar", tap: "x.....x.", tune: "1---3--- 2---1-G- 1---5--- 4---.... 6---5--- 3---2-1- G---1-2- 1---...." },
     ice: { key: 71, scale: MIN, bpm: 68, lead: "flute", back: "bell", tune: "5------- 3---4--- 2------- ........ 5---7--- a---7-5- 4---2--- 1-------" },
+    storm: { key: 57, scale: MIN, bpm: 76, lead: "strings", back: "low", tap: "x.....x.", tune: "1--5--4- 3---1--- 1--5--7- 6---.... 6--5--4- 3--2--1- G--1--2- 1---...." },
+    fen: { key: 64, scale: DOR, bpm: 70, lead: "reed", back: "marimba", tune: "1---2-3- 1---.... 5---4-3- 2---.... 1---2-3- 6---5--- 3-2-G-2- 1---...." },
+    amber: { key: 65, scale: MIX, bpm: 86, lead: "fiddle", back: "guitar", tap: "x...x...", tune: "3-5-6--- 5-3-2--- 3-5-7-6- 5---.... a--7-6-- 5-3-2--- 3-2-1-G- 1---...." },
+    spring: { key: 67, scale: LYD, bpm: 80, lead: "harp", back: "bell", tune: "1-3-5--- 4---3--- 2-4-6--- 5---.... 7--6-5-- 4---2--- 3-2-1-2- 1---...." },
+    cairnhold: { key: 62, scale: DOR, bpm: 98, lead: "fiddle", back: "low", tap: "x..xx...", tune: "1-1-5-4- 3-4-5--- 7-6-5-3- 4---.... 1-1-5-4- 3-2-1--- G-1-2-G- 1---...." },
     lanternford: { key: 65, scale: MAJ, bpm: 108, lead: "squeeze", back: "guitar", tap: "x.x.x.x.", tune: "5-5-6-5- 3---1--- 4-4-5-4- 2---.... 5-5-6-5- a---6--- 5-4-3-2- 1---...." },
     pinehollow: { key: 69, scale: DOR, bpm: 94, lead: "fiddle", back: "guitar", tap: "x...x.x.", tune: "1-234--- 3-212--- 1-235--- 4---.... 5-6-7-5- 4-323--- 2-1-G-2- 1---...." },
     redwell: { key: 67, scale: MIX, bpm: 100, lead: "guitar", back: "guitar", tap: "x.xxx.x.", tune: "1-3-5-6- 7-6-5--- 4-5-6-4- 5---.... 7-6-5-6- 4-3-1--- 2-3-4-2- 1---...." },
@@ -69,7 +74,7 @@
   X.start = () => { const b = G.story.boss(), w = X.where(), h = heat(); beat = 0; X.heat = h.k; song = b ? T.tam : h.big ? T.big : w === T.dark ? T.tam : w; rest = 0; up = 0; minor = song.scale === SAND || song.scale === DOR ? song.scale : MIN; X.name = "fight " + song.name; };
   X.fight = (q, at) => {
     const b = G.story.boss(), rage = G.player.rage > 0; if (!song) X.start(); if (beat % 16 === 0) { const h = heat(); X.heat += (h.k - X.heat) * (h.k > X.heat ? 0.7 : 0.25); if (b) { song = T.tam; up = U.min(4, (b.phase || 0) * 2); } else if (h.big && song !== T.big && beat % 64 === 0) { song = T.big; minor = MIN; } X.name = "fight " + song.name; }
-    const bpm = b ? [0, 150, 158, 168][b.stage || 3] : song === T.big ? 138 : 148, len = 15 / bpm, h = rage ? 1 : X.heat, i = beat % 16, bar = (beat >> 4) % 8, j = beat % 128, o = { out: q.fight }, low = song.key > 64 ? -24 : -12, tn = (d, s = 0) => N(note(song, minor, d) + s + up), r = song.chords[bar], heavy = song === T.big;
+    const bpm = b ? [0, 150, 158, 168][U.round(b.stage || 3)] : song === T.big ? 138 : 148, len = 15 / bpm, h = rage ? 1 : X.heat, i = beat % 16, bar = (beat >> 4) % 8, j = beat % 128, o = { out: q.fight }, low = song.key > 64 ? -24 : -12, tn = (d, s = 0) => N(note(song, minor, d) + s + up), r = song.chords[bar], heavy = song === T.big;
     // Drums come first, then more of them
     if ((bar % 4 === 3 ? FILL : KICK)[i] === "x") { q.tone(150, 44, 0.17, 0.62, "sine", at, { ...o, drop: 0.05, rise: 0.001 }); q.hiss(3000, 1200, 0.012, 0.2, "bandpass", at, 1, o); } if (h > 0.2 && (i % 8 === 4 || (bar === 7 && i > 11))) { q.hiss(2100, 1300, 0.13, 0.34, "bandpass", at, 0.5, o); q.tone(210, 150, 0.08, 0.22, "triangle", at, o); } if (i % 2 === 0 && (h > 0.3 || i % 4 === 2) || h > 0.8) q.hiss(9000, 8000, i % 4 === 2 ? 0.05 : 0.02, i % 4 === 2 ? 0.045 : 0.028, "highpass", at, 1, o); if (heavy && (i === 0 || i === 3 || i === 6 || i === 14)) q.tone(84, 48, 0.3, 0.42, "sine", at, { ...o, drop: 0.12, rise: 0.001 }); if (h > 0.45 && (i === 10 || i === 13)) q.tone(98, 70, 0.14, 0.24, "sine", at, { ...o, drop: 0.06 });
     if (beat % 128 === 0 && beat) q.hiss(6500, 3500, 0.8, 0.12, "highpass", at, 0.7, o);

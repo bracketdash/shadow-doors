@@ -1,4 +1,4 @@
-// The pieces the climbing is made of, and ways to string them together. The door worlds and the islands in the sky are both built from these.
+// The pieces the climbing is made of, and ways to string them together. The door worlds are all built from these.
 "use strict";
 (() => {
   const T = THREE, P = G.player, F = G.fx, g = G.geo, M = G.mesh, U = Math, AT = G.anim.AT;

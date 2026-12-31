@@ -27,8 +27,8 @@ window.G = {};
   G.noise = (x, y) => {
     const X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, a = X & 255, b = Y & 255;
     const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-    const g = (i, j) => { const h = perm[perm[(a + i) & 255] + ((b + j) & 255)] & 15; return GX[h] * (fx - i) + GY[h] * (fy - j); };
-    return G.lerp(G.lerp(g(0, 0), g(1, 0), u), G.lerp(g(0, 1), g(1, 1), u), v) * 1.5;
+    const c = (b + 1) & 255, p = perm[a], q = perm[(a + 1) & 255], h0 = perm[p + b] & 15, h1 = perm[q + b] & 15, h2 = perm[p + c] & 15, h3 = perm[q + c] & 15; // Written out, since the land calls it millions of times
+    const n0 = GX[h0] * fx + GY[h0] * fy, n1 = GX[h1] * (fx - 1) + GY[h1] * fy, n2 = GX[h2] * fx + GY[h2] * (fy - 1), n3 = GX[h3] * (fx - 1) + GY[h3] * (fy - 1), top = n0 + (n1 - n0) * u; return (top + (n2 + (n3 - n2) * u - top) * v) * 1.5;
   };
   G.fbm = (x, y, n = 4) => { let s = 0, a = 0.55; for (let i = 0; i < n; i++) { s += G.noise(x, y) * a; x = x * 2.03 + 17; y = y * 2.03 + 31; a *= 0.5; } return s; };
 

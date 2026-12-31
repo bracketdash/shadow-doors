@@ -1,37 +1,47 @@
 // The land: height, water, plants, door sites, sky and weather. All of it reads the gloom map, which follows the open doors.
 "use strict";
 (() => {
-  const T = THREE, SIZE = 2304, HALF = SIZE / 2, N = 576, CELL = SIZE / N, S = G.smooth;
+  const T = THREE, SIZE = 3072, HALF = SIZE / 2, N = 768, CELL = SIZE / N, S = G.smooth;
   const W = (G.world = { SIZE, time: 0.33, wet: 0, bolt: 0 });
   const scene = (W.scene = new T.Scene());
   const hs = new Float32Array((N + 1) * (N + 1));
 
+  // Much quicker than Math.hypot, and the land asks for millions
+  const far = (a, b) => Math.sqrt(a * a + b * b);
   // ---- Height ----
   const riverX = (z) => 120 + Math.sin(z * 0.008) * 70 + Math.sin(z * 0.021) * 22;
   // Mountains: ridges that split into smaller ridges, bent so none runs straight, with a few great peaks standing over the rest. [x, z, how high, how wide]
-  const PEAKS = (W.peaks = [[120, -620, 150, 250], [-420, -640, 120, 210], [-330, -400, 90, 190], [330, -800, 110, 200], [-130, -430, 95, 170], [360, -560, 70, 160]]);
+  const RANGES = [[-1090, -190, 105, 230], [-985, 670, 100, 220], [1085, -425, 125, 240], [965, 640, 95, 210]]; // Mountains away from the north, each a range of its own
+  const PEAKS = (W.peaks = [[120, -620, 205, 270], [-420, -640, 120, 210], [-330, -400, 90, 190], [330, -800, 110, 200], [-130, -430, 95, 170], [360, -560, 70, 160], [-600, -960, 130, 230], [0, -1090, 160, 250], [430, -1090, 135, 230], ...RANGES]);
+  // How far into the mountains a place is, 0 to 1. n roughens the edge
+  const high = (x, z, n = 0) => { let k = 0; for (const [px, pz, , r] of RANGES) { const d = far(x - px, z - pz); if (d < r * 1.3) k = Math.max(k, 1 - S(r * 0.6, r * 1.02, d + n)); } return k; };
+  const cold = (W.cold = (x, z) => Math.max(1 - S(-320, -225, z), high(x, z)));
   const crags = (x, z) => {
     const bx = x + G.fbm(x * 0.0045 + 7, z * 0.0045, 2) * 90, bz = z + G.fbm(x * 0.0045, z * 0.0045 + 31, 2) * 90; let s = 0, a = 1, f = 0.0052, w = 1, all = 0;
     for (let i = 0; i < 5; i++) { let n = 1 - Math.abs(G.noise(bx * f + i * 13.7, bz * f + i * 5.1)); n = n * n * w; s += n * a; all += a; w = G.clamp(n * 1.7); a *= 0.5; f *= 2.13; }
-    let top = 0; for (const [px, pz, h, r] of PEAKS) { const d = Math.hypot(bx - px, bz - pz) / r; if (d < 1) top = Math.max(top, h * (1 - d) ** 1.35); }
+    let top = 0; for (const [px, pz, h, r] of PEAKS) { const d = far(bx - px, bz - pz) / r; if (d < 1) top = Math.max(top, h * (1 - d) ** 1.35); }
     s /= all; return 8 + s * s * 105 + top * (0.62 + s * 0.75);
   };
   const raw = (x, z) => {
-    const fbm = G.fbm, edge = Math.hypot(x, z) / HALF + fbm(x * 0.003 + 10, z * 0.003) * 0.13, isle = 1 - S(0.74, 0.98, edge);
+    const fbm = G.fbm, out = far(x, z) / HALF; if (out > 1.14) return -24; const edge = out + fbm(x * 0.003 + 10, z * 0.003) * 0.13, isle = 1 - S(0.74, 0.98, edge); if (isle <= 0) return -24;
     let h = 9 + fbm(x * 0.004, z * 0.004) * 15 + fbm(x * 0.016, z * 0.016) * 3;
-    const mt = 1 - S(-430, -190, z + fbm(x * 0.006, 4) * 80);
+    const mt = Math.max(1 - S(-430, -190, z + fbm(x * 0.006, 4) * 80), high(x, z, fbm(x * 0.012, z * 0.012, 2) * 60));
     if (mt > 0) h += mt * (crags(x, z) - 8);
     const ms = (1 - S(-430, -250, x)) * (1 - mt), m = fbm(x * 0.0062 + 50, z * 0.0062);
     h += ms * (S(0.0, 0.07, m) * 24 + S(0.24, 0.31, m) * 26 + 3);
-    h -= S(150, 330, x) * S(130, 280, z) * (9 + fbm(x * 0.01, z * 0.01) * 16);
+    // Rough country: long outcrops of bare rock standing out of the plains, thick in some places and gone in others
+    { const wild = S(-0.05, 0.22, fbm(x * 0.0034 + 77, z * 0.0034 + 5, 2)) * (1 - mt) * (1 - ms); if (wild > 0) { const t = 1 - Math.abs(G.noise(x * 0.0085 + fbm(x * 0.02, z * 0.02, 2) * 0.35 + 60, z * 0.0085)); h += wild * (S(0.8, 0.88, t) * 5 + S(0.9, 0.955, t) * (6 + 5 * G.noise(x * 0.03, z * 0.03))); } }
+    h -= S(150, 330, x) * S(130, 280, z) * (9 + fbm(x * 0.01, z * 0.01) * 16); let wet = 0, bend = null, n = 0;
     for (const q of G.REGIONS) {
-      const d = Math.hypot(x - q.x, z - q.z) + fbm(x * 0.007 + 5, z * 0.007, 3) * 70; if (d > q.r) continue; const w = 1 - S(q.r * 0.62, q.r, d), n = fbm(x * 0.009 + 20, z * 0.009, 3); let v;
-      if (q.id === "glass") v = 15 + n * 12 + S(0.05, 0.12, n) * 6; else if (q.id === "caps") v = 9 + n * 13; else if (q.id === "dunes") v = 9 + Math.pow(1 - Math.abs(G.noise(x * 0.011 + z * 0.004, z * 0.017)), 2) * 11 + n * 4; else if (q.id === "bloom") v = 16 + n * 20; else if (q.id === "ash") v = 6 + (S(-0.05, 0.03, n) + S(0.16, 0.24, n) + S(0.34, 0.42, n)) * 4.5 + n * 3; else v = 20 + (S(-0.3, 0, n) + S(0.05, 0.36, n)) * 6 + n * 7;
+      let d = far(x - q.x, z - q.z); if (d > q.r + 75) continue; if (bend === null) { bend = fbm(x * 0.007 + 5, z * 0.007, 3) * 70; n = fbm(x * 0.009 + 20, z * 0.009, 3); } d += bend; if (d > q.r) continue; const w = 1 - S(q.r * 0.62, q.r, d); let v;
+      if (q.id === "glass") v = 15 + n * 12 + S(0.05, 0.12, n) * 6; else if (q.id === "caps") v = 9 + n * 13; else if (q.id === "dunes") v = 9 + Math.pow(1 - Math.abs(G.noise(x * 0.011 + z * 0.004, z * 0.017)), 2) * 11 + n * 4; else if (q.id === "bloom") v = 16 + n * 20; else if (q.id === "ash") v = 6 + (S(-0.05, 0.03, n) + S(0.16, 0.24, n) + S(0.34, 0.42, n)) * 4.5 + n * 3;
+      // Broken highland in steps; a bog with pools; steep little hills; and pale terraces, each a step above the last
+      else if (q.id === "storm") v = 24 + (S(-0.22, -0.12, n) + S(0.0, 0.08, n) + S(0.2, 0.27, n)) * 9 + n * 9 + S(0.72, 0.95, 1 - Math.abs(G.noise(x * 0.012, z * 0.012 + 9))) * 7; else if (q.id === "fen") { v = 1.7 + n * 4 + fbm(x * 0.035, z * 0.035, 2) * 1.8; wet = Math.max(wet, w); } else if (q.id === "amber") v = 15 + n * 26 + fbm(x * 0.02, z * 0.02, 2) * 4; else if (q.id === "spring") { const t = 6 + n * 9; v = 7 + (Math.floor(t) + S(0.72, 1, t - Math.floor(t))) * 1.9; } else v = 20 + (S(-0.3, 0, n) + S(0.05, 0.36, n)) * 6 + n * 7;
       h = G.lerp(h, v, w);
     }
-    h = Math.max(h, 2.2 - S(150, 330, x) * S(130, 280, z) * 20);
+    h = Math.max(h, 2.2 - Math.max(wet, S(150, 330, x) * S(130, 280, z)) * 20);
     h = G.lerp(h, -4.5, (1 - S(9, 58, Math.abs(x - riverX(z)))) * S(-400, -290, z) * (1 - S(560, 640, z)));
-    const c = Math.hypot(x - G.FINAL.x, z - G.FINAL.z);
+    const c = far(x - G.FINAL.x, z - G.FINAL.z);
     if (c < 110) h = G.lerp(h, c < 36 ? 8 : c < 58 ? 8 + S(36, 58, c) * 17 : 25 - S(58, 110, c) * 14, 1 - S(80, 110, c));
     return G.lerp(-24, h, isle);
   };
@@ -39,10 +49,10 @@
   for (const p of pads) { let s = 0; for (let i = 0; i < 8; i++) s += raw(p.x + Math.cos(i) * 10, p.z + Math.sin(i) * 10); p.h = Math.max(4, s / 8); }
   G.DOORS.forEach((d, i) => (d.y = pads[i].h)); G.RUINS.forEach((v, i) => (v.y = pads[i + G.DOORS.length].h)); G.TOWNS.forEach((v, i) => (v.y = pads[pads.length - G.TOWNS.length + i].h));
   for (let k = 0; k <= N; k++) for (let i = 0; i <= N; i++) {
-    const x = i * CELL - HALF, z = k * CELL - HALF; let h = raw(x, z);
-    for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.b) h = G.lerp(p.h, h, S(p.r, p.b, d)); }
-    hs[k * (N + 1) + i] = h;
+    hs[k * (N + 1) + i] = raw(i * CELL - HALF, k * CELL - HALF);
   }
+  // Each level place, only where it reaches
+  for (const p of pads) { const lo = (v) => Math.max(0, Math.ceil((v - p.b + HALF) / CELL)), hi = (v) => Math.min(N, Math.floor((v + p.b + HALF) / CELL)); for (let k = lo(p.z); k <= hi(p.z); k++) for (let i = lo(p.x); i <= hi(p.x); i++) { const d = far(i * CELL - HALF - p.x, k * CELL - HALF - p.z), o = k * (N + 1) + i; if (d < p.b) hs[o] = G.lerp(p.h, hs[o], S(p.r, p.b, d)); } }
   const at = (i, k) => hs[G.clamp(k, 0, N) * (N + 1) + G.clamp(i, 0, N)];
   const ground = (W.ground = (x, z) => {
     const u = (x + HALF) / CELL, v = (z + HALF) / CELL, i = Math.floor(u), k = Math.floor(v), a = u - i, b = v - k;
@@ -52,7 +62,7 @@
   });
   const slope = (W.slope = (x, z) => ({ x: (ground(x + 1, z) - ground(x - 1, z)) / 2, z: (ground(x, z + 1) - ground(x, z - 1)) / 2 }));
   const roads = G.roads.plan(ground, SIZE, riverX);
-  const steep = (x, z) => { const s = slope(x, z); return Math.hypot(s.x, s.z); };
+  const steep = (x, z) => { const s = slope(x, z); return far(s.x, s.z); };
   const sp = (W.space = G.makeSpace({ name: "land", outside: true, scene, ground, killY: -80, water: () => 0, normal: (x, z) => { const s = slope(x, z); return G.v3(-s.x, 1, -s.z).normalize(); } }));
 
   // ---- Gloom: 1 near an open door, 0 where all is well ----
@@ -62,8 +72,8 @@
     const shut = G.DOORS.filter((d) => d.state === "sealed").length / G.DOORS.length, open = G.DOORS.filter((d) => d.state === "open"), end = G.story?.final === "open" ? 0.92 : 0;
     for (let k = 0; k < GN; k++) for (let i = 0; i < GN; i++) {
       const x = ((i + 0.5) / GN) * SIZE - HALF, z = ((k + 0.5) / GN) * SIZE - HALF; let g = 0.34 * (1 - shut);
-      for (const d of open) g = Math.max(g, 0.96 * (1 - S(70, 330, Math.hypot(x - d.x, z - d.z))));
-      aim[k * GN + i] = Math.max(g, end * (1 - S(300, 900, Math.hypot(x - G.FINAL.x, z - G.FINAL.z))));
+      for (const d of open) g = Math.max(g, 0.96 * (1 - S(70, 330, far(x - d.x, z - d.z))));
+      aim[k * GN + i] = Math.max(g, end * (1 - S(300, 900, far(x - G.FINAL.x, z - G.FINAL.z))));
     }
   };
   W.settle = () => { gloom.set(aim); };
@@ -97,19 +107,19 @@
   const CRAG = "float crk(float v){ return min(1.,abs(v*2.-1.)*2.1); } float crag(vec2 q,float px){ vec2 w=q+vec2(vn(q*.05)*9.+vn(q*.31)*1.6,vn(q*.045+7.)*6.+vn(q*.27+3.)*2.); float s=w.x*.35+w.y*.2, a=crk(vn(w*vec2(.15,.045))), b=crk(vn(vec2(w.x*.42+w.y*.12,w.y*.17-w.x*.05)+9.)), c=crk(vn(vec2(w.x*1.1-w.y*.3,w.y*.6+w.x*.2)+4.)); float face=vn(vec2(s*.8,w.y*.1+vn(q*.09)*3.)); float v=.16+face*.2+a*.22+mix(b,.7,smoothstep(.3,1.2,px))*.22+mix(c,.7,smoothstep(.1,.5,px))*.16; if(px<.12){ float n=1.-smoothstep(.02,.12,px); v+=n*((crk(vn(w*vec2(3.1,1.7)+13.))-.7)*.16+(vn(w*vec2(11.,8.))-.5)*.16); } return v; }\n";
 
   // ---- Ground ----
-  const col = new T.Color(), C2 = (h) => new T.Color(h), P = { grass: C2(0x5f8a3c), grass2: C2(0x8ba24a), dry: C2(0xb3a058), sand: C2(0xe2cf96), rock: C2(0x8b8783), crag: C2(0x5d626d), red: C2(0xb8693f), red2: C2(0xcf8a55), snow: C2(0xf1f6fb), bed: C2(0x5f7a72), path: C2(0xa48a62), ash: C2(0x5d5560), moss: C2(0x44703a) };
+  const col = new T.Color(), C2 = (h) => new T.Color(h), P = { grass: C2(0x5c7d40), grass2: C2(0x8f9850), dry: C2(0xb09a5a), sand: C2(0xe2cf96), rock: C2(0x8b8783), crag: C2(0x5d626d), red: C2(0xb8693f), red2: C2(0xcf8a55), snow: C2(0xf1f6fb), bed: C2(0x5f7a72), path: C2(0xa48a62), ash: C2(0x5d5560), moss: C2(0x44703a) };
   const C3 = new T.Color(), C4 = new T.Color();
   const paint = (x, z, h, s) => {
-    const n = G.fbm(x * 0.02, z * 0.02, 3), mt = 1 - S(-400, -220, z + n * 50), ms = (1 - S(-400, -260, x + n * 40)) * (1 - mt), fw = S(200, 330, x) * (1 - S(120, 220, z)) * (1 - mt);
+    const n = G.fbm(x * 0.02, z * 0.02, 3), mt = Math.max(1 - S(-400, -220, z + n * 50), high(x, z, n * 50)), ms = (1 - S(-400, -260, x + n * 40)) * (1 - mt), fw = S(200, 330, x) * (1 - S(120, 220, z)) * (1 - mt);
     col.copy(P.grass).lerp(P.grass2, G.clamp(n + 0.5)); col.lerp(P.moss, fw * 0.7); col.lerp(P.dry, ms * 0.85);
     const rock = S(0.72, 1.05, s) * (1 - mt * S(60, 130, h) * (1 - S(1.3, 2, s)) * 0.8); col.lerp(P.snow, mt * S(26, 48, h + n * 12)); if (rock) col.lerp(mt > 0.5 ? P.crag : ms > 0.4 ? (Math.sin(h * 0.9) > 0 ? P.red : P.red2) : P.rock, rock);
     col.lerp(P.sand, 1 - S(0.8, 2.4, h)); if (h < -0.5) col.lerp(P.bed, S(0.5, 4, -h));
-    let reg = null, rk = 0; for (const q of G.REGIONS) { const k = 1 - S(q.r * 0.7, q.r * 0.95, Math.hypot(x - q.x, z - q.z) + n * 60); if (k > rk) { rk = k; reg = q; } } if (reg && h > 0.8) { C3.set(reg.ground).lerp(C4.set(reg.ground2), G.clamp(n * 1.6 + 0.5)); if (reg.id === "ash") C3.lerp(C4.set(0xff5a1e), S(0.035, 0.0, Math.abs(G.noise(x * 0.03, z * 0.03))) * 0.85); if (rock) { if (reg.id === "ice") C3.lerp(P.crag, rock); else C3.multiplyScalar(1 - rock * 0.3); } col.lerp(C3, rk); }
-    for (const v of G.RUINS) col.lerp(P.path, (1 - S(13, 24, Math.hypot(x - v.x, z - v.z) + n * 9)) * 0.7); for (const v of G.TOWNS) col.lerp(P.path, (1 - S(12, 27, Math.hypot(x - v.x, z - v.z) + n * 9)) * 0.55);
-    for (const v of G.SITES) { const d = Math.hypot(x - v.x, z - v.z); if (d < 40) col.lerp(P.path, (1 - S(v.r * 0.55, v.r * 1.05, d + n * 7)) * 0.45); }
-    for (const d of G.DOORS) col.lerp(P.rock, (1 - S(7, 13, Math.hypot(x - d.x, z - d.z) + n * 4)) * 0.7);
-    col.lerp(P.ash, 1 - S(26, 46, Math.hypot(x - G.FINAL.x, z - G.FINAL.z) + n * 8));
-    let bare = 1; for (const v of G.TOWNS) bare *= S(13, 25, Math.hypot(x - v.x, z - v.z) + n * 7); for (const v of G.RUINS) bare *= S(14, 23, Math.hypot(x - v.x, z - v.z) + n * 7); for (const v of G.SITES) { const d = Math.hypot(x - v.x, z - v.z); if (d < 40) bare *= S(v.r * 0.55, v.r * 0.95, d + n * 5); } for (const d of G.DOORS) bare *= S(6, 12, Math.hypot(x - d.x, z - d.z) + n * 3); bare *= S(30, 46, Math.hypot(x - G.FINAL.x, z - G.FINAL.z));
+    let reg = null, rk = 0; for (const q of G.REGIONS) { const k = 1 - S(q.r * 0.7, q.r * 0.95, far(x - q.x, z - q.z) + n * 60); if (k > rk) { rk = k; reg = q; } } if (reg && h > 0.8) { C3.set(reg.ground).lerp(C4.set(reg.ground2), G.clamp(n * 1.6 + 0.5)); if (reg.id === "ash") C3.lerp(C4.set(0xff5a1e), S(0.035, 0.0, Math.abs(G.noise(x * 0.03, z * 0.03))) * 0.85); if (rock) { if (reg.id === "ice") C3.lerp(P.crag, rock); else C3.multiplyScalar(1 - rock * 0.3); } col.lerp(C3, rk); }
+    for (const v of G.RUINS) { const d = far(x - v.x, z - v.z); if (d < 45) col.lerp(P.path, (1 - S(13, 24, d + n * 9)) * 0.7); } for (const v of G.TOWNS) { const d = far(x - v.x, z - v.z); if (d < 45) col.lerp(P.path, (1 - S(12, 27, d + n * 9)) * 0.55); }
+    for (const v of G.SITES) { const d = far(x - v.x, z - v.z); if (d < 40) col.lerp(P.path, (1 - S(v.r * 0.55, v.r * 1.05, d + n * 7)) * 0.45); }
+    for (const v of G.DOORS) { const d = far(x - v.x, z - v.z); if (d < 45) col.lerp(P.rock, (1 - S(7, 13, d + n * 4)) * 0.7); }
+    col.lerp(P.ash, 1 - S(26, 46, far(x - G.FINAL.x, z - G.FINAL.z) + n * 8));
+    let bare = 1; for (const v of G.TOWNS) { const d = far(x - v.x, z - v.z); if (d < 45) bare *= S(13, 25, d + n * 7); } for (const v of G.RUINS) { const d = far(x - v.x, z - v.z); if (d < 45) bare *= S(14, 23, d + n * 7); } for (const v of G.SITES) { const d = far(x - v.x, z - v.z); if (d < 40) bare *= S(v.r * 0.55, v.r * 0.95, d + n * 5); } for (const v of G.DOORS) { const d = far(x - v.x, z - v.z); if (d < 45) bare *= S(6, 12, d + n * 3); } bare *= S(30, 46, far(x - G.FINAL.x, z - G.FINAL.z));
     return { grass: bare * G.lerp(G.clamp((1 - rock) * S(1.6, 3, h) * (1 - mt * S(20, 40, h)) * (1 - ms * 0.45)), reg ? reg.grass * (1 - rock) * S(1.6, 3, h) : 0, rk) };
   };
   const pic = document.createElement("canvas"); pic.width = pic.height = N; const pctx = pic.getContext("2d"), img = pctx.createImageData(N, N), turf = new Uint8Array((N + 1) * (N + 1) * 4), tTex = new T.DataTexture(turf, N + 1, N + 1, T.RGBAFormat); tTex.colorSpace = T.SRGBColorSpace; tTex.minFilter = tTex.magFilter = T.LinearFilter; U.uTurf.value = tTex;
@@ -133,7 +143,7 @@
         float vx=q.x*(.16+.16*hash(vec2(idb,3.)))+hash(vec2(idb,9.))*9.+vn(q*.8)*.35, fv=abs(fract(vx)-.5); float crack=smoothstep(.5,.46,fv)*smoothstep(0.,.07,fb); float gr=vn(q*1.1)*.5+vn(q*3.7)*.3+mix(.5,vn(q*13.),1.-smoothstep(.02,.07,px))*.2; float tone=hash(vec2(idb,floor(vx)));
         vec3 rk=base*(.5+.5*gr)*mix(.82,1.16,tone)*mix(.55,1.,step1)*mix(.62,1.,crack); rk*=mix(vec3(1.),vec3(1.08,1.,.9),vn(q*.3)); soil=mix(soil,rk,st); bmp=mix(bmp,(step1*.5+crack*.22+gr*.5+tone*.14)*soft*(1.-snow*.55),st); }
       // The mountains: dark, split rock, with snow lying wherever it's level enough to hold it
-      float mk=smoothstep(-225.,-320.,wx.y+(n0-.5)*70.), cold=0.;
+      float mk=smoothstep(.2,.8,texture2D(uTurf,huv(wx)).a+(n0-.5)*.6*step(.02,texture2D(uTurf,huv(wx)).a)), cold=0.;
       if(mk>.003){ float side=smoothstep(.36,.64,abs(nw.z)/(abs(nw.x)+abs(nw.z)+.001)); float cr=mix(crag(vWP.zy,px),crag(vWP.xy+40.,px),side); float bare=smoothstep(.9,.74,up+(cr-.5)*.22);
         vec3 rk=mix(vec3(.03,.034,.044),vec3(.25,.25,.265),smoothstep(.3,.92,cr))*mix(.8,1.2,n0)*mix(vec3(1.),vec3(1.12,1.,.86),vn(vWP.xz*.03+vWP.y*.02));
         float line=mix(1.12,.6,smoothstep(14.,90.,vWP.y+(n0-.5)*22.))-.2*smoothstep(90.,190.,vWP.y); line=mix(line,.7,snow*(1.-st)); cold=smoothstep(-.045,.075,up+(cr-.5)*.4+(vn(wx*.33)-.5)*.1-line);
@@ -151,12 +161,12 @@
   {
     const M = 48, cn = N / M;
     for (let cz = 0; cz < cn; cz++) for (let cx = 0; cx < cn; cx++) {
-      const pos = [], nor = [], cc = [], idx = []; let top = -99;
+      const pos = [], nor = [], cc = [], idx = []; let top = -99, sea = null;
       for (let k = 0; k <= M; k++) for (let i = 0; i <= M; i++) {
         const gi = cx * M + i, gk = cz * M + k, x = gi * CELL - HALF, z = gk * CELL - HALF, h = at(gi, gk), sx = (at(gi + 1, gk) - at(gi - 1, gk)) / (2 * CELL), sz = (at(gi, gk + 1) - at(gi, gk - 1)) / (2 * CELL), l = Math.hypot(sx, 1, sz);
         top = Math.max(top, h); pos.push(x, h, z); nor.push(-sx / l, 1 / l, -sz / l);
-        const g = paint(x, z, h, Math.hypot(sx, sz)); cc.push(col.r, col.g, col.b); mask[gk * (N + 1) + gi] = g.grass * 255; { const o = (gk * (N + 1) + gi) * 4, c3 = C4.copy(col).convertLinearToSRGB(); turf[o] = c3.r * 255; turf[o + 1] = c3.g * 255; turf[o + 2] = c3.b * 255; turf[o + 3] = 255; }
-        if (gi < N && gk < N) { const o = (gk * N + gi) * 4, sh = G.clamp(1 + (sx + sz) * -0.55, 0.55, 1.35), c3 = col.clone().convertLinearToSRGB(); if (h < 0) c3.setRGB(0.2, 0.45 + Math.max(-0.2, h * 0.02), 0.62 + Math.max(-0.2, h * 0.015)); img.data[o] = c3.r * 255 * (h < 0 ? 1 : sh); img.data[o + 1] = c3.g * 255 * (h < 0 ? 1 : sh); img.data[o + 2] = c3.b * 255 * (h < 0 ? 1 : sh); img.data[o + 3] = 255; }
+        const deep = h < -22 && sx === 0 && sz === 0, g = deep && sea ? sea : paint(x, z, h, far(sx, sz)); /* The sea bed is all one color */ if (deep) { if (sea) col.copy(sea.col); else sea = { grass: g.grass, col: col.clone() }; } cc.push(col.r, col.g, col.b); mask[gk * (N + 1) + gi] = g.grass * 255; const c3 = C4.copy(col).convertLinearToSRGB(); { const o = (gk * (N + 1) + gi) * 4; turf[o] = c3.r * 255; turf[o + 1] = c3.g * 255; turf[o + 2] = c3.b * 255; turf[o + 3] = cold(x, z) * 255; }
+        if (gi < N && gk < N) { const o = (gk * N + gi) * 4, sh = G.clamp(1 + (sx + sz) * -0.55, 0.55, 1.35); if (h < 0) c3.setRGB(0.2, 0.45 + Math.max(-0.2, h * 0.02), 0.62 + Math.max(-0.2, h * 0.015)); img.data[o] = c3.r * 255 * (h < 0 ? 1 : sh); img.data[o + 1] = c3.g * 255 * (h < 0 ? 1 : sh); img.data[o + 2] = c3.b * 255 * (h < 0 ? 1 : sh); img.data[o + 3] = 255; }
         if (i < M && k < M) { const a = k * (M + 1) + i, b = a + 1, c = a + M + 1, d = c + 1; idx.push(a, c, b, c, d, b); }
       }
       if (top < -22) continue;
@@ -218,13 +228,13 @@
   {
     const r = G.rng(99), cells = {}, clear = (x, z) => pads.every((p) => Math.hypot(x - p.x, z - p.z) > (p.site ? p.r + 4 : p.r > 20 ? 30 : 17)) && Math.hypot(x - G.FINAL.x, z - G.FINAL.z) > 48 && roads.dist(x, z) > 4.6;
     W.trees = []; const U0 = (v) => Math.min(v, 1.4);
-    const spots = [...G.DOORS.map((d) => [d.x, d.z, 10, 0.5])]; for (let i = 0; i < 62000; i++) {
+    const spots = [...G.DOORS.map((d) => [d.x, d.z, 10, 0.5])]; for (let i = 0; i < 104000; i++) {
       const x = (r() - 0.5) * SIZE * 0.96, z = (r() - 0.5) * SIZE * 0.96, h = ground(x, z), q = r(), sz = r();
       if (h < 1.8 || steep(x, z) > 0.8 || !clear(x, z)) continue;
-      const mt = z < -290, ms = x < -320 && !mt, fw = x > 230 && z < 190 && !mt, wood = G.fbm(x * 0.008 + 90, z * 0.008) + (fw ? 0.55 : 0) - (ms ? 0.25 : 0) + (sz - 0.5) * 0.12;
+      const mt = cold(x, z) > 0.72, ms = x < -320 && !mt, fw = x > 230 && z < 190 && !mt, wood = G.fbm(x * 0.008 + 90, z * 0.008) + (fw ? 0.55 : 0) - (ms ? 0.25 : 0) + (sz - 0.5) * 0.12;
       let k = null;
-      if (q < 0.055) k = ms ? "redrock" : "rock"; else if (wood > 0.06 && q < 0.055 + S(0.06, 0.3, wood) * 0.85) k = mt ? (h > 30 ? "snowpine" : "pine") : ms ? (sz > 0.75 ? "dead" : "cactus") : h < 4.2 ? (sz > 0.5 ? "willow" : "elm") : fw ? (q < 0.35 ? "pine" : q < 0.6 ? "oak" : q < 0.7 ? "elm" : "birch") : G.fbm(x * 0.006 + 20, z * 0.006 + 7) > 0.2 ? "maple" : q < 0.35 ? "oak" : q < 0.6 ? "elm" : "birch"; else if (q > 0.978) k = ms ? "cactus" : mt ? (sz > 0.6 ? "dead" : "pine") : h < 5 ? "willow" : sz > 0.7 ? "maple" : "oak"; if (k === "rock" && (h > 32 && mt)) k = "snowrock";
- { const g2 = G.REGIONS.find((d) => Math.hypot(x - d.x, z - d.z) + (sz - 0.5) * 90 < d.r * 0.88); if (g2) { const n = G.fbm(x * 0.012 + 40, z * 0.012, 2), t = q < 0.05; k = { glass: q < 0.32 + n * 0.5 ? "shard" : t ? "rock" : null, caps: q < 0.34 + n * 0.5 ? "cap" : q > 0.93 ? "pine" : null, dunes: q < 0.05 ? "redrock" : q > 0.9 && n > 0 ? "palm" : q > 0.985 ? "cactus" : null, bloom: q < 0.34 + n * 0.7 ? "blossom" : q > 0.95 ? "birch" : null, ash: q < 0.16 ? "basalt" : q > 0.92 ? "burnt" : null, ice: q < 0.12 ? "ice" : q > 0.84 ? "snowpine" : q > 0.81 ? "snowrock" : null }[g2.id]; if (!k && q > 0.5 && q < 0.535) k = { glass: "geode", caps: "log", dunes: "ribs", ash: "vent", ice: "whale", bloom: "menhir" }[g2.id]; } else if (!k && q > 0.964 && h > 4) k = sz < 0.45 ? "log" : sz < 0.75 ? "menhir" : "stump"; }
+      if (q < 0.075) k = ms ? "redrock" : "rock"; else if (wood > 0.06 && q < 0.055 + S(0.06, 0.3, wood) * 0.85) k = mt ? (h > 30 ? "snowpine" : "pine") : ms ? (sz > 0.75 ? "dead" : "cactus") : h < 4.2 ? (sz > 0.5 ? "willow" : "elm") : fw ? (q < 0.45 ? "pine" : q < 0.6 ? "oak" : q < 0.68 ? "elm" : "birch") : G.fbm(x * 0.006 + 20, z * 0.006 + 7) > 0.24 ? "maple" : q < 0.42 ? "pine" : q < 0.58 ? "oak" : q < 0.68 ? "elm" : "birch"; else if (q > 0.978) k = ms ? "cactus" : mt ? (sz > 0.6 ? "dead" : "pine") : h < 5 ? "willow" : sz > 0.8 ? "maple" : sz > 0.4 ? "pine" : "oak"; if (k === "rock" && (h > 32 && mt)) k = "snowrock";
+ { const g2 = G.REGIONS.find((d) => Math.hypot(x - d.x, z - d.z) + (sz - 0.5) * 90 < d.r * 0.88); if (g2) { const n = G.fbm(x * 0.012 + 40, z * 0.012, 2), t = q < 0.05; k = { glass: q < 0.32 + n * 0.5 ? "shard" : t ? "rock" : null, caps: q < 0.34 + n * 0.5 ? "cap" : q > 0.93 ? "pine" : null, dunes: q < 0.05 ? "redrock" : q > 0.9 && n > 0 ? "palm" : q > 0.985 ? "cactus" : null, bloom: q < 0.34 + n * 0.7 ? "blossom" : q > 0.95 ? "birch" : null, ash: q < 0.16 ? "basalt" : q > 0.92 ? "burnt" : null, ice: q < 0.12 ? "ice" : q > 0.84 ? "snowpine" : q > 0.81 ? "snowrock" : null, storm: q < 0.1 ? "rock" : q < 0.2 + n * 0.5 ? (h > 44 ? "snowpine" : "pine") : q > 0.975 ? "dead" : null, fen: q < 0.12 + n * 0.3 ? "willow" : q > 0.9 ? "dead" : q > 0.87 ? "rock" : null, amber: q < 0.4 + n * 0.8 ? (sz > 0.55 ? "aspen" : sz > 0.3 ? "rowan" : "maple") : q > 0.95 ? "pine" : q > 0.92 ? "rock" : null, spring: q < 0.05 ? "rock" : q > 0.965 ? "dead" : q > 0.955 ? "pine" : null }[g2.id]; if (!k && q > 0.5 && q < 0.535) k = { glass: "geode", caps: "log", dunes: "ribs", ash: "vent", ice: "whale", bloom: "menhir", storm: "menhir", fen: "log", amber: "stump", spring: "mound" }[g2.id]; } else if (!k && q > 0.964 && h > 4) k = sz < 0.45 ? "log" : sz < 0.75 ? "menhir" : "stump"; }
       if (!k || G.REGIONS.some((d) => Math.hypot(x - d.spot.x, z - d.spot.z) < d.spot.r + 3)) continue;
       const s = k.includes("rock") ? 0.6 + sz * sz * 2.4 : FL.solid[k] ? 0.9 + r() * 0.7 : 0.85 + sz * 0.8, key = k + "|" + Math.floor(x / 192) + "|" + Math.floor(z / 192);
       const it = [x, h - 0.1, z, s, r() * 6.28]; (cells[key] ||= []).push(it); const at = Math.floor(x / 48) + "|" + Math.floor(z / 48); (spread[at] ||= []).push([k, it]);
@@ -240,9 +250,9 @@
     const layer = (geos, mat, shade, n) => { const o = {}; for (const k in geos) { const im = new T.InstancedMesh(geos[k].near || geos[k], mat, n); im.customDepthMaterial = shade; im.count = 0; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(im); o[k] = im; } return o; };
     const big = layer(kinds, FM.near, FM.shade, 700), low = layer(FL.small, FM.low, FM.lowShade, 260), tidy = (l) => { for (const k in l) l[k].count = 0; }, put = (im, [x, y, z, s, a]) => { if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m.compose(G.v3(x, y, z), q.setFromAxisAngle(up, a), G.v3(s, s, s))); };
     // What grows on the ground, square by square. The same square always grows the same things
-    const SOIL = { glass: ["shardlet", "shardlet", "pebbles", "bell"], caps: ["shrooms", "fern", "shrooms", "fern", "bell"], dunes: ["tuft", "tuft", "pebbles", "bones"], bloom: ["pinks", "rosebush", "daisy", "pinks", "hedge"], ash: ["embers", "embers", "tuft"], ice: ["pebbles", "shardlet"] }, squares = new Map(), square = (i, k) => {
+    const SOIL = { glass: ["shardlet", "shardlet", "pebbles", "bell"], caps: ["shrooms", "fern", "shrooms", "fern", "bell"], dunes: ["tuft", "tuft", "pebbles", "bones"], bloom: ["pinks", "rosebush", "daisy", "pinks", "hedge"], ash: ["embers", "embers", "tuft"], ice: ["pebbles", "shardlet"], storm: ["heather", "heather", "pebbles", "tuft"], fen: ["reed", "reed", "fern", "shrooms", "reed"], amber: ["goldfern", "goldfern", "shrooms", "bush", "tuft"], spring: ["pebbles", "tuft", "pebbles"] }, squares = new Map(), square = (i, k) => {
       const key = i * 9973 + k; let l = squares.get(key); if (l) return l; l = []; squares.set(key, l); if (squares.size > 4000) squares.clear(); const r = G.rng(((i * 73856093) ^ (k * 19349663)) >>> 0), n = 1 + Math.floor(r() * 4), cx = (i + 0.5) * 8, cz = (k + 0.5) * 8, reg = G.REGIONS.find((d) => Math.hypot(cx - d.x, cz - d.z) < d.r * 0.88), mood = G.fbm(cx * 0.02 + 5, cz * 0.02, 2);
-      for (let j = 0; j < n; j++) { const x = (i + r()) * 8, z = (k + r()) * 8, h = ground(x, z), p = r(), sz = r(), a = r() * 6.28; if (h < 1.1 || steep(x, z) > 0.75 || !clear(x, z)) continue; const mt = z < -290, ms = x < -320 && !mt; let pool = reg ? SOIL[reg.id] : h < 2.6 ? ["reed", "reed", "pebbles"] : ms ? ["tuft", "tuft", "pebbles", "poppy"] : mt ? (h > 28 ? ["pebbles"] : ["fern", "pebbles", "bell"]) : mood > 0.15 ? ["fern", "bush", "fern", "shrooms", "hedge"] : mood > -0.1 ? ["daisy", "bush", "poppy", "hedge", "daisy"] : ["poppy", "bell", "daisy", "bush"]; l.push([pool[Math.floor(p * pool.length)], [x, h - 0.03, z, 0.75 + sz * 0.7, a]]); } return l; };
+      for (let j = 0; j < n; j++) { const x = (i + r()) * 8, z = (k + r()) * 8, h = ground(x, z), p = r(), sz = r(), a = r() * 6.28; if (h < 1.1 || steep(x, z) > 0.75 || !clear(x, z)) continue; const mt = cold(x, z) > 0.72, ms = x < -320 && !mt; let pool = reg ? SOIL[reg.id] : h < 2.6 ? ["reed", "reed", "pebbles"] : ms ? ["tuft", "tuft", "pebbles", "poppy"] : mt ? (h > 28 ? ["pebbles"] : ["fern", "pebbles", "bell"]) : mood > 0.15 ? ["fern", "bush", "fern", "shrooms", "hedge"] : mood > -0.1 ? ["daisy", "bush", "poppy", "hedge", "daisy"] : ["poppy", "bell", "daisy", "bush"]; l.push([pool[Math.floor(p * pool.length)], [x, h - 0.03, z, 0.75 + sz * 0.7, a]]); } return l; };
     let px = 1e9, pz = 1e9; W.plant = (x, z, force) => { if (!force && Math.hypot(x - px, z - pz) < 7) return; px = x; pz = z; tidy(big); tidy(low); const R = FL.near + 8, i0 = Math.floor((x - R) / 48), i1 = Math.floor((x + R) / 48), k0 = Math.floor((z - R) / 48), k1 = Math.floor((z + R) / 48); for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) for (const [n, it] of spread[i + "|" + k] || []) if (Math.hypot(it[0] - x, it[2] - z) < R) put(big[n], it); if (!W.sparse) for (let i = Math.floor((x - 62) / 8); i <= Math.floor((x + 62) / 8); i++) for (let k = Math.floor((z - 62) / 8); k <= Math.floor((z + 62) / 8); k++) if (Math.hypot((i + 0.5) * 8 - x, (k + 0.5) * 8 - z) < 64) for (const [n, it] of square(i, k)) put(low[n], it); for (const l of [big, low]) for (const k in l) { l[k].visible = l[k].count > 0; l[k].instanceMatrix.needsUpdate = true; } };
   }
 
@@ -307,7 +317,7 @@
   const K = { top: C2(0x2a66b8), hor: C2(0xb3d0e2), dusk: C2(0xf0a066), dTop: C2(0x4b5f9e), nTop: C2(0x0a1230), nHor: C2(0x2a3f68), gTop: C2(0x1c1730), gHor: C2(0x57496a), sunDay: C2(0xfff0d2), sunLow: C2(0xffa050), moon: C2(0x8fa8e6) }, a1 = new T.Color(), a2 = new T.Color();
   let tick = 0;
   // Up here it snows, and never rains
-  W.white = (p) => { const q = G.regionAt(p.x, p.z); return q ? q.id === "ice" : p.z < -330 && p.y > 16; };
+  W.white = (p) => { const q = G.regionAt(p.x, p.z); return q ? q.id === "ice" || (q.id === "storm" && p.y > 62) : cold(p.x, p.z) > 0.9 && p.y > (p.z < -330 ? 16 : 40); };
   W.update = (dt, cam, focus) => {
     U.uTime.value += dt; U.uBlast.value.w *= Math.exp(-2.6 * dt); W.time = (W.time + dt / 1000) % 1;
     if ((tick += dt) > 0.1) { const f = 1 - Math.exp(-0.35 * tick), px = gTex.image.data; for (let i = 0; i < gloom.length; i++) { gloom[i] += (aim[i] - gloom[i]) * f; px[i] = gloom[i] * 255; } gTex.needsUpdate = true; tick = 0; }
@@ -330,8 +340,8 @@
     // Move the shadows in whole texels, or their edges crawl
     const t = (sun.shadow.camera.right * 2) / sun.shadow.mapSize.x, fx = Math.round(focus.x / t) * t, fz = Math.round(focus.z / t) * t; sun.target.position.set(fx, focus.y, fz); sun.position.set(fx, focus.y, fz).addScaledVector(U.uSun.value, 120);
     sky.position.copy(cam.position); water.position.set(cam.position.x, 0, cam.position.z); U.uCenter.value.copy(focus); U.uCam.value.copy(cam.position); U.uWho.value.copy(focus).setY(focus.y + 1.1).applyMatrix4(cam.matrixWorldInverse); if (G.mode === "title") U.uWho.value.z = 0; W.plant(focus.x, focus.z);
-    W.wet = G.damp(W.wet, S(0.5, 0.8, g), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under && !W.white(focus);
+    const loud = G.regionAt(focus.x, focus.z)?.id === "storm"; /* It never quite clears over the Fells */ W.wet = G.damp(W.wet, Math.max(S(0.5, 0.8, g), loud ? 0.62 : 0), 0.6, dt); rainLines.material.opacity = W.wet * 0.42; rainLines.visible = W.wet > 0.03 && !under && !W.white(focus);
     if (rainLines.visible) { const c = cam.position; drops.forEach((p, i) => { p[1] -= dt * 26; if (p[1] < -8) { p[0] = G.rand(-22, 22); p[2] = G.rand(-22, 22); p[1] += 30; } const o = i * 6, x = c.x + p[0], z = c.z + p[2]; rp[o] = x; rp[o + 1] = c.y + p[1]; rp[o + 2] = z; rp[o + 3] = x + 0.06; rp[o + 4] = c.y + p[1] + 0.65; rp[o + 5] = z; }); rg.attributes.position.needsUpdate = true; }
-    if (g > 0.72 && W.wet > 0.5 && Math.random() < dt * 0.05) { W.bolt = 1; G.audio.play("thunder"); }
+    if ((g > 0.72 || loud) && W.wet > 0.5 && Math.random() < dt * (loud ? 0.09 : 0.05)) { W.bolt = 1; G.audio.play("thunder"); }
   };
 })();

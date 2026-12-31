@@ -1,10 +1,10 @@
-// Ancient ruins all over the island, eight kinds of them (KIND). G.SITES in data.js says where each one stands, and courses.js builds them.
+// Ancient ruins all over the island, ten kinds of them (KIND). G.SITES in data.js says where each one stands, and courses.js builds them.
 "use strict";
 (() => {
   const U = Math, W = G.world, sp = W.space, ground = W.ground, X = (G.sites = {}), PI = U.PI, clamp = G.clamp;
   // Stone to suit the land it stands in: walls, then caps and columns
-  const TONE = { glass: [0x9a98b4, 0xb9b8d0], caps: [0x8f9a8a, 0xaeb7a0], dunes: [0xc49a66, 0xdfb982], bloom: [0xb09aa0, 0xd3bcc4], ash: [0x5f5862, 0x7d737f], ice: [0xa3b1bd, 0xc6d2da] };
-  X.tone = (x, z) => TONE[G.regionAt(x, z)?.id] || (x < -320 && z > -290 ? [0xb08a68, 0xcaa684] : [0xa09a92, 0xbab4a4]);
+  const TONE = { glass: [0x9a98b4, 0xb9b8d0], caps: [0x8f9a8a, 0xaeb7a0], dunes: [0xc49a66, 0xdfb982], bloom: [0xb09aa0, 0xd3bcc4], ash: [0x5f5862, 0x7d737f], ice: [0xa3b1bd, 0xc6d2da], storm: [0x737983, 0x949ba5], fen: [0x76806c, 0x949d85], amber: [0x988368, 0xbca482], spring: [0xaaa698, 0xcfcab8] };
+  X.tone = (x, z) => TONE[G.regionAt(x, z)?.id] || (x < -320 && W.cold(x, z) < 0.5 ? [0xb08a68, 0xcaa684] : [0xa09a92, 0xbab4a4]);
 
   // Tools for building at a spot, turned by quarter turns. Sizes and places are in the ruin's own directions, heights from its floor
   X.tools = (x0, z0, y, turn, L, ivy, [A, B]) => {
@@ -87,22 +87,39 @@
       for (let i = 0; i < 12; i++) for (const a of [-1.55, 0, 1.55]) if (r() < 0.8) K.block(a, -0.09, -9 + i * 2.4, 1.5, 0.3, 2.3, r() < 0.5 ? K.A : K.B, { rough: 0.06 }); o.gem(0, 12.8, 0); o.gem(0, 0, 9);
     },
   });
-  X.NAMES = { hall: "A ruined hall", aqueduct: "An old aqueduct", pyramid: "A stepped pyramid", rooms: "The ruins of a town", temple: "A ruined temple", theater: "An old theater", needles: "Standing needles", gate: "A great gate" };
+  Object.assign(KIND, {
+    // An old king's grave: great ribs of stone over a walled way in, and a door at the end that nobody has opened
+    barrow(K, o) {
+      const { r } = K; K.floor(9, 27, 0.08); for (const s of [-1, 1]) { K.wall(s * 6.6, -2, 4.2, 2.6, 22, { bh: 0.86, bw: 1.7, ivy: 2 }); K.wall(s * 7.4, -3, 2.8, 4.4, 17, { from: 2.4, ivy: 1 }); K.wall(s * 5.4, 11.4, 2, 5.2, 2, { flat: true }); K.block(s * 5.4, 5.6, 11.4, 2.4, 0.5, 2.4, K.B); K.block(s * 5.4, 6.4, 11.4, 1.1, 1.3, 1.1, K.A, { c: 0.2, spin: 0.78 }); }
+      const rib = (b, R, th, gone) => { const n = 15; for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * PI; if (gone && i > 5 && i < 10) continue; const w = th * (1.25 - U.sin(t) * 0.5); K.block(U.cos(t) * R, 4.3 + U.sin(t) * R * 1.06, b, w, (R * PI) / n + 0.05, w * 1.25, i % 2 ? K.A : K.B, { rz: t, rough: 0.05 }); if (i % 3 === 1 && !gone) K.block(U.cos(t) * (R + w * 0.75), 4.3 + U.sin(t) * (R * 1.06 + w * 0.75), b, w * 0.8, 0.3, 0.36, K.B, { rz: t }); } if (gone) K.rubble(0, b, 3, 16, 1.6); else K.solid(0, b, 5, 4.2 + R * 0.98, 4.3 + R * 1.06 + th * 0.4, th * 1.2); };
+      rib(7.4, 6.4, 1.25); rib(2.2, 6.4, 1.25, r() < 0.6); rib(-3, 6.4, 1.25); rib(-8.2, 6.4, 1.25);
+      // The door, with rings cut in it
+      K.wall(0, -12.6, 11, 9.4, 2, { flat: true, bh: 1, bw: 1.9 }); K.wall(0, -12.6, 7, 11.4, 1.8, { from: 9.3, flat: true }); K.block(0, 3, -11.5, 4.6, 5.8, 0.5, 0x4d4a50, { rough: 0.02 }); K.block(0, 6.2, -11.4, 5.4, 0.6, 0.7, K.B); for (const s of [-1, 1]) K.block(s * 2.6, 3, -11.4, 0.6, 5.8, 0.7, K.B); for (const [R, n] of [[1.75, 18], [1.2, 13], [0.65, 8]]) for (let i = 0; i < n; i++) { const t = (i / n) * PI * 2; K.block(U.cos(t) * R, 3.1 + U.sin(t) * R, -11.2, 0.22, (R * 6.283) / n - 0.03, 0.16, K.B, { rz: t }); } o.band(0, -11.2, 6.7, 3.4);
+      for (const s of [-1, 1]) { K.column(s * 3.1, -8.6, 2.2, 0.42); K.column(s * 3.1, 4.8, 2.2, 0.42, s > 0); } o.gem(0, 0.1, -8); o.gem(6.6, 2.6, 4); K.rubble(5, 13, 3, 12, 1.4);
+    },
+    // A ring of standing stones, some still carrying the ones laid across them
+    henge(K, o) {
+      const { r } = K, n = 10, R = 9.4, H = 4.6, gone = U.floor(r() * n), at = (i, q = R) => { const a = (i / n) * PI * 2; return [U.cos(a) * q, U.sin(a) * q, a]; }, down = (i) => { const k = (i + n) % n; return k === gone || k === (gone + 5) % n; }; for (let i = 0; i < n; i++) { const [a, b, t] = at(i); if (down(i)) { K.block(a * 0.9, 0.45, b * 0.9, 1.5, 0.95, 4.3, K.A, { spin: -t + 0.5, c: 0.2, rough: 0.1 }); K.solid(a * 0.9, b * 0.9, 2.6, -1, 0.9, 2.6); continue; } const m = 3; for (let j = 0; j < m; j++) K.block(a, (j + 0.5) * (H / m), b, 0.95 - j * 0.06, H / m + 0.02, 1.75 - j * 0.12, j % 2 ? K.B : K.A, { spin: -t, c: 0.14, rough: 0.1 }); K.solid(a, b, 1.4, -1, H, 1.4); if (!down(i + 1) && r() < 0.72) { const [c, d] = at(i + 1), q = at(i + 0.5, R * 0.955); K.block(q[0], H + 0.42, q[1], 1, 0.86, U.hypot(c - a, d - b) + 0.9, K.B, { spin: -q[2], c: 0.14, rough: 0.08 }); K.solid(q[0], q[1], 2.6, H, H + 0.85, 2.6); } }
+      // Five taller ones inside, and a slab in the middle
+      for (let i = 0; i < 5; i++) { const t = 0.9 + i * 1.1, a = U.cos(t) * 4.6, b = U.sin(t) * 4.6, h = 5.6 + r() * 1.6 - (i === 3 ? 3 : 0); for (let j = 0; j < 3; j++) K.block(a, (j + 0.5) * (h / 3), b, 0.85 - j * 0.1, h / 3 + 0.02, 1.25 - j * 0.14, K.A, { spin: -t, c: 0.16, rough: 0.1 }); K.solid(a, b, 1.1, -1, h, 1.1); if (i % 2 === 0) o.band(a, b, h * 0.45, 1.05); } K.block(0, 0.35, -0.6, 3.6, 0.7, 1.7, K.B, { c: 0.12, rough: 0.06, spin: 0.2 }); K.solid(0, -0.6, 3, -1, 0.7, 1.6); o.gem(0, 0.75, -0.6); K.rubble(6, 3, 2, 7, 1.2);
+    },
+  });
+  X.NAMES = { barrow: "An old king's grave", henge: "Standing stones", hall: "A ruined hall", aqueduct: "An old aqueduct", pyramid: "A stepped pyramid", rooms: "The ruins of a town", temple: "A ruined temple", theater: "An old theater", needles: "Standing needles", gate: "A great gate" };
 
-  // tools from courses.js: course, chestAt, isles, mats, r
-  X.build = ({ course, chestAt, isles, mats, r }) => {
+  // tools from courses.js: course, chestAt, chests, mats, r
+  X.build = ({ course, chestAt, chests, mats, r }) => {
     const later = []; G.SITES.forEach((s, i) => { s.y = ground(s.x, s.z); const c = course(s.x, s.z, (root, ticks, parts) => {
       const kit = G.kit({ sp, scene: root, ticks, r, ...mats([0xffd36b, 0x7ff3e0, 0xc48bff][i % 3]), top: 0, floor: () => {} }), L = parts.old, ivy = [], turn = i * 3 + 1, K = X.tools(s.x, s.z, s.y, s.kind === "aqueduct" ? turn & 1 ? 1 : 0 : turn, L, ivy, X.tone(s.x, s.z));
       const o = { y: s.y, gem: (a, h, b) => { const [x, z] = K.to(a, b); kit.gem(x, s.y + h, z); }, chest: (a, h, b) => { const [x, z] = K.to(a, b); later.push([root, ticks, x, s.y + h, z]); }, band: (a, b, h, w) => { const [x, z] = K.to(a, b); parts.push([G.geo.box(w * 1.02, 0.12, w * 1.02), 0xb48bff, x, s.y + h, z]); } };
       KIND[s.kind](K, o); if (ivy.length) G.ruin.ivy(ivy, root, i + 40); }); c.far = 620; s.root = c.root; });
     // Chests go last, so older saves still match theirs
-    X.chests = () => { for (const [root, ticks, x, y, z] of later) { const it = { x, z, y, lit: false }; isles.push(it); chestAt(root, ticks, x, y, z, it); } };
+    X.chests = () => { for (const [root, ticks, x, y, z] of later) { const it = { x, z, y, lit: false }; chests.push(it); chestAt(root, ticks, x, y, z, it); } };
   };
 
   // Something tall beside each old ring but the first, clear of the roads
   X.beside = (i, x, z, y, L, ivy, tone) => {
     const spots = []; for (let k = 0; k < 16; k++) { const a = k * 0.3927 + 0.2, px = x + U.cos(a) * 24, pz = z + U.sin(a) * 24; if (G.roads.dist(px, pz) > 6) spots.push([px, pz, a]); } const used = []; const far = () => { const q = spots.find((p) => used.every((v) => U.hypot(v[0] - p[0], v[1] - p[1]) > 14)); if (q) used.push(q); return q; };
-    const make = [null, ["arch", "arch", "posts"], ["posts", "needle", "arch", "needle"], ["pier", "pier", "posts"], ["arch", "needle", "posts", "arch"], ["needle", "pier", "needle", "posts", "needle"]][i] || [];
+    const make = [null, ["arch", "arch", "posts"], ["posts", "needle", "arch", "needle"], ["pier", "pier", "posts"], ["arch", "needle", "posts", "arch"], ["needle", "pier", "needle", "posts", "needle"], ["pier", "arch", "pier"], ["posts", "pier", "posts"], ["arch", "pier", "posts"], ["posts", "arch", "posts"]][i] || [];
     for (const kind of make) { const p = far(); if (!p) break; const K = X.tools(p[0], p[1], ground(p[0], p[1]), U.abs(U.cos(p[2])) > 0.7 ? 1 : 0, L, ivy, tone), { r } = K;
       if (kind === "arch") { const h = 6 + r() * 2.6; for (const s of [-1, 1]) K.wall(s * 2.9, 0, 1.4, h, 1.5, { flat: true, ivy: 1 }); K.arch(0, 0, h - 1.6, 2.2, 1.4, h + 1.8); K.wall(0, 0, 7.4, h + 2.5, 1.6, { from: h + 1.8 }); }
       else if (kind === "posts") { for (let q = -1; q <= 1; q++) K.column(q * 3, 0, q === 1 ? 3 : 8.4, 0.58, q === 1); K.wall(-1.5, 0, 4.3, 9.3, 1.1, { from: 8.4, flat: true }); }

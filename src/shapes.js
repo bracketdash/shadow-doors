@@ -20,12 +20,12 @@
 
   // ---- Surfaces: color, roughness, metal, grain. mix fades one color into another by where it is ----
   // The third number picks the fine detail: 1 weave, 2 grain, 3 strands, 4 skin, 5 scratches
-  const kinds = { skin: [0.55, 0, 0.4], cloth: [0.78, 0, 0.1], leather: [0.5, 0, 0.2], metal: [0.32, 0.55, 0.5], bone: [0.42, 0, 0.2], hair: [0.46, 0, 0.3], hide: [0.6, 0, 0.2], fur: [0.75, 0, 0.3], shell: [0.35, 0, 0], stone: [0.8, 0, 0], wet: [0.12, 0, 0], china: [0.22, 0, 0] };
+  const kinds = { skin: [0.55, 0, 0.4], cloth: [0.78, 0, 0.1], leather: [0.5, 0, 0.2], metal: [0.32, 0.55, 0.5], bone: [0.42, 0, 0.2], hair: [0.46, 0, 0.3], hide: [0.6, 0, 0.2], fur: [0.75, 0, 0.3], shell: [0.35, 0, 0], stone: [0.8, 0, 0], wet: [0.12, 0, 0], china: [0.22, 0, 0], ink: [0.36, 0, 0.6] };
   G.surf = (c, kind = "skin", c2, by) => ({ c, c2, by, s: kinds[kind] });
   const merge = G.merge; G.merge = (parts, body) => { if (!body) return merge(parts); const out = merge(parts.map(([geo, c, ...p]) => [geo, c.s ? c.c : c, ...p])), P = out.attributes.position.array, C = out.attributes.color.array, S = new Float32Array(P.length), a = new T.Color(), b = new T.Color(); let i = 0; for (const [geo, c] of parts) { const n = geo.index ? geo.index.count : geo.attributes.position.count, s = c.s || kinds.skin; if (c.by) { a.set(c.c); b.set(c.c2); } for (let k = 0; k < n; k++, i++) { const o = i * 3; S[o] = s[0]; S[o + 1] = s[1]; S[o + 2] = geo.flat ? 1 : s[2]; if (c.by) { const w = G.clamp(c.by(P[o], P[o + 1], P[o + 2], geo.sh ? geo.sh[geo.index ? geo.index.array[k] : k] : 0)); C[o] = G.lerp(a.r, b.r, w); C[o + 1] = G.lerp(a.g, b.g, w); C[o + 2] = G.lerp(a.b, b.b, w); } } } out.setAttribute("surf", new T.BufferAttribute(S, 3)); return body === "raw" ? out : G.light.slim(out); };
   // Like a painted toy: clean color, soft light, a gentle shine, and never black in the shade
   G.air = { rimC: { value: new T.Color(0) }, rimD: { value: G.v3(0, 1, 0) }, now: { value: 0 } }; // Outside, the sun draws a bright edge round everyone
-  // Shades get more: worn hide with cracks that glow, scuffed armor, and feet that sink into shadow. foot is how high the ground is
+  // Shades get more: smooth black ink with light round the edges, stone with cracks that glow, scuffed armor, and feet that sink into shadow. foot is how high the ground is
   G.anim.skin = (rim = 0xbfd8ff, power = 0.35, shade = false) => {
     const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), u = (m.userData.u = { rim: { value: new T.Color(rim).multiplyScalar(power) }, flash: { value: 0 }, fade: { value: new T.Color(0xffffff) }, foot: { value: 0 }, vein: { value: new T.Color(rim) }, tall: { value: 1 }, ...G.anim.loose() }); if (shade) m.defines = { ...m.defines, SHADE: 1 };
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u, G.air);
@@ -35,7 +35,7 @@
         float kd=vS.z*10., far=clamp(1.4-length(fwidth(vO))*430.,0.,1.), broad=ns(vO*26.), bmp=0.; if(kd<.5||kd>5.5) bmp=0.; else if(kd<1.5){ bmp=(sin(vO.x*900.)*sin(vO.y*900.+vO.z*700.))*.5; diffuseColor.rgb*=.93+.13*broad+bmp*.05*far; } else if(kd<2.5){ bmp=ns(vO*210.)*1.6; float worn=smoothstep(.55,.8,ns(vO*38.)); diffuseColor.rgb*=.84+.26*broad; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.012,worn*.45); } else if(kd<3.5){ bmp=ns(vO*vec3(260.,70.,90.))*1.5; diffuseColor.rgb*=.86+.26*ns(vO*vec3(190.,50.,60.)); } else if(kd<4.5){ diffuseColor.rgb*=.985+.03*broad; } else { bmp=ns(vO*vec3(300.,60.,300.))*.5; diffuseColor.rgb*=.82+.3*broad; }
         #ifdef SHADE
         { float px=length(fwidth(vO)), nr=clamp(1.7-px*55.,0.,1.), hide=max(step(3.5,kd)*step(kd,4.5),step(kd,.01)*step(.7,vS.x)), plate=step(4.5,kd)*step(kd,5.5)+step(kd,.01)*step(vS.x,.3); vec3 q=vO*tall;
-          if(kd<9.){ float bl=ns(q*8.+3.), fine=ns(q*34.), l0=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l0)*vec3(.82,.74,1.05),diffuseColor.rgb,.84)*(.52+.42*bl+.3*(fine-.5)*nr);
+          if(kd<5.6){ float bl=ns(q*8.+3.), fine=ns(q*34.), l0=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l0)*vec3(.82,.74,1.05),diffuseColor.rgb,.84)*(.52+.42*bl+.3*(fine-.5)*nr);
             float line=abs(ns(q*vec3(11.,9.,11.)+7.)-.5), line2=abs(ns(q*vec3(23.,19.,23.)+1.)-.5), crk=(1.-smoothstep(.008,.05,line))*nr; float fcrk=(1.-smoothstep(.0,.06,line2))*nr;
             float pale=1.-.7*smoothstep(.45,.8,l0); diffuseColor.rgb*=1.-hide*(.6*crk+.22*fcrk)*pale; bm2=hide*(fine*.7-crk-fcrk*.3); lit2=hide*pale*nr*(1.-smoothstep(.0,.03,line))*smoothstep(.46,.62,ns(q*3.1+11.))*(.6+.4*sin(now*2.2+q.y*6.+q.x*3.));
             float sc=smoothstep(.72,.8,ns(vec3(q.x*5.+q.y*31.,q.y*4.-q.x*26.,q.z*9.)))*nr, dent=ns(q*13.+5.); diffuseColor.rgb*=1.+plate*(sc*.7-.25*dent); bm2+=plate*(dent*1.6+sc*.4); }
@@ -52,7 +52,7 @@
         if(kd>3.5&&kd<4.5) outgoingLight+=diffuseColor.rgb*vec3(.3,.07,.04)*(.35+fr); if(kd>2.5&&kd<3.5) outgoingLight+=diffuseColor.rgb*pow(clamp(1.-abs(up-.45)*2.6,0.,1.),2.)*.55; if(kd>.5&&kd<1.5) outgoingLight+=diffuseColor.rgb*fr*.5;
         outgoingLight+=rim*smoothstep(.1,.9,fr)*(.25+.75*smoothstep(-.4,.6,up))*.8; outgoingLight+=rimC*(.35+diffuseColor.rgb)*pow(clamp(1.-dot(normal,vd),0.,1.),2.2)*smoothstep(-.15,.75,dot(normal,rimD))*1.1; 
         #ifdef SHADE
-        outgoingLight+=vein*vein*lit2*1.7*(1.-sink); outgoingLight+=vec3(.2,.06,.42)*sink*fr*1.1;
+        outgoingLight+=vein*vein*lit2*1.7*(1.-sink); if(kd>5.6){ float ed=1.-clamp(dot(normal,vd),0.,1.); outgoingLight+=vein*(.004+.09*ed*ed*ed)+vein*vein*.45*smoothstep(.62,1.,ed)*(.75+.25*sin(now*1.7+vO.y*tall*5.)); } outgoingLight+=vec3(.2,.06,.42)*sink*fr*1.1;
         #endif
         outgoingLight=mix(outgoingLight,fade*1.05,flash);\n#include <opaque_fragment>`); };
     return m;

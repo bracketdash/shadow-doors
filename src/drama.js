@@ -41,6 +41,8 @@
     { on: ["That bar was holding my door shut.", "Put it down, and go home."], mid: ["You swing it like a broom.", "Enough. I've work to do."] },
     { on: ["Eight. Do you know how long a good door takes?", "Every one you shut, I hear him less."], mid: ["Leave them open!", "He's only lost. He's only lost."] },
     { on: ["Listen. He's just behind me.", "If that isn't my Tam, I don't want to know."], mid: ["Don't you touch that door!", "He said Papa. You didn't hear him say it."] }];
+  // The third visit falls between the second fight and the last
+  LINES[2.5] = { on: ["Twelve. You don't even stop to look at them.", "I made every one with a handle he could reach."], mid: ["I'm so close. Can't you hear him?", "He'd be twelve this spring. Twelve!"] };
   D.boss = (e, n, done) => {
     const d = G.v3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z).normalize(), at = e.pos.clone(), eye = at.clone().add(G.v3(0, 1.62, 0)), feet = at.clone().add(G.v3(0, 0.3, 0)), c = M.enter["boss" + n], w = LINES[n]; e.yaw = U.atan2(-d.x, -d.z);
     const go = (from) => () => { e.act = null; e.react = { kind: "enter", clip: c, t: from * c.dur, dur: c.dur }; e.rig.cut(0); }, near2 = clear(eye, [near(at, d, 0.32, 1.9, 1.5), near(at, d, -0.32, 1.9, 1.5), near(at, d, 0, 2.4, 1.6)]), wide = clear(eye, [near(at, d, 0.7, 5.4, 0.7), near(at, d, -0.7, 5.4, 0.7), near(at, d, 0.2, 5, 1.6)]), shoulder = clear(eye, [P.pos.clone().addScaledVector(d, 2.1).add(spin(d, 1.57).multiplyScalar(0.9)).add(G.v3(0, 1.75, 0)), near(at, d, 0, 6, 2)]);
@@ -50,16 +52,19 @@
       1: () => [{ secs: 1.4, pos: clear(feet, [near(at, d, 0.4, 1.5, 0.35), near(at, d, -0.4, 1.5, 0.35)]), look: feet, end: eye, text: w.on[0], go: go(0), rise: 0.7 }, { secs: 1.75, pos: near2, look: eye, text: w.on[1], roll: 0.04, zoom: 0.12, tick: hit(0.82, slam), t0: 1.4 }],
       // Down out of the sky
       2: () => [{ secs: 1.35, pos: wide, look: at.clone().add(G.v3(0, 0.9, 0)), text: w.on[0], roll: -0.07, go: go(0), tick(t, was) { const k = U.min(1, t / 0.7); e.pos.y = at.y + 11 * (1 - k * k); e.vel.y = 0; if (was < 0.7 && t >= 0.7) slam(); }, t0: 0 }, { secs: 1.6, pos: near2, look: eye, text: w.on[1], roll: 0.05, zoom: 0.14, go() { e.pos.y = at.y; } }],
+      // Already there, sitting on the ground. He gets up as if it hurt
+      2.5: () => [{ secs: 2, pos: near2, look: at.clone().add(G.v3(0, 0.9, 0)), end: eye, text: w.on[0], go: go(0), rise: 1.8 }, { secs: 1.7, pos: wide, look: at.clone().add(G.v3(0, 1, 0)), text: w.on[1], roll: -0.06, zoom: 0.1, tick: hit(0.78, slam), t0: 2 }],
       // His back turned. He knew you'd come
       3: () => [{ secs: 1.7, pos: shoulder, look: eye, text: w.on[0], zoom: 0.12, go: go(0) }, { secs: 1.5, pos: near2, look: eye, text: w.on[1], zoom: 0.14, roll: 0.03 }, { secs: 1.35, pos: wide, look: eye, roll: -0.09, go() { G.hud.place("The Doorwright", "He won't leave this door"); G.audio.play("open"); for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.5; G.foes.portal(near(at, d.clone().negate(), a, 3.4, 1.6 + (i % 2) * 0.8), 1.7, 1.5); } }, tick: hit(0.86, slam), t0: 3.2 }],
     }[n]();
     for (const q of shots) if (q.t0 !== undefined && q.tick && q.tick.length === 3) { const f = q.tick, t0 = q.t0; q.tick = (t, was) => f(t, was, t0); }
-    if (n < 3) G.hud.place("The Doorwright", n === 1 ? "He's come to stop you" : "He's back, and stronger"); D.stage(e, shots, () => { e.pos.y = U.max(at.y, e.pos.y > at.y + 0.5 ? at.y : e.pos.y); e.vel.set(0, 0, 0); e.react = null; e.rig.cut(0.2); done(); });
+    if (n < 3) G.hud.place("The Doorwright", n === 1 ? "He's come to stop you" : n === 2 ? "He's back, and stronger" : "He hasn't slept"); D.stage(e, shots, () => { e.pos.y = U.max(at.y, e.pos.y > at.y + 0.5 ? at.y : e.pos.y); e.vel.set(0, 0, 0); e.react = null; e.rig.cut(0.2); done(); });
   };
   D.turn = (e) => { const l = LINES[e.stage || 1].mid; D.line(l[(e.said = (e.said ?? -1) + 1) % l.length]); D.impact(0xff4d6d); };
 
   // ---- Great keys out of the sky. Each one marks the ground first ----
   let keyGeo = null; const key = () => (keyGeo ||= G.merge([[G.geo.cyl(0.07, 0.05, 1.9, 10), G.surf(0xb98a3e, "metal"), 0, 0.95, 0], [G.geo.ring(0.24, 0.06, 20), G.surf(0xb98a3e, "metal"), 0, 2.1, 0], [G.geo.box(0.36, 0.1, 0.08), G.surf(0x8a5a22, "metal"), 0.18, 0.2, 0], [G.geo.box(0.26, 0.1, 0.08), G.surf(0x8a5a22, "metal"), 0.14, 0.42, 0]], true)), brass = G.anim.skin(0xffc070, 0.3);
+  D.key = () => new THREE.Mesh(key(), brass);
   D.rain = (e, n) => { for (let i = 0; i < n; i++) { let wait = i * 0.3, m = null, r = null, hit = false, at = null; const all = wait + 1.5; const holder = new THREE.Group(); G.actors.add(holder); F.add(holder, all, (k, dt) => {
     if ((wait -= dt) > 0) return; if (!m) { at = P.pos.clone().add(G.v3(P.vel.x, 0, P.vel.z).multiplyScalar(i % 2 ? 0.45 : 0)); if (i % 3 === 2) at.add(G.v3(G.rand(-2.4, 2.4), 0, G.rand(-2.4, 2.4))); at.y = G.foes.floorAt(at.x, at.z, P.pos.y + 0.3); if (at.y < P.pos.y - 5) at.y = P.pos.y; r = new THREE.Mesh(G.geo.ring(1, 0.05, 40), G.glow(0xff4d6d)); r.rotation.x = 1.57; r.position.copy(at).setY(at.y + 0.08); m = new THREE.Mesh(key(), brass); m.scale.setScalar(1.3); holder.add(r, m); G.audio.play("tell", at); }
     const t = -wait, q = U.min(1, t / 0.72); r.scale.set(1.45 * (1.5 - q * 0.5), 1.45 * (1.5 - q * 0.5), 3); m.visible = q > 0.35; m.position.copy(at).setY(at.y - 0.3 + 16 * U.max(0, 1 - ((q - 0.35) / 0.65) ** 2)); m.rotation.y += dt * 12 * (q < 1); if (q >= 1 && !hit) { hit = true; r.visible = false; F.crack(at, 1.8, 0xff4d6d); F.puff(at, { n: 14, color: 0x6a5a69, dark: 0.8, speed: 6, size: 0.45 }); F.shake = U.max(F.shake, 0.35); G.audio.play("thump", at); if (e && !e.gone && G.flat(P.pos, at) < 1.55 && P.pos.y < at.y + 1.6 && P.pos.y > at.y - 1.5) P.hurt(15 * e.power, at, 6, 5); } if (t > 1.1) m.position.y -= (t - 1.1) * 9;
