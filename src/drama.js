@@ -17,14 +17,16 @@
   };
 
   // ---- Words under the picture ----
-  const box = () => $("#scene"), show = (text, secs, bars) => { const b = box(), p = b.querySelector("p"); b.classList.add("on"); b.classList.toggle("free", !bars); p.textContent = text; p.getAnimations().forEach((a) => a.cancel()); p.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], { duration: secs * 1000, fill: "forwards" }); };
+  const box = () => $("#scene"), show = (text, secs, bars) => { const b = box(), p = b.querySelector("p"); b.classList.add("on"); b.classList.toggle("free", !bars); p.textContent = text; p.getAnimations().forEach((a) => a.cancel()); p.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], { duration: G.words(secs * 1000), fill: "forwards" }); };
   const hush = () => { say = null; if (!G.scenes.on) box().classList.remove("on", "free"); };
-  D.line = (text, secs = 2.8) => { if (cut || G.scenes.on) return; show(text, secs, false); say = { t: secs }; };
+  D.line = (text, secs = 2.8) => { if (cut || G.scenes.on) return; show(text, secs, false); say = { t: G.words(secs) }; };
 
   // ---- Shots: { secs, pos, look, to, end, text, go, tick } in the middle of play. Rowan waits, and so does everything but the star ----
   D.stage = (star, shots, done) => { D.drop(); cut = { star, shots, i: -1, t: 0, done }; star.star = true; star.lit = 0; star.rig.flash(0); /* Not white from a blow, all through its big moment */ D.hold = true; P.safe = U.max(P.safe, 0.5); P.act = null; step(); };
   const step = () => { const s = cut, q = s.shots[++s.i]; if (!q) return over(); s.t = 0; C.snap = true; C.look = q.look.clone(); C.roll = q.roll || 0; q.go?.(); if (q.text) show(q.text, q.secs, true); else { box().classList.add("on"); box().classList.remove("free"); box().querySelector("p").textContent = ""; } };
   const over = () => { const s = cut; if (!s) return; cut = null; s.star.star = false; D.hold = false; C.scene = C.look = null; C.snap = true; C.roll = 0; hush(); P.safe = U.max(P.safe, 0.6); I.eat(); s.done?.(); };
+  // Reading speed: an entrance and whoever's making it run slower or faster together, so a blow still lands on its moment. One with nothing to read is never slowed
+  D.rate = () => (cut ? 1 / (cut.shots[cut.i]?.text ? G.words() : U.min(1, G.words())) : 1);
   // Somewhere the camera can see it from
   const clear = (look, l, also) => { for (const p of l) { p.y = U.max(p.y, (G.space.outside ? G.world.ground(p.x, p.z) : -99) + 0.35, G.foes.floorAt(p.x, p.z, look.y) + 0.25); if (!G.cast(look, p, G.space) && !also?.some((q) => G.cast(q, p, G.space))) return p; } if (also) return clear(look, l); const h = G.cast(look, l[0], G.space), q = look.clone().lerp(l[0], U.max(0.25, (h?.t ?? 1) - 0.12)); return q; };
   const spin = (d, a) => G.v3(d.x * U.cos(a) + d.z * U.sin(a), 0, d.z * U.cos(a) - d.x * U.sin(a)), near = (p, d, a, l, y) => p.clone().addScaledVector(spin(d, a), l).add(G.v3(0, y, 0));
@@ -97,7 +99,7 @@
   D.step = (dt) => {
     rest -= dt; if (say && (say.t -= dt) <= 0) hush();
     if (cut) {
-      const s = cut, q = s.shots[s.i], was = s.t; s.t += dt; P.safe = U.max(P.safe, 0.3); if (s.star.gone || s.star.sp !== G.space) return over(); const f = box().querySelector("span"), foot = `${G.pads.btn("a", true)} Skip`; if (f._h !== foot) f.innerHTML = f._h = foot;
+      const s = cut, q = s.shots[s.i], was = s.t; s.t += dt * D.rate(); P.safe = U.max(P.safe, 0.3); if (s.star.gone || s.star.sp !== G.space) return over(); const f = box().querySelector("span"), foot = `${G.pads.btn("a", true)} Skip`; if (f._h !== foot) f.innerHTML = f._h = foot;
       if ((s.i || s.t > 0.6) && ["a", "b", "x", "y"].some((k) => I.hit[k])) { I.eat(); return over(); } I.move.x = I.move.y = 0; I.eat(); q.tick?.(s.t, was); if (cut !== s) return; const k = G.clamp(s.t / (q.rise || q.secs)), e = k * k * (3 - 2 * k), look = q.end ? q.look.clone().lerp(q.end, e) : q.look, pos = q.zoom ? q.pos.clone().lerp(look, q.zoom * (s.t / q.secs)) : q.pos.clone(); if (q.end) pos.y += (q.end.y - q.look.y) * e * 0.7; C.scene = { pos, look }; C.snap = true; C.look = look.clone(); if (s.t >= q.secs) step(); return;
     }
     if (D.on) {

@@ -87,6 +87,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. On Hard they take about half as much again, and shades wait less. Shades take the same number of hits to beat on all three.
 - When you're knocked out, the screen says what got you and how to beat it. After three in a row it offers an easier setting.
 - **Settings**, Game speed slows everything down, to as little as 60%. Shade outlines draws a bright edge round every shade, if they're hard to make out.
+- **Settings**, Reading speed is how long messages, captions and short scenes stay up. Fast is how the game starts out, Normal keeps them up over half as long again, and Rapid clears them in about half the time, for speed runs. Anything that waits for a button still waits.
 - Settings also has larger text, look speed, softer screen flashes (which also turns off the black-and-white frames on the biggest hits), shouts and grunts on or off, less camera shake, and a switch for the camera following by itself.
 - The game saves by itself. "Saved" shows at the bottom left when it does. It keeps a second copy from a few minutes before, and uses that if the first can't be read.
 

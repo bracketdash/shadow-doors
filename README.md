@@ -44,7 +44,7 @@ These are the Xbox names. The game shows the right ones for your controller.
 - **Dodge late.** Dodge just before a hit lands and the shades slow right down.
 - **Speed is strength.** A blow at a sprint hits much harder.
 - **Not every door is on the map.** If the land goes dark under black clouds, go in and follow the knocking.
-- **Too hard, or too easy?** Change the difficulty in **Settings**, where you can also set up the buttons, make the text larger, slow the game down, draw bright edges round the shades, and soften the flashes.
+- **Too hard, or too easy?** Change the difficulty in **Settings**, where you can also set up the buttons, make the text larger or stay up longer, slow the game down, draw bright edges round the shades, and soften the flashes.
 - **Running slowly?** Set Picture to Fast in **Settings**.
 
 ## Want to know more?

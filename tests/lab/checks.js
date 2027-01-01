@@ -1,7 +1,7 @@
 // Every check in tests/, each on a fresh page, several at once: node tests/lab/checks.js [--in=firefox] [--only=debug,story]
 "use strict";
 const L = require("./lab"), a = L.args();
-const LIST = [["debug"], ["story"], ["towns"], ["waves"], ["feel"], ["drama"], ["wright"], ["rings"], ["bugs"], ["herds"], ["ruins"], ["arts"], ["locals"], ["glide"], ["spiral"], ["force"], ["pads"], ["quiet"], ["jumps"], ["escape", "jumps"], ["slides", "jumps"], ["dances"], ["levels"], ["hearing"], ["hum", "hearing"], ["recorder"], ["polish"], ["touchTest", "touch", "?touch"], ["checks"], ["news"], ["reach"], ["lesson"]];
+const LIST = [["debug"], ["story"], ["towns"], ["waves"], ["feel"], ["drama"], ["wright"], ["rings"], ["bugs"], ["herds"], ["ruins"], ["arts"], ["locals"], ["glide"], ["spiral"], ["force"], ["pads"], ["quiet"], ["jumps"], ["escape", "jumps"], ["slides", "jumps"], ["dances"], ["levels"], ["hearing"], ["hum", "hearing"], ["reading"], ["recorder"], ["polish"], ["touchTest", "touch", "?touch"], ["checks"], ["news"], ["reach"], ["lesson"]];
 (async () => {
   const s = await L.serve(), b = await L.browser(a.in), t0 = Date.now(), only = a.only && String(a.only).split(","); let bad = 0;
   await L.pool(LIST.filter(([n]) => (!only || only.includes(n)) && !(a.in && a.in !== "chromium" && ["hearing", "hum"].includes(n) /* Only Chrome can listen faster than it plays */)).map(([name, file, query]) => async () => {
