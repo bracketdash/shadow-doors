@@ -97,7 +97,7 @@
   // ---- Beaten. He's a man, so he doesn't burst: he gets up, opens a door of his own and goes through it. The last time, he can't get up ----
   const OFF = { 1: "Not yet. I can't stop yet.", 2: "You don't know what you're shutting him out of.", 2.5: "There's still one more door. He's behind it. He has to be." };
   let fallen = null, slow = 0; D.down = (e) => { if (e.down) return; e.down = e.beaten = e.safe = true; e.finishing = e.star = false; e.act = null; e.state = "live"; e.vel.set(0, 0, 0); e.react = { kind: "kneel", clip: M.react.kneel[0], t: 0, dur: 99 }; e.rig.cut(0.1); fallen = e; slow = 0; G.slowT = 0.5; C.last = 0.75; };
-  const seen = (on) => { D.alone = !on; P.rig.root.visible = P.rig.weapon.visible = on; }; // He'd fill the picture in a close-up of someone he's standing next to
+  const seen = D.seen = (on) => { D.alone = !on; P.rig.root.visible = P.rig.weapon.visible = on; }; // He'd fill the picture in a close-up of someone he's standing next to
   // Which way is open, for a few running steps and a door at the end of them
   const wayOut = (e, d) => { for (const l of [4, 3, 2.2]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) { const f = spin(d, U.PI + a), p = e.pos.clone().addScaledVector(f, l), y = G.foes.floorAt(p.x, p.z, e.pos.y + 0.6), m = e.pos.clone().addScaledVector(f, l / 2); if (U.abs(y - e.pos.y) < 0.7 && U.abs(G.foes.floorAt(m.x, m.z, e.pos.y + 0.6) - e.pos.y) < 0.7 && !G.cast(e.pos.clone().setY(e.pos.y + 0.9), p.clone().setY(y + 0.9).addScaledVector(f, 0.6), G.space)) return [f, l, y]; } return [spin(d, U.PI), 2.2, e.pos.y]; };
   const play = (e, clip) => { e.act = null; e.react = { kind: "enter", clip, t: 0, dur: clip.dur + 9 }; e.rig.cut(0.12); };
