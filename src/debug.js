@@ -40,7 +40,7 @@
     { name: "The voice", say: "What's been asking for doors", n: 13, v: 3, w: 3, done: () => S.sealed() > 13, then: () => G.scenes.after(3, () => {}) },
     { name: "The First Door opens", say: "All sixteen shut", n: 16, v: 3, w: 3, done: () => S.final === "sealed", then: () => G.scenes.lastDoor(() => W.refresh()) },
     { name: "The last fight", say: "In the room at the end", n: 16, v: 3, w: 3, done: () => S.final === "sealed", then: () => { G.temple.enter(G.LAST); G.temple.last(); } },
-    { name: "The ending", say: "The last door shuts", n: 16, v: 3, w: 3, done: () => S.final === "sealed", then: () => S.seal(G.LAST) },
+    { name: "The ending", say: "The last door shuts", n: 16, v: 3, w: 3, done: () => S.final === "sealed", then: () => shut(G.LAST) },
   ]);
   let match = true; const jump = (m) => { edit(`Went to: ${m.name}`, (d) => {
     const shut = new Set(ORDER.slice(0, m.n)); G.DOORS.forEach((q, i) => { d.doors[i] = shut.has(i) ? "sealed" : q.wave <= m.w ? "open" : "dormant"; d.found[i] = +(shut.has(i) || (q.wave <= m.w && q.loud)); }); d.visits = m.v; d.final = m.n === 16 ? "open" : "hidden"; d.mark = null; d.spot = [G.START.x, W.ground(G.START.x, G.START.z) + 0.05, G.START.z]; d.yaw = 0.35;
@@ -60,7 +60,8 @@
   const goDoor = (q) => travel(q.name, q.x, q.z + 7, 0);
   const enter = (q) => { if (q.state !== "open") { if (q.final) allDoors("Shut all sixteen", "sealed"); else setDoor(q, "open"); if (q.final && S.final !== "open") edit("Opened the First Door", (d) => { d.final = "open"; }); } else ready(); S.save(); X.close(); G.temple.enter(q); };
   // The way it goes when he does it himself: the card, the dance, and whatever the story has next
-  const finish = () => { keep(); ready(); const g = S.near(), q = g?.door || g; if (!q) return say("There's no open door to shut"); if (S.boss()) return say("Not with the Doorwright here"); remember(`Shut the ${q.name.replace("The ", "")}`, snap()); if (G.space.outside) place(q.x, q.z + 7, 0); X.close(); S.seal(q); };
+  const shut = (q) => { if (G.space.outside) { G.hud.fade(); G.clearShots(); P.fold(); G.temple.out(q); W.settle(); } S.seal(q); };
+  const finish = () => { keep(); ready(); const g = G.space.door || S.near(), q = g?.door || g; if (!q) return say("There's no open door to shut"); if (S.boss()) return say("Not with the Doorwright here"); remember(`Shut the ${q.name.replace("The ", "")}`, snap()); X.close(); shut(q); };
   const rooms = () => G.space.rooms || [], beat = () => { let n = 0; for (const e of [...G.space.enemies]) { if (e.gone || e.beaten) continue; n++; if (e.boss) { e.talk = false; e.hp = 0; G.foes.onBoss(e); } else G.foes.banish(e); } return n; };
   // The room he's in finishes by itself once nothing more is coming
   const clearRoom = () => { ready(); const l = rooms().filter((q) => q.on); beat(); if (S.boss()) return say("He's beaten. Finish him"); for (const q of l) q.wave = 998; say(l.length ? "This room is clear" : "No fight going on in here"); };

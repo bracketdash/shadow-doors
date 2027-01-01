@@ -71,7 +71,9 @@
   G.PRACTICE = { id: "practice", name: "The Gauntlet", i: 7, practice: true, state: "open" };
   G.temple = {
     enter(door) { G.hud.fade(); G.audio.play("warp"); const sp = make(door); G.setSpace(sp); P.put(sp.start.x, sp.start.y, sp.start.z, 0); if (!door.tutorial) G.hud.place(door.name, door.practice ? "They keep coming. Pause to leave." : ""); I.eat(); },
-    leave() { const d = G.space.door; if (!d) return; G.hud.fade(); G.setSpace(G.world.space); P.put(d.x, d.y + 0.8, d.z + 3.2, U.PI); I.eat(); },
+    leave() { const d = G.space.door; if (!d) return; G.hud.fade(); G.setSpace(G.world.space); G.temple.out(d); I.eat(); },
+    // Where he comes out: on the step, with the door behind him
+    out(d) { P.put(d.x, d.y + 0.8, d.z + 3.2, U.PI); },
   };
   // Fall to the Doorwright and you start again at his room, not back at the door
   G.temple.last = () => { const sp = G.space, q = sp.rooms.at(-1); for (const x of sp.rooms) if (x !== q) x.done = true; sp.check = { ...q.entry }; sp.killY = q.entry.y - 16; P.put(q.entry.x, q.entry.y + 0.05, q.entry.z, 0); };
