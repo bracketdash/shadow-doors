@@ -2,7 +2,7 @@
 
 **Play it now: https://bracketdash.github.io/shadow-doors/**
 
-![Shades closing in as villagers run for home](screenshot.jpg)
+![Rowan brings his staff down as five Shades close in around him](screenshot.jpg)
 
 A free 3D action game that runs in your browser. One night, doors to the shadow realm open all over a quiet island. Shades pour out, dark clouds roll in, and people run for their homes. You're Rowan, who has found a strange old staff washed up by the sea. It alone can send the Shades back and seal the doors behind them.
 

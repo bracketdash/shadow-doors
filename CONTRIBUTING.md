@@ -18,7 +18,7 @@ To try your own copy on a phone, put the computer and phone on the same Wi-Fi, r
 
 The short scenes (`src/scenes.js`) and what the Doorwright says (`LINES` in `src/drama.js`) tell all of that by themselves, a line or two at a time. The villagers (`src/towns.js`), the carved stones (`src/stones.js`) and the Journal (`CHAPTERS` in `src/menu.js`) add to it, and nobody has to find them. What's left open on purpose: what the thing behind the door is, and whether the staff chose Rowan.
 
-Scenes play when a village wakes up, at six, ten and fourteen doors, after each of the Doorwright's visits, and when Rowan gets something new. Any button skips one. They wait until he's standing still with nobody to fight. Other doors bring only a voice (`HEARD` in `src/story.js`).
+Scenes play when a village wakes up, at six, ten and fourteen doors, after each of the Doorwright's visits, and when Rowan gets something new. Any button skips one. They come at two moments only, when a door has just shut and when the Doorwright has just been driven off: Rowan dances, everything that's due plays as one piece (`S.beat` and `program` in `src/story.js`), and then he's let go. A new scene goes in `program`, not on a timer. Other doors bring only a voice (`HEARD` in `src/story.js`).
 
 ## How it works
 
@@ -102,7 +102,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/reading.js` (after `bot.js`): `await reading()` times messages, scenes, entrances and voices at each reading speed.
 - `tests/wright.js` (after `bot.js`): `await wright()` checks that each thing the Doorwright builds hits whoever stands still, misses whoever moves, and is gone afterwards. `tests/rings.js` (after `bot.js`): `await rings()` finds, loses and wins every trial, plays every side story, and checks what each ring does.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
-- `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
+- `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `await beats()` shuts all sixteen doors and checks that no scene starts while you're playing. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
 - `tests/polish.js` (after `bot.js`): `await polish()` checks photo mode, being knocked out, the record, game speed, outlines, and some 200 damaged saves. `tests/recorder.js`: `recorder()` checks what F8 keeps.
 - `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
