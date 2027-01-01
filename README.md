@@ -9,6 +9,7 @@ A free 3D action game that runs in your browser. One night, doors to the shadow 
 - **Fast staff fighting** that's easy to pick up, with dozens of combos to find
 - **A big island to explore**, with snowy peaks, a lava coast, villages, ruins and a glider to cross it all
 - **A world behind every door**, each with its own fights, jumps and tricks
+- **Ten staff rings to find**, from trials hidden in the ruins and people with a story to tell. Each one changes how you fight
 - **A story** about who opened the doors, and why
 
 ## Start playing

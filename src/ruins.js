@@ -44,10 +44,12 @@
   };
 
   // ---- Making things out of blocks. A pile gathers triangles, then becomes one mesh ----
-  RU.pile = (seed = 1) => {
-    const pos = [], nor = [], col = [], r = G.rng(seed), c0 = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = G.v3(), A = G.v3(), B = G.v3(), N = G.v3();
-    const L = { r, get size() { return pos.length / 9; } };
-    const face = (pts, cr, cg, cb) => { A.subVectors(pts[1], pts[0]); B.subVectors(pts[2], pts[0]); N.crossVectors(A, B).normalize(); for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { pos.push(p.x, p.y, p.z); nor.push(N.x, N.y, N.z); col.push(cr, cg, cb); } };
+  // Colors and directions are kept small from the start (see light.js). white: for stone that's tinted later, which can be a little brighter than white
+  RU.pile = (seed = 1, white) => {
+    let pos = new Float32Array(9216), nor = new Int8Array(12288), col = new (white ? Float32Array : Uint16Array)(12288), used = 0, at4 = 0; const r = G.rng(seed), c0 = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = G.v3(), A = G.v3(), B = G.v3(), N = G.v3();
+    const L = { r, get size() { return used / 9; } };
+    const face = (pts, cr, cg, cb) => { A.subVectors(pts[1], pts[0]); B.subVectors(pts[2], pts[0]); N.crossVectors(A, B).normalize(); if (used + pts.length * 9 > pos.length) { const more = (a) => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; pos = more(pos); nor = more(nor); col = more(col); } const nx = U.round(N.x * 127), ny = U.round(N.y * 127), nz = U.round(N.z * 127); if (!white) { cr = U.min(1, cr) * 65535; cg = U.min(1, cg) * 65535; cb = U.min(1, cb) * 65535; }
+      for (let i = 1; i < pts.length - 1; i++) for (let k = 0; k < 3; k++) { const p = pts[k ? i + k - 1 : 0]; pos[used] = p.x; pos[used + 1] = p.y; pos[used + 2] = p.z; used += 3; nor[at4] = nx; nor[at4 + 1] = ny; nor[at4 + 2] = nz; col[at4] = cr; col[at4 + 1] = cg; col[at4 + 2] = cb; at4 += 4; } };
     // One block with its edges knocked off. rough: how far the corners have worn. bend: how far off the middle of the circle is, for paving in a ring
     L.block = (x, y, z, w, h, d, color, o = {}) => {
       const { ry = 0, rx = 0, rz = 0, c = 0.045, rough = 0.03, tint = 0.16, bend } = o, k = 1 + (r() - 0.5) * 2 * tint, C = c0.set(color), cr = C.r * k, cg = C.g * k * (1 + (r() - 0.5) * 0.04), cb = C.b * k * (1 + (r() - 0.5) * 0.06); m.compose(G.v3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), G.v3(1, 1, 1));
@@ -60,7 +62,7 @@
     // A box of blocks. [x, z] is the middle, y the bottom. cap: a course of flat slabs along the top
     L.wall = (x, y, z, w, h, d, color, o = {}) => {
       const { cap, holes = 0.05, bh = U.max(0.52, h / 9), bw = U.max(1.05, bh * 1.75), big = U.max(w, d) } = o, top = cap ? 0.3 : 0, H = h - top, rows = U.max(1, U.round(H / bh)), rh = H / rows, thin = U.min(w, d) <= 1.7, long = w >= d, dark = c0.set(color).multiplyScalar(0.42).getHex();
-      if (rows * big > 0.1) { pos.length; L.block(x, y + h / 2 - 0.03, z, U.max(0.1, w - 0.26), h - 0.1, U.max(0.1, d - 0.26), dark, { c: 0.02, rough: 0, tint: 0 }); }
+      if (rows * big > 0.1) { L.block(x, y + h / 2 - 0.03, z, U.max(0.1, w - 0.26), h - 0.1, U.max(0.1, d - 0.26), dark, { c: 0.02, rough: 0, tint: 0 }); }
       const run = (len, put, j) => { const n = U.max(1, U.round(len / bw)), cuts = [0]; for (let i = 1; i < n; i++) cuts.push((len * (i + ((j % 2) * 0.5 - 0.25) + (r() - 0.5) * 0.3)) / n); cuts.push(len); for (let i = 0; i < n; i++) put((cuts[i] + cuts[i + 1]) / 2 - len / 2, cuts[i + 1] - cuts[i], i === 0 || i === n - 1); };
       for (let j = 0; j < rows; j++) { const cy = y + (j + 0.5) * rh, lift = j === rows - 1 && !cap;
         const lay = (len, thick, place) => run(len, (s, l, end) => { if (!end && !lift && j && r() < holes) return; const back = lift ? 0 : r() * 0.05; place(s, l - 0.022, back, thick, cy); }, j);
@@ -80,14 +82,15 @@
     L.rubble = (x, z, R, n, color, floorAt, o = {}) => { for (let i = 0; i < n; i++) { const a = r() * 6.28, q = R * U.sqrt(r()), px = x + U.cos(a) * q, pz = z + U.sin(a) * q, s = (0.16 + r() * r() * 0.42) * (o.size || 1); L.block(px, floorAt(px, pz) + s * 0.24, pz, s * (1 + r() * 0.8), s * 0.75, s * (0.8 + r() * 0.5), color, { ry: r() * 6, rx: (r() - 0.5) * 0.6, rz: (r() - 0.5) * 0.6, c: 0.06, rough: 0.06, tint: 0.24 }); } };
     // Voussoirs round an opening: [x, y, z] is its middle, a and b how wide and high it is
     L.arch = (x, y, z, a, b, thick, d, color, n = 22, k = 1) => { for (let i = 0; i < n; i++) { if (i % 7 === 5) continue; const t = ((i + 0.5) / n) * U.PI * 2 + U.PI / 2, step = (U.PI * 2) / n, len = U.hypot(a * U.sin(t), b * U.cos(t)) * step; L.block(x + U.cos(t) * (a + thick / 2), y + U.sin(t) * (b + thick / 2), z, thick * (0.92 + r() * 0.16), len * 1.02, d * (0.9 + r() * 0.2), color, { rz: U.atan2(U.sin(t) * a, U.cos(t) * b), c: 0.04 * k, rough: 0.03 * k }); } };
-    L.geometry = () => { const out = new T.BufferGeometry(); out.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); out.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); out.setAttribute("color", new T.Float32BufferAttribute(col, 3)); return out; };
+    // The pile is used up by this. Kept, these lists were a quarter of all the memory the game took
+    L.geometry = () => { const out = new T.BufferGeometry(), put = (k, l) => out.setAttribute(k, new T.InterleavedBufferAttribute(new T.InterleavedBuffer(l.slice(0, at4), 4), 3, 0, !(l instanceof Float32Array))); out.setAttribute("position", new T.BufferAttribute(pos.slice(0, used), 3)); put("normal", nor); put("color", col); used = at4 = 0; pos = new Float32Array(36); nor = new Int8Array(48); col = new col.constructor(48); return out; };
     return L;
   };
 
   // Ready-made: a box or a column as its own geometry, a few versions of each size
   const made = {}, keep = (k, f) => (made[k] ||= f()); let turn = 0;
-  RU.boxGeo = (w, h, d) => { const v = turn++ % 3; return keep(`b${w.toFixed(2)},${h.toFixed(2)},${d.toFixed(2)},${v}`, () => { const L = RU.pile(v * 97 + U.round(w * 31 + h * 17 + d * 7) + 3); L.wall(0, 0, 0, w, h, d, 0xffffff); return L.geometry(); }); };
-  RU.columnGeo = (h, rad = 0.42) => { const v = turn++ % 3; return keep(`c${h.toFixed(2)},${rad},${v}`, () => { const L = RU.pile(v * 53 + U.round(h * 29) + 5); L.column(0, 0, 0, h, rad, 0xffffff, { base: 0xe6e0da }); return L.geometry(); }); };
+  RU.boxGeo = (w, h, d) => { const v = turn++ % 3; return keep(`b${w.toFixed(2)},${h.toFixed(2)},${d.toFixed(2)},${v}`, () => { const L = RU.pile(v * 97 + U.round(w * 31 + h * 17 + d * 7) + 3, true); L.wall(0, 0, 0, w, h, d, 0xffffff); return L.geometry(); }); };
+  RU.columnGeo = (h, rad = 0.42) => { const v = turn++ % 3; return keep(`c${h.toFixed(2)},${rad},${v}`, () => { const L = RU.pile(v * 53 + U.round(h * 29) + 5, true); L.column(0, 0, 0, h, rad, 0xffffff, { base: 0xe6e0da }); return L.geometry(); }); };
 
   // The rough underside of an island: wide at the top, broken into ledges, down to a few points. One unit each way
   RU.crag = () => { const v = turn++ % 4; return keep(`k${v}`, () => {

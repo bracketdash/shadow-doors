@@ -60,7 +60,7 @@
         si[i * 4] = id[a]; si[i * 4 + 1] = b ? id[b] : id[a]; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w; rad[i] = thick;
       }
     }
-    const out = new T.BufferGeometry(), put = (k, l, n) => out.setAttribute(k, new T.BufferAttribute(l, n)); put("position", pos, 3); put("normal", nor, 3); put("color", col, 3); put("surf", surf, 3); put("skinIndex", si, 4); put("skinWeight", sw, 4); put("rad", rad, 1); out.userData.head = head; return G.light.slim(weld(out));
+    const out = new T.BufferGeometry(), put = (k, l, n) => out.setAttribute(k, new T.BufferAttribute(l, n)); put("position", pos, 3); put("normal", nor, 3); put("color", col, 3); put("surf", surf, 3); put("skinIndex", si, 4); put("skinWeight", sw, 4); put("rad", rad, 1); out.userData.head = head; return G.light.slim(weld(out), true);
   };
   G.rig = (o) => {
     const S = { hip: 0.82, thigh: 0.38, shin: 0.4, chest: 0.4, wide: 0.23, arm: 0.27, neck: 0.52, stance: 0.1, scale: 1, line: true, ...o.size }, root = new T.Group(), body = new T.Group(), spin = new T.Group(), inner = new T.Group(); root.add(body); body.add(spin); spin.position.y = S.hip + 0.1; spin.add(inner); inner.position.y = -S.hip - 0.1; root.scale.setScalar(S.scale);

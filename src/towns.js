@@ -180,7 +180,7 @@
 
   // ---- Talking ----
   const D = (X.talk = { on: null }), $ = (s) => document.querySelector(s);
-  const pages = (f) => { const t = f.t, k = TASK[t.id], end = G.story.final === "sealed"; t.met[f.id] = 1; if (f.first && X.awake(t)) t.met[f.id + "2"] = 1;
+  const pages = (f) => { const side = X.awake(f.t) && G.tales.pages(f, () => (G.story.final === "sealed" ? f.end : told(f))); if (side) { f.t.met[f.id] = 1; return side; } const t = f.t, k = TASK[t.id], end = G.story.final === "sealed"; t.met[f.id] = 1; if (f.first && X.awake(t)) t.met[f.id + "2"] = 1;
     if (f.first && X.awake(t)) { if (t.task === 0 && t.told) return [k.ask, () => begin(t)]; if (t.task === 0) { t.told = true; return [[...told(f), ...k.ask], () => begin(t)]; } if (t.task === 1) return [k.during, t.id === "gullhaven" && !run ? () => begin(t) : t.id === "redwell" && !raid ? () => begin(t) : t.id === "pinehollow" && !goats.length ? () => begin(t) : null]; if (t.task === 2) return [k.done, () => give(t)]; }
     const asleep = G.DOORS.find((d) => d.id === t.door).state === "dormant"; if (f.first && !X.awake(t)) return [(asleep && f.calm) || f.before, null]; if (end) return [f.end, null]; if (f.first) return [told(f), null];
     // Now and then, word of somewhere that's gone dark
@@ -198,10 +198,10 @@
     if (I.hit.a || I.hit.x || I.hit.y) { if (!more) D.shown = l.length; else if (last) return D.stop(); else { D.i++; D.shown = 0; G.audio.play("menu"); } } else if (I.hit.b || I.hit.menu) { D.i = D.pages.length - 1; if (more || D.pages.length === 1) return D.stop(); D.shown = D.pages[D.i].length; } };
 
   // Things to do with A in a village
-  X.uses = () => { const out = [], t = X.at(P.pos, 45); if (!t || run || raid) return out; for (const f of X.folk) if (f.t === t && f.rig?.root.visible && G.flat(f.pos, P.pos) < 2.5) out.push({ pos: f.pos, r: 2.3, label: `Talk to ${f.name}`, act: () => D.start(f) }); if (X.awake(t) && G.flat(t, P.pos) < 3) out.push({ pos: G.v3(t.x, t.y, t.z), r: 2.15, label: "Rest at the well", act: () => { P.hp = P.max; F.ring(P.mid(), 2.6, 0x7dff8a, 0.6); F.puff(P.mid(), { n: 26, color: [0x7dff8a, 0xffffff, 0x8ff5ff], speed: 3, up: 2, size: 0.2, life: 0.9 }); G.audio.play("full"); G.hud.toast("Rested", "Health is full, and your game is saved"); G.story.save(); } }); return out; };
+  X.uses = () => { const out = [], t = X.at(P.pos, 45); if (!t || run || raid) return out; for (const f of X.folk) if (f.t === t && !f.hide && f.rig?.root.visible && G.flat(f.pos, P.pos) < 2.5) out.push({ pos: f.pos, r: 2.3, label: `Talk to ${f.name}`, act: () => D.start(f) }); if (X.awake(t) && G.flat(t, P.pos) < 3) out.push({ pos: G.v3(t.x, t.y, t.z), r: 2.15, label: "Rest at the well", act: () => { P.hp = P.max; F.ring(P.mid(), 2.6, 0x7dff8a, 0.6); F.puff(P.mid(), { n: 26, color: [0x7dff8a, 0xffffff, 0x8ff5ff], speed: 3, up: 2, size: 0.2, life: 0.9 }); G.audio.play("full"); G.hud.toast("Rested", "Health is full, and your game is saved"); G.story.save(); } }); return out; };
 
   // ---- Every frame ----
-  const glowC = new T.Color(), warm = new T.Color(0xffb45a), cold = new T.Color(0x18202c), lamp = (X.lamp = new T.PointLight(0xffa850, 0, 26, 1.6)); lamp.position.set(0, -50, 0); W.scene.add(lamp); let sm0 = 0;
+  const glowC = new T.Color(), warm = new T.Color(0xffb45a), cold = new T.Color(0x18202c), lamp = (X.lamp = W.lamp); let sm0 = 0;
   X.update = (dt) => {
     const near = G.TOWNS.reduce((a, b) => (G.flat(a, P.pos) < G.flat(b, P.pos) ? a : b)), d0 = G.flat(near, P.pos), night = U.max(W.U.uNight.value, (W.g || 0) * 0.5), up = X.awake(near); near.light = G.damp(near.light, up ? 1 : 0, 0.7, dt); const k = near.light * G.smooth(0.12, 0.6, night);
     for (const t of G.TOWNS) { const v = G.flat(t, P.pos) < 520; t.root.visible = v; for (const h of t.houses) h.root.visible = v; }
@@ -210,7 +210,7 @@
     if (up && d0 < 160 && (sm0 -= dt) < 0) { sm0 = 0.16; for (const h of near.houses) if (h.smoke && h.x % 3 > 0.8) F.puff(h.smoke, { n: 1, color: 0xb9b4b8, dark: 0.55, speed: 0.25, up: 0.9, size: 0.75, life: 3.4, drag: 0.15 }); }
     let made = false; const danger = G.foes.fight || raid;
     for (const f of X.folk) {
-      const d = G.flat(f.pos, P.pos); if (!f.rig) { if (d < 170 && !made) { body(f); made = true; } continue; } const show = d < 120 && about(f) && !X.away; f.rig.root.visible = show; if (!show) continue; if (f.dark !== d < 26) { f.dark = d < 26; f.rig.root.traverse((m) => { if (m.isMesh) m.castShadow = f.dark; }); } f.clock += dt; const talk = D.on === f, kid = f.act === "run", moves = (kid || f.act === "walk") && !talk && !danger;
+      const d = G.flat(f.pos, P.pos); if (!f.rig) { if (d < 170 && !made) { body(f); made = true; } continue; } const show = d < 120 && about(f) && !X.away && !f.hide; f.rig.root.visible = show; if (!show) continue; if (f.dark !== d < 26) { f.dark = d < 26; f.rig.root.traverse((m) => { if (m.isMesh) m.castShadow = f.dark; }); } f.clock += dt; const talk = D.on === f, kid = f.act === "run", moves = (kid || f.act === "walk") && !talk && !danger;
       let act = f.home.sit ? (talk ? "chat" : "sit") : talk ? "talk" : HUSH.has(f.act) ? f.act : "rest", look = 0; const face = G.wrap(U.atan2(-(P.pos.x - f.pos.x), -(P.pos.z - f.pos.z)) - f.yaw);
       if (danger && d < 40 && !talk) act = "cower"; else if (G.story.partying?.()) act = "cheer";
       if (moves) { const v = kid ? 3.1 : 1.05, pause = !kid && (f.clock % 14 > 8.5), meet = d < 2.4; if (!pause && !meet) { const R = kid ? 6.2 + U.sin(f.clock * 0.7 + f.i) * 1.2 : 7.4 + U.sin(f.clock * 0.21 + f.i) * 2.2; f.a += (v / R) * dt * (f.i % 2 ? 1 : -1); const gx = f.t.x + U.cos(f.a) * R, gz = f.t.z + U.sin(f.a) * R, ox = f.pos.x, oz = f.pos.z; f.vel ||= G.v3(); f.vel.set(gx - ox, 0, gz - oz).clampLength(0, 1).multiplyScalar(v * 1.15); f.vel.y = -4; f.r = 0.32; G.move(f, dt, sp); const go = U.hypot(f.pos.x - ox, f.pos.z - oz) / U.max(dt, 1e-4); if (go > 0.2) { f.yaw = G.dampAng(f.yaw, U.atan2(-(f.pos.x - ox), -(f.pos.z - oz)), 9, dt); f.ph += go * dt * (kid ? 3.6 : 3.4); act = "walk"; } } else if (meet && !kid) f.yaw = G.dampAng(f.yaw, f.yaw + face, 5, dt); }
@@ -228,4 +228,5 @@
   };
   // Outside of fights the charm mends you
   X.mend = (dt) => { if (X.has("lanternford") && !G.foes.fight && P.hp > 0 && P.hp < P.max && P.state !== "dead") P.hp = U.min(P.max, P.hp + P.max * 0.012 * dt); };
+  G.early();
 })();

@@ -67,6 +67,12 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - The first time you meet a brute, a reaper, a colossus or a land's own monster, it gets a short entrance with a hint. Any button skips it, and the Doorwright's.
 - Which way you dodge matters. After a dodge away from a shade, holding X throws the staff through all of them and back. After one toward it or past it, holding X strikes one after another.
 - From his second visit the Doorwright calls down keys: get out of the red rings. In the last fight he also steps through his own doors to strike several times in a row.
+- He also builds with doors, and brings out more of them each time you meet. Every one shows where it's going to hit before it does:
+  - boards that burst up out of the ground in a line, and two doors that slam shut on the spot between them
+  - a wall of doors that sweeps across, with one gap lit in gold
+  - six small doors that shoot at you. Break three and he has to stop for breath
+  - a door that pulls you in, and squares of floor that burst in turn
+- Each time he loses a third of his health, he changes what he's doing and builds something new.
 - Speed is strength. A blow at a run hits harder than one standing still, a sprint makes it about half as hard again, and flat out it's more than double, with a bigger flash to match. In a combo, it's the first blow that has the run behind it. Falling counts too.
 - A on the ground spins the staff, and a spiral of light unwinds from it, out to about three times as far as the staff can reach. It hits everyone it passes once, harder close in. A run behind it sends it further. Walls stop it, and so do guards' shields.
 - A slam goes by how far you drop. From a single jump it does less than a plain hit. From a double jump it's a little more, and from a cliff, a tower or the glider it can flatten everyone for ten steps around.
@@ -117,7 +123,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
   | Drowned Fen | Bogling | Hops, and catches you with its tongue |
   | Amber Wood | Stag | Puts its head down and charges. A tree or a wall stops it |
   | Steaming Flats | Geyser | Sends hot water up under your feet, and steams up close |
-- Every land and village has its own tune, and the open country between has a few that take turns, with a rest after each. A fight plays the tune in a minor key, with more of the band joining in as things heat up.
+- Every land and village has its own tune, and the open country between has a few that take turns, with a rest after each. A fight plays the tune in a minor key, with more of the band joining in as things heat up. The Doorwright has a tune of his own, and it changes as the fight goes on. Out on the land, drums join in when you run and high strings when you fly, and after a fight the band settles down before the quiet comes back.
 - A few shades are gilded: tougher, and worth more.
 - A beaten shade bursts into a dark cloud, which is pulled into a portal.
 - 14 kinds of animal live in different places, from horses in the Blossom Hills to penguins on the White Shelf. Trees near an open door go gray, and come back when it's shut.
@@ -135,6 +141,41 @@ One person in each has a favor to ask, and a gift for doing it:
 | Redwell | Hold the well against three waves | Red band: Storm fills a third faster |
 | Gullhaven | Run ten rings in 50 seconds | Gull feather: a perfect dodge slows shades for longer |
 | Cairnhold | Ring the four storm bells out on the heights | Bell clapper: your slams reach a third further |
+
+Once you've done a village's favor, somebody else there has something on their mind. Those five take you out to one place and back, and each gives a staff ring. **Journal** lists them, and the place goes on your map.
+
+| Village | Who | What they ask |
+| --- | --- | --- |
+| Lanternford | Anselm | Light the one lamp he can't get near |
+| Pinehollow | Sorrel | See if two names are still cut in the top of the old aqueduct |
+| Redwell | Dov | Find his brother Hob |
+| Gullhaven | Corin | Bring in three floats from the bay |
+| Cairnhold | Gudrun | Tell an old guard that it can stand down |
+
+## Staff rings and trials
+
+There are ten brass rings for the staff. Rowan can wear two at a time: choose them under **Staff rings** on the pause screen, as often as you like. They show as bands of color on the staff.
+
+| Ring | What it does | Where it is |
+| --- | --- | --- |
+| Echo | A perfect dodge sends a shock out all round you | Trial: Seven lights |
+| Kite | Sprint into a shade and you bowl it over | Trial: The long way round |
+| Glass | A perfect dodge turns every bolt near you back | Trial: Untouched |
+| Anchor | Nothing knocks you out of a slam, and hits during one hurt half as much | Trial: Hold the circle |
+| Thorn | A slam lands again a second later, half as hard | Trial: From above |
+| Ember | The last blow of a combo bursts, and catches everyone close by | Anselm |
+| Feather | Hits you land in the air give back a little health | Sorrel |
+| Twin | The last blow of a combo on the ground flies on ahead of you | Dov |
+| Net | Charging a slam draws the shades in under you | Corin |
+| Tide | In the Storm, every shade you send back makes it last longer | Gudrun |
+
+The five trials are hidden in the ruins. Look for a stone post with a glowing ring on it, and press A. Once you've found one it's on your map, and you can try it as often as you like:
+
+- **Seven lights**, at the temple north of the Old Ring: strike all seven in 35 seconds
+- **The long way round**, at the great gate east of Pinehollow: ten hoops in 30 seconds
+- **Untouched**, at the theater between the middle and the Bone Dunes: three waves without being hit once
+- **Hold the circle**, at the standing stones near the Blossom Hills: stay in the light for 40 seconds
+- **From above**, at the stepped pyramid in the Cap Wood: slam onto three marks from up on the steps. You'll need the ground slam first
 
 ## Behind the doors
 

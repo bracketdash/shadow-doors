@@ -30,9 +30,11 @@ Scenes play when a village wakes up, at six, ten and fourteen doors, after each 
 - `src/moves7.js` has more of Rowan's moves, his fighting stances (`M.guard`), the finishing moves (`M.finisher`), and how each shade stands (`M.stance`), taunts (`M.taunt`), staggers and comes on (`M.enter`). `M.foeAlt` has other ways to do the same attack: they must land at the same moment as the first.
 - `src/anim.js` blends the poses, bends the arms to reach the staff, and draws the trails and the scarf. Each body is one surface over a skeleton, so joints bend smoothly (`body1` decides which bones move each point). `A.snap` holds a pose before a blow and crosses to it in a frame or two, without changing when it lands. `R.follow` is what comes after the pose: feet finding the ground, a body giving way to a hit (`R.jolt`), hair trailing, and the smear on a fast move. Call `R.free()` when a body is thrown away.
 - `src/drama.js` stages things: finishing moves, entrances, what the Doorwright says (`LINES`), his falling keys, speed lines, and the frames where the picture turns to ink.
-- `src/score.js` is the music. Each tune is a line of numbers for the notes of its scale, and the chords are worked out from it. `X.fight` adds instruments as `X.heat` rises.
+- `src/score.js` is the music. Each tune is a line of numbers for the notes of its scale, and the chords are worked out from it. `more` is a tune's second half. `X.fight` adds instruments as `X.heat` rises, and plays the Doorwright's own tune (`wright`) against him, with Tam's taking over as he weakens. `X.mood` is the layers that come and go on the land (running, flying, shades near, night). Keep low notes short: nobody wants a drone.
+- `src/wright.js` is what the Doorwright builds in a fight: one function for each trick, `DOES` for which he has in each fight, and `X.zones` for the ground that's about to hurt, which the test player reads too.
+- `src/rings.js` is the ten staff rings and what each does (`LIST` at the top). `src/trials.js` is the five trials that give half of them, and `src/tales.js` the side stories that give the rest. Each trial and story is one entry in a list, with its place, its steps and its words.
 - `src/shapes.js` makes the smooth shapes and surfaces, `src/rowan.js` builds Rowan from them (the ideas behind his design are at the top), `src/looks.js` every shade, `src/figure.js` the body the villagers share, `src/folk.js` who wears what, and `src/flora.js` the trees, plants and rocks (detailed near you, simple far off). The shades have big heads; Rowan is leaner. If his size changes, check his hands still meet ledges, bars and lines (`up` in `P.ridePose`).
-- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into.
+- `src/ruins.js` is the old stonework: walls of worn blocks, broken columns, rubble, ivy, and the stone itself with its cracks and moss, which stay put on pieces that move (`G.ruin.movers`). It all stays inside the plain box you bump into. Stones are kept in small whole numbers as they're made (`RU.pile`), and `X.slim` and `X.pack` in `src/light.js` do the same for everything else on a computer. That's most of what the game holds in memory, so new shapes should go the same way.
 - `src/herds.js` is the packs that roam the land, and spotting them from the air.
 - `src/combos.js` lists the combos, and the level each one opens at. `src/tutorial.js` is the tutorial.
 - `src/player.js` is Rowan and the camera, `src/enemies.js` the shades and the Doorwright (their health and timing are at the top).
@@ -54,7 +56,7 @@ Scenes play when a village wakes up, at six, ten and fourteen doors, after each 
 
 Press **~** (the key left of 1) at any time, even on the title or in the middle of a scene. The game waits while it's open. It works with the mouse, the arrow keys or a controller.
 
-- **Story** goes to any moment, forward or back, and changes single things: fights with the Doorwright, favors, stones, chests. It also plays any scene without changing the game.
+- **Story** goes to any moment, forward or back, and changes single things: fights with the Doorwright, favors, stones, chests, rings, trials and side stories. It also plays any scene without changing the game.
 - **Doors** sets each door to not yet, hidden, open or shut, goes to it, or goes in. Behind a door it can clear the room, go to the end or shut it.
 - **Rowan** is his level, abilities and combos, and cheats. **Shades** brings any of them in. **World** is the time, sky and game speed. **Travel** is a map: click it to go there.
 - **Saves** has your own game, copied before the first change, and three slots. Undo takes back the last 40 changes to the game. Cheats last until you reload the page.
@@ -62,7 +64,7 @@ Press **~** (the key left of 1) at any time, even on the title or in the middle 
 It's all in `src/debug.js`. The story is only ever changed through a save (`S.data` and `S.restore` in `src/story.js`), so anything new you want it to change has to be in the save. Add a story moment to `MOMENTS`, a scene to `SCENES`, and a new cheat to `G.tweak` in `src/settings.js` and `BADGE`.
 
 - `src/photo.js` is photo mode. `src/recorder.js` keeps the last five minutes of buttons, places and slow frames in memory, and saves them as a file on F8 or from **Settings**. Nothing is sent anywhere.
-- `prepare` in `src/main.js` gets every effect ready while the page says Loading, doors included, so nothing stutters the first time it's seen. Anything new with its own shader has to be on screen in there. Shader errors are only reported with `index.html?shaders`. `weld` in `src/anim.js` keeps each corner of a body once.
+- `prepare` in `src/main.js` gets every effect ready while the page says Loading, doors included, so nothing stutters the first time it's seen. `src/early.js` makes the renderer and the first lamp early, and starts on the land's shaders while the rest is still being built. Every light has to exist by then: one added later means making every shader again. Firefox makes shaders one at a time, so there the doors' wait until they're opened. Anything new with its own shader has to be on screen in there. Shader errors are only reported with `index.html?shaders`. `weld` in `src/anim.js` keeps each corner of a body once.
 - Stone and plants between the camera and Rowan thin out (`uWho` in `src/ruins.js` and `src/flora.js`), and `slim` in `src/player.js` says what the camera goes through.
 
 ## The test lab
@@ -74,11 +76,12 @@ These run by themselves, in real browsers. The game needs none of it.
 3. `npm test` runs every check below at once, in about a minute and a half. What the rest make goes in `tests/lab/out/`.
 
 - `node tests/lab/checks.js --in=firefox` (or `webkit`) does the same in another browser. `--only=story,bugs` picks some. With a busy computer, `--at=2` runs fewer at a time.
-- `node tests/lab/play.js --skills=0.3,0.9` plays the whole story at each skill. `--seed=4` gives it the same luck every time.
+- `node tests/lab/play.js --skills=0.3,0.9` plays the whole story at each skill. `--seed=4` gives it the same luck every time, and `--rings` puts two random rings on.
 - `node tests/lab/chaos.js --secs=60 --seeds=2` mashes buttons all over the game. It names each run that went wrong, and `--again=meadow:foes:2` plays that one again exactly.
 - `node tests/lab/smooth.js` times real frames in ten scenes, and `--why` says what code was behind a slow one. `--long --minutes=15` looks for memory that keeps growing.
 - `node tests/lab/film.js --only=boss` films a scene, draws it as a sheet of stills, and looks for flashes. `node tests/lab/listen.js` records the sound and measures how loud it is.
 - `node tests/lab/pictures.js --since=HEAD` takes the same pictures before and after a change, and says how much of each is different.
+- `node tests/lab/trials.js` has test players take each trial a few times, and says how often they win and how long it takes.
 - `node tests/lab/loading.js` times loading in each browser. `node tests/lab/recording.js file.json` reads a recording made with F8. `--again` plays it back (close, but not exact: luck isn't recorded).
 
 Run `smooth.js` and `loading.js` with nothing else going on, or they measure that.
@@ -94,6 +97,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/towns.js` and `tests/feel.js` (after `bot.js`): `towns()` plays the villages, favors, travel, journal and settings, and `feel()` checks the marks, grades, scenes, stones and door worlds.
 - `tests/debug.js` (after `bot.js`): `await debug()` goes to every moment, watches every scene, and tries every door, cheat, place and save on the debug menu.
 - `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
+- `tests/wright.js` (after `bot.js`): `await wright()` checks that each thing the Doorwright builds hits whoever stands still, misses whoever moves, and is gone afterwards. `tests/rings.js` (after `bot.js`): `await rings()` finds, loses and wins every trial, plays every side story, and checks what each ring does.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
 - `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
 - `tests/polish.js` (after `bot.js`): `await polish()` checks photo mode, being knocked out, the record, game speed, outlines, and some 200 damaged saves. `tests/recorder.js`: `recorder()` checks what F8 keeps.
@@ -122,4 +126,4 @@ Paste a file into the browser's console on the title screen, then run one of the
 
 ## What it leaves out
 
-This version is about the fighting and getting about. Nobody sells anything, and there's no armor or money: gifts from the villages are the only things to own. Voices are written, not spoken. The first draft had a bow with sixteen arrows, armor, skills, puzzle temples and dialogue. All of that is out, and kept in `archive/first-draft-with-bow.zip`. `archive/second-draft-staff.zip` is the first staff version, before launchers, air combos, Storm and rifts. `archive/third-draft-combos.zip` is the one before ledges, scenery in fights and the bigger island. `archive/fourth-draft-big-island.zip` is the one before the tutorial, the five extra doors and the current models.
+This version is about the fighting and getting about. Nobody sells anything, and there's no armor or money: gifts from the villages and the staff rings are the only things to own. Voices are written, not spoken. The first draft had a bow with sixteen arrows, armor, skills, puzzle temples and dialogue. All of that is out, and kept in `archive/first-draft-with-bow.zip`. `archive/second-draft-staff.zip` is the first staff version, before launchers, air combos, Storm and rifts. `archive/third-draft-combos.zip` is the one before ledges, scenery in fights and the bigger island. `archive/fourth-draft-big-island.zip` is the one before the tutorial, the five extra doors and the current models.

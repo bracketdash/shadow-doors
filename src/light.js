@@ -1,7 +1,13 @@
-// A lighter island for phones: far things aren't drawn, and shapes take up less room in memory. Does nothing on a computer.
+// Shapes take up less room in memory. On phones they take up less still, and far things aren't drawn.
 "use strict";
 (() => {
-  const T = THREE, U = Math, X = (G.light = { far: 0, pack() {}, update() {}, slim: (g) => g }); if (!G.phone) return;
+  const T = THREE, U = Math, X = (G.light = { far: 0, pack() {}, update() {}, slim: (g) => g });
+  // On a computer: colors and directions in half the room, closer than any eye can tell. The places stay, so the picture can come back if the graphics card stops
+  const pack = (a, Kind, top) => { const out = new Kind(a.count * 4), s = a.array; for (let n = 0, i = 0, o = 0, l = a.count; n < l; n++, i += 3, o += 4) { const x = s[i] * top, y = s[i + 1] * top, z = s[i + 2] * top; out[o] = x < 0 ? x - 0.5 : x + 0.5; out[o + 1] = y < 0 ? y - 0.5 : y + 0.5; out[o + 2] = z < 0 ? z - 0.5 : z + 0.5; } return new T.InterleavedBufferAttribute(new T.InterleavedBuffer(out, 4), 3, 0, true); };
+  if (!G.phone) {
+    X.slim = (g, body) => { const a = g.attributes; if (!a.color || !a.normal || a.position.count < 300 || a.color.itemSize !== 3 || !(a.color.array instanceof Float32Array) || !(a.normal.array instanceof Float32Array) || a.position.usage !== T.StaticDrawUsage) return g; const C = a.color.array; for (let n = C.length; n--; ) if (C[n] > 1) return g; g.setAttribute("color", pack(a.color, Uint16Array, 65535)); g.setAttribute("normal", body ? pack(a.normal, Int16Array, 32767) : pack(a.normal, Int8Array, 127)); if (a.surf) g.setAttribute("surf", pack(a.surf, Uint8Array, 255)); return g; };
+    X.pack = () => { const seen = new Set(), skip = new Set(); G.actors.traverse((o) => skip.add(o)); G.world.scene.traverse((o) => { if (skip.has(o) || !o.isMesh || o.isSkinnedMesh || seen.has(o.geometry)) return; seen.add(o.geometry); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); X.slim(o.geometry); }); }; return;
+  }
   X.far = 600; const list = [], at = G.v3(); let i = 0;
   const thing = (o) => o.isMesh && o.frustumCulled && !o.material.transparent && /Lambert|Toon|Standard/.test(o.material.type || "");
   // Colors and directions don't need as many digits as places do. Once the graphics card has a shape, nothing here reads it again
