@@ -43,7 +43,7 @@ Scenes play when a village wakes up, at six, ten and fourteen doors, after each 
 - `src/kit.js` builds the jumping parts, used behind the doors and by `src/courses.js`, which has the old rings and the great climbs outside. `src/sites.js` has the ten kinds of ancient ruin (`KIND`); `G.SITES` in `src/data.js` says where each one stands.
 - `src/chart.js` is the map's own plain model of the island. It leaves out trees, grass and buildings so the map opens at once.
 - `src/worlds.js` is what makes each world behind a door its own: its way across, route, room shapes, sky and scenery.
-- `src/rifts.js` runs the fights out on the land, and the portals before the last door. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
+- `src/rifts.js` runs the fights out on the land, and the portals before the last door. What's been beaten for good is in `G.rifts.still`, which goes in the save. `src/fx.js` has the sparks, shockwaves and cracks, and `src/post.js` the glow, soft shading in corners, and color over the whole picture (off when Picture is set to Fast; the shading is only on the sharpest setting).
 - `src/temples.js` builds what's behind the doors. `src/story.js` keeps track of the doors, the Doorwright's visits (`VISITS` sets how strong each one is, and `chase` keeps him after Rowan), the last fight and the save.
 - `src/world.js` makes the land and the gloom around open doors. `src/life.js` is the animals, birds, and what drifts in the air.
 - `src/towns.js` is the villages, what everyone says, and the favors (`TASK`). `src/roads.js` lays the roads and bridges. `src/stones.js` has the carved stones, and `src/scenes.js` the short scenes that tell the story. `X.sealed` says which scene each door brings. A last shot marked `home` ends on the camera you play with, so there's no cut.
@@ -76,6 +76,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
 - `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
+- `tests/quiet.js` (after `bot.js`): `quiet()` clears the ground by every door, waits, and checks that nothing comes back and the door can be opened.
 - `tests/herds.js` (after `bot.js`): `herds()` checks that packs roam far off without noticing you, and that you can drop on one from the glider.
 - `tests/spiral.js` (after `bot.js`): `spiral()` checks how far the spiral reaches, what it hits, and what stops it.
 - `tests/glide.js` (after `bot.js`): `glide()` checks the glider (steering, diving, climbing), and Storm on LB and RB.
