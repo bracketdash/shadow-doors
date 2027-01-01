@@ -1,13 +1,15 @@
 // The numbers to tune first: levels, doors, and what waits behind each one.
 "use strict";
 // Goes up with every change, and shows on the title screen
-G.VERSION = "1.17.2"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
+G.VERSION = "1.18.0"; document.getElementById("version").textContent = `Version ${G.VERSION}`;
 (() => {
   // The story ends at about level 12. Past that it's all for fun: each level multiplies what you had, until nothing can stand up to you
   G.LEVELS = 99; const STORY = 12, past = (lv, k) => Math.pow(k, Math.max(0, lv - STORY)), upTo = (lv) => Math.min(lv, STORY);
   G.need = (lv) => Math.round(60 * Math.pow(upTo(lv), 1.35) * past(lv, 1.02)); // EXP to get from this level to the next
   G.maxHp = (lv) => Math.round((100 + (upTo(lv) - 1) * 14) * past(lv, 1.035));
   G.power = (lv) => (1 + (upTo(lv) - 1) * 0.11) * past(lv, 1.045);
+  // How many times a click of the stick makes a sprint faster
+  G.sprints = (lv) => 3 + Math.floor(lv / 5);
   // How much of a hit you take. Shades take the same number of hits to beat either way
   G.hurts = { relaxed: 0.5, normal: 1.4, hard: 2.2 };
   // Five doors open on the first night, and the rest in three more waves (WAVES, further down). Open doors can be shut in any order. Shades get tougher as more are shut.
