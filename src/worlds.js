@@ -117,17 +117,6 @@
     };
   };
 
-  // ---- What floats round each world: islands, and what stands on them ----
-  // island [color, kind of ground], what's big, what's small, and how big
-  const LAND = {
-    meadow: [0x8a7d68, -3, ["oak", "elm", "oak", "rock", "birch"], ["daisy", "poppy", "bush", "fern"], 1.15], hill: [0x9a8a72, -3, ["maple", "menhir", "elm", "maple"], ["hedge", "poppy", "bush"], 1.25], wood: [0x5f6a58, -3, ["willow", "oak", "stump", "willow"], ["fern", "shrooms", "fern"], 1.7],
-    mesa: [0xb0673f, -4, ["redrock", "cactus", "redrock"], ["tuft", "pebbles"], 1.9], pine: [0x7f93a8, -6, ["snowpine", "snowpine", "snowrock"], ["pebbles", "bell"], 1.25], glass: [0x6d6490, -4, ["shard", "geode", "shard"], ["shardlet", "shardlet"], 1.7],
-    cap: [0x6e6078, -3, ["cap", "cap"], ["shrooms", "fern", "shrooms"], 1.7], tide: [0xb9ab88, -4, ["palm", "palm", "rock"], ["reed", "tuft"], 1.2], bone: [0xc9b27a, -4, ["ribs", "dead", "menhir"], ["bones", "tuft"], 1.4],
-    petal: [0x9a7480, -3, ["blossom", "blossom", "blossom", "rock"], ["pinks", "rosebush", "pinks"], 1.35], frost: [0x9cb4c6, -6, ["ice", "whale", "ice"], ["shardlet", "pebbles"], 1.5], ash: [0x443b42, -4, ["basalt", "vent", "burnt"], ["embers", "embers"], 1.6], storm: [0x6d7684, -4, ["menhir", "snowpine", "rock", "menhir"], ["heather", "pebbles", "heather"], 1.4], fen: [0x5a6048, -3, ["willow", "stump", "log", "dead"], ["reed", "shrooms", "fern"], 1.4], amber: [0x8a6a48, -3, ["aspen", "rowan", "aspen", "rock"], ["goldfern", "goldfern", "shrooms"], 1.25], spring: [0xb0a68c, -4, ["mound", "redrock", "dead"], ["pebbles", "tuft"], 1.2],
-    practice: [0x5f5680, -4, ["menhir", "dead", "shard"], ["shardlet", "tuft"], 1.4],
-  };
-  LAND.tutorial = LAND.meadow;
-
   // ---- Each world: route (what's before each room, then before the door), rooms [width, depth, cover], sky [below, above, horizon, cloud], fog, sun, and what's in the air [colors, rise, how much] ----
   G.WORLDS = {
     meadow: { route: [["isles", "carousel"], ["bars", "cliff"], ["carousel:2", "rail"]], rooms: [[27, 24, "poles"], [30, 24, "ring"]], sky: [[0.1, 0.2, 0.2], [0.3, 0.52, 0.5], [0.98, 0.8, 0.45], [0.4, 0.5, 0.3]], fog: 0x24443c, sun: 0xffe9b8, air: [[0xfff3b0, 0x9dff8a], 0.4, 9] },
@@ -151,16 +140,9 @@
   };
   G.WORLDS.plain = { sky: [[0.1, 0.07, 0.22], [0.3, 0.22, 0.42], [0.85, 0.55, 0.42], [0.2, 0.32, 0.5]], fog: 0x1d1436, sun: 0xffe2c0, rooms: [] };
 
-  // Scatters them to both sides, clear of the way through. k moves them gently
-  G.dress = (door, scene, ticks, r, end) => {
-    // The last door has a piece of every land, broken off
-    const w = G.WORLDS[door.id] || G.WORLDS.plain, FL = G.flora, all = Object.values(LAND).slice(0, 16); FL.sun.uSunC.value.set(w.sun).multiplyScalar(1.1);
-    const parts = new Map(), put = (geo, home, x, y, z, s, a) => { if (!parts.has(geo)) parts.set(geo, []); parts.get(geo).push([home, new T.Matrix4().compose(G.v3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)), G.v3(s, s, s))]); }, homes = [];
-    for (let i = 0, n = U.max(16, U.round(-end.z / 7)); i < n; i++) { const L = door.final ? all[i % 16] : LAND[door.id] || LAND.meadow, near = i % 3 < 2, s = near ? 0.75 + r() * 0.75 : 1.8 + r() * 1.6, side = i % 2 ? 1 : -1, h = { x: side * (near ? 27 + r() * 16 : 52 + r() * 46), y: -11 + r() * 24 + (i / n) * end.y, z: 14 - ((i + r()) / n) * (-end.z + 60), s, a: r() * 6.28, p: r() * 6, m: new T.Matrix4() }; homes.push(h);
-      put(FL.isle(L[0], L[1], i % 3), h, 0, 0, 0, 1, 0); const big = FL.kinds[L[2][U.floor(r() * L[2].length)]].near; put(big, h, (r() - 0.5) * 1.6, 0.22, (r() - 0.5) * 1.6, L[4] * (0.75 + r() * 0.35), r() * 6.28); for (let k = 0; k < 6; k++) { const a = k * 1.05 + r(), d = 1.5 + r() * 1.3; put(FL.small[L[3][U.floor(r() * L[3].length)]], h, U.cos(a) * d, 0.16, U.sin(a) * d, 0.9 + r() * 0.6, r() * 6.28); } }
-    const list = [...parts].map(([geo, l]) => { const m = new T.InstancedMesh(geo.clone(), FL.inside, l.length); m.frustumCulled = false; m.name = "isles"; scene.add(m); return [m, l]; }), at = new T.Matrix4(), one = G.v3(), q = new T.Quaternion(), up1 = G.v3(0, 1, 0);
-    const drift = (dt, t) => { for (const h of homes) h.m.compose(one.set(h.x, h.y + U.sin(t * 0.4 + h.p) * 0.7, h.z), q.setFromAxisAngle(up1, h.a + U.sin(t * 0.1 + h.p) * 0.06), G.v3(h.s, h.s, h.s)); for (const [m, l] of list) { l.forEach(([h, o], i) => m.setMatrixAt(i, at.multiplyMatrices(h.m, o))); m.instanceMatrix.needsUpdate = true; } }; drift(0, 0); ticks.push(drift); if (!w.air) return w;
+  // What's in the air, and nothing else: an island he can't stand on looks like one he could glide to
+  G.dress = (door, ticks) => {
+    const w = G.WORLDS[door.id] || G.WORLDS.plain; if (!w.air) return;
     const [cols, up, many] = w.air; ticks.push((dt) => { if (U.random() < dt * many) F.puff(G.v3(P.pos.x + G.rand(-15, 15), P.pos.y + (up < 0 ? G.rand(3, 11) : G.rand(-3, 6)), P.pos.z + G.rand(-20, 8)), { n: 1, color: cols, speed: 0.5, up, size: 0.15, life: 2.6, drag: 0.4 }); });
-    return w;
   };
 })();

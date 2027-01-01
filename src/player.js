@@ -256,6 +256,17 @@
   // ---- Pose ----
   const out = A.GUARD.slice(), tip = G.v3(), base = G.v3(), t0 = G.v3(), SEAL = A.pose({ pl: 1, wL: 1, wR: 1, p: [0, 0.4, -0.42], d: [0, 0.55, -0.83], torso: [0.1, 0, 0], legL: [0.5, 0, -0.1, -0.5, 0.1], legR: [-0.4, 0, 0.14, -0.3, 0.6], head: [-0.05, 0, 0] }), DEAD = A.pose({ pl: 0, bob: 0.13, tilt: 1.5, wR: 0, wL: 0, armL: [0.3, 0, -1.2, 0.3], armR: [0.4, 0, 1.1, 0.4], legL: [0.3, 0, -0.2, -0.5, 0], legR: [0, 0, 0.2, -0.1, 0], torso: [0, 0, 0] }), FALL = A.pose({ pl: 0, torso: [-0.1, 0, 0], legL: [0.55, 0, -0.14, -0.9, -0.3], legR: [-0.25, 0, 0.14, -0.7, -0.5], armL: [0.5, 0, -1.7, 0.4], armR: [0.4, 0, 1.3, 0.5], wR: 0, wL: 0, d: [0.3, 0.75, 0.55] });
   let ph = 0, foot = 0, lean = 0, yaw0 = 0, guard = 0, guardT = 0; const x0 = G.v3(), stand = (x, z) => G.foes.floorAt(x, z, P.pos.y);
+  // A dance can't put any of him through the ground: whatever reaches lowest rests on it. The points are the furthest out of his legs, hips and hands, in every direction, taken once from his shape
+  let soles = null, raised = 0; const shape = () => {
+    let m = null; R.root.traverse((o) => { if (o.isSkinnedMesh) m ||= o; }); const g = m.geometry.attributes, dirs = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) dirs.push(G.v3(x, y, z).normalize());
+    soles = []; const at = new Map(); m.skeleton.bones.forEach((b, i) => { if (["legL", "shinL", "footL", "legR", "shinR", "footR", "hips", "foreL", "handL"].some((n) => R.j[n] === b)) at.set(i, { b, inv: m.skeleton.boneInverses[i], best: dirs.map(() => [-1e9, null]) }); });
+    for (let i = 0; i < g.position.count; i += 2) { let k = 0; for (let c = 1; c < 4; c++) if (g.skinWeight.getComponent(i, c) > g.skinWeight.getComponent(i, k)) k = c; const q = at.get(g.skinIndex.getComponent(i, k)); if (!q || g.skinWeight.getComponent(i, k) < 0.6) continue; base.fromBufferAttribute(g.position, i).applyMatrix4(q.inv); dirs.forEach((d, n) => { const s = d.dot(base); if (s > q.best[n][0]) q.best[n] = [s, base.clone()]; }); }
+    for (const q of at.values()) { const l = [...new Set(q.best.map((e) => e[1]).filter(Boolean))]; if (l.length) soles.push([q.b, l]); }
+  };
+  const rest = (dt) => {
+    let up = 0; if (P.act?.clip.dance) { if (!soles) shape(); R.root.updateWorldMatrix(true, false); for (const [b, l] of soles) { b.updateWorldMatrix(true, false); for (const p of l) { base.copy(p).applyMatrix4(b.matrixWorld); const g = U.max(P.pos.y, stand(base.x, base.z)); if (g - P.pos.y < 0.4) up = U.max(up, g + 0.01 - base.y); } } raised = up; } else raised = G.damp(raised, 0, 12, dt);
+    R.raised = raised; if (raised > 0.001) R.body.position.y += raised / R.root.scale.y;
+  };
   const pose = (dt) => {
     const v = U.hypot(P.vel.x, P.vel.z), t = G.world.U.uTime.value, s = P.state, a = P.act; lean = G.damp(lean, G.clamp(G.wrap(P.yaw - yaw0) / U.max(dt, 0.004) * 0.05, -0.28, 0.28) * G.clamp(v / SPEED), 9, dt); yaw0 = P.yaw;
     if (!P.ride && R.lift) R.lift = R.lift < 0.01 ? 0 : G.damp(R.lift, 0, 18, dt);
@@ -273,12 +284,12 @@
     else { A.stand(out, t); idleT = G.mode === "play" ? idleT + dt : 0; if (idleT > 12) start("idle", idles(), { fade: 0.25 }); }
     R.back = s === "swim" || (P.ride && !(P.ride.kind === "rail" || P.ride.kind === "fly")) || !!a?.clip.stow;
     // Fast swings are drawn in small steps, so the trail behind them is a curve
-    R.ground = s === "ground" && P.grounded && !P.ride && G.mode !== "menu" ? stand : null; { const k = a?.kind === "dodge" ? 0.021 : a?.name === "comet" ? 0.016 : a?.kind === "attack" && v > 9 ? 0.017 : s === "air" && !P.ride ? 0.002 : P.rush > 0.6 ? 0.004 : 0; R.drag.copy(P.vel).multiplyScalar(k).clampLength(0, 0.5); }
+    R.ground = s === "ground" && P.grounded && !P.ride && G.mode !== "menu" && !a?.clip.dance /* He dances by the edge of a step: a foot out over it mustn't pull him down */ ? stand : null; { const k = a?.kind === "dodge" ? 0.021 : a?.name === "comet" ? 0.016 : a?.kind === "attack" && v > 9 ? 0.017 : s === "air" && !P.ride ? 0.002 : P.rush > 0.6 ? 0.004 : 0; R.drag.copy(P.vel).multiplyScalar(k).clampLength(0, 0.5); }
     const j = R.root, n = a?.kind === "attack" ? 5 : 1, c = a?.clip; for (let i = 1; i <= n; i++) {
       if (a?.charging) { const h = a.hold, k = a.c / FULL; A.at(h, h.loop ? (a.c * (1 + k * 0.7) / h.loop) % 1 : k, out); out[AT.bob] += U.sin(t * 3) * 0.04; const s = U.sin(t * 61) * 0.028 * k; out[AT.torso] += s; out[AT.torso + 2] -= s; } else if (a) A.at(c, A.snap(c, G.clamp((a.t - dt * (a.rate || 1) * (1 - i / n)) / c.dur)), out); R.show(out, dt / n); j.position.lerpVectors(C.snap ? P.pos : x0, P.pos, i / n); j.rotation.y = P.yaw;
       if (a?.kind === "attack") { const w = (a.t - dt * (a.rate || 1) * (1 - i / n)) / c.dur, on = w > c.swing[0] - 0.04 && w < c.swing[1] + 0.06; if (on) { if (c.foot) { const f = R.j[c.mirrored ? (c.foot === "footL" ? "footR" : "footL") : c.foot]; f.updateWorldMatrix(true, false); boot.add(f.localToWorld(base.set(0, 0.25, 0)), f.localToWorld(tip.set(0, -0.08, -0.14))); } else { staff.updateWorldMatrix(true, false); trail.add(staff.localToWorld(base.set(0, 0.25, 0)), staff.localToWorld(tip.set(0, TIP, 0))); } } }
     }
-    R.follow(dt); P.glideDraw(dt, staff); x0.copy(P.pos); trail.update(dt); boot.update(dt);
+    rest(dt); R.follow(dt); P.glideDraw(dt, staff); x0.copy(P.pos); trail.update(dt); boot.update(dt);
     ghostT -= dt; if (ghostT <= 0 && (a?.kind === "dodge" || c?.ghost || (P.rage > 0 && (a?.kind === "attack" || v > 9)))) { ghostT = P.rage > 0 ? 0.07 : 0.055; ghost(P.rage > 0 ? 0xff9a1e : a?.kind === "dodge" ? 0x2a9fc0 : 0x4fe8ff); } for (const q of ghosts) if (q.t > 0) { q.t -= dt * 4.2; q.m.opacity = U.max(0, q.t) ** 1.5 * 0.42; if (q.t <= 0) q.r.root.visible = false; }
     if (P.rage > 0) { G.fx.puff(P.mid(), { n: 2, color: [0xffd257, 0xff8a1e], speed: 1.2, up: 2.4, size: 0.24, life: 0.45, spread: 0.4 }); if (U.random() < dt * 9) { const q = G.v3(P.pos.x + G.rand(-1.3, 1.3), P.pos.y + 0.05, P.pos.z + G.rand(-1.3, 1.3)); G.fx.arc(P.mid(), q, 0xffe08a, 0.14); } }
     extras.step(dt, G.space.outside ? G.world.ground(P.pos.x, P.pos.z) : -99);
