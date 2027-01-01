@@ -12,10 +12,12 @@
     const key = JSON.stringify(o); if (cache[key] && !home) return cache[key];
     const m = new T.MeshLambertMaterial({ color: o.color ?? 0xffffff, vertexColors: !!o.vertex }), moss = o.moss ?? 0.8; m.userData.stone = o; if (!home) cache[key] = m;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { ln: { value: new T.Color(o.line ?? 0x4a443f) }, green: { value: new T.Color(o.green ?? 0x5f7a35) } }, home && { home: { value: home } });
+      Object.assign(s.uniforms, { ln: { value: new T.Color(o.line ?? 0x4a443f) }, green: { value: new T.Color(o.green ?? 0x5f7a35) }, mossy: { value: moss }, feet: G.air.feet, uWho: G.air.who }, home && { home: { value: home } });
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 wp; varying vec3 wn;${home ? " uniform mat4 home;" : "\n#define home modelMatrix"}`).replace("#include <begin_vertex>", "#include <begin_vertex>\nwp=(home*vec4(position,1.)).xyz; wn=normalize(mat3(home)*normal);");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 wp; varying vec3 wn; uniform vec3 ln,green; float bump=0.;" + NOISE)
-      .replace("#include <color_fragment>", `#include <color_fragment>
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 wp; varying vec3 wn; uniform vec3 ln,green,uWho; uniform float mossy,feet; float bump=0.;" + NOISE)
+      .replace("#include <color_fragment>", `#include <color_fragment>${home ? "" : `
+        // What stands between the camera and Rowan thins out, like the trees do. Never the ground he's on
+        if(uWho.z<-.1&&vViewPosition.z<-uWho.z-1.&&(wn.y<.6||wp.y>feet+1.2)){ vec2 q=-vViewPosition.xy*(uWho.z/-vViewPosition.z); float k=smoothstep(.7,1.8,length((q-uWho.xy)*vec2(1.,.72))); if(fract(52.9829189*fract(dot(gl_FragCoord.xy+3.,vec2(.06711056,.00583715))))>k*.88+.12) discard; }`}
         float dist=length(vViewPosition), near=clamp(1.3-dist*.035,0.,1.); vec3 an=abs(wn); float big=rn(wp*.55), mid=rn(wp*2.6), fine=near>0.?rn(wp*11.):.5, grit=near>0.?rn(wp*34.):.5;
         diffuseColor.rgb*=.72+.34*big+.2*mid+.16*(fine-.5)*near;
         ${o.pave ? `{ vec2 q=${o.pave === "floor" ? "an.y>.5?wp.xz*vec2(.62,.62):" : ""}(an.x>.5?wp.zy:an.y>.5?wp.xz:wp.xy)*vec2(.75,1.45); float row=floor(q.y); q.x+=fract(row*.37)*1.7+rh(vec3(row,3.,1.))*.4; vec2 id=vec2(floor(q.x),row), c=abs(fract(q)-.5); float wob=(mid-.5)*.05+(fine-.5)*.03*near, w=max(c.x-.5+.03,c.y-.5+.045)+wob*.6, wide=fwidth(q.y)*1.2, e=smoothstep(-.012-wide,.012+wide,w); float tone=rh(vec3(id,7.)); diffuseColor.rgb*=.86+.26*tone; diffuseColor.rgb=mix(diffuseColor.rgb,ln*.8,e*.8); bump-=e*.05*near+tone*.0; bump+=(tone-.5)*.02; }` : ""}
@@ -23,13 +25,13 @@
         float side=1.-smoothstep(.3,.7,an.y); float streak=smoothstep(.55,.85,rn(vec3(wp.x*3.4,wp.y*.35,wp.z*3.4))); diffuseColor.rgb*=1.-.26*streak*side;
         float cr=abs(rn(wp*1.7+vec3(rn(wp*4.)*.5))-.5), patchy=smoothstep(.52,.66,rn(wp*.8+9.)); float crack=(1.-smoothstep(.0,.02+dist*.0012,cr))*patchy*near; diffuseColor.rgb*=1.-.45*crack;
         // Moss likes the tops, the cracks and the foot of things
-        float grow=${moss.toFixed(2)}*smoothstep(.62,.9,wn.y*.42+big*.5+mid*.22+fine*.1*near-.12*side+crack*.12); diffuseColor.rgb=mix(diffuseColor.rgb,green*(.7+.55*fine),clamp(grow,0.,.9));
+        float grow=mossy*smoothstep(.62,.9,wn.y*.42+big*.5+mid*.22+fine*.1*near-.12*side+crack*.12); diffuseColor.rgb=mix(diffuseColor.rgb,green*(.7+.55*fine),clamp(grow,0.,.9));
         float lichen=smoothstep(.71,.76,rn(wp*3.1+40.))*(1.-grow)*.4; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,1.02)+.03,lichen);
         diffuseColor.rgb*=1.+(grit-.5)*.16*near; bump+=((fine-.5)*.02-crack*.006+grow*fine*.016)*near+(mid-.5)*.03;`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         { vec3 qx=dFdx(-vViewPosition), qy=dFdy(-vViewPosition), r1=cross(qy,normal), r2=cross(normal,qx); float dt=dot(qx,r1); vec3 gr=sign(dt)*(dFdx(bump)*r1+dFdy(bump)*r2); normal=normalize(abs(dt)*normal-gr*.8); }`)
       .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>");
-    }; m.customProgramCacheKey = () => `stone${o.pave || ""}${moss}${!!o.vertex}${!!home}`; return m;
+    }; m.customProgramCacheKey = () => `stone${o.pave || ""}${!!o.vertex}${!!home}`; return m;
   };
   // Watches a room's stonework, and gives any piece that starts to move a stone of its own. Call the result every frame
   RU.movers = (scene) => {

@@ -20,7 +20,7 @@
     A.volumes();
   };
   A.wake = () => { if (ac) { if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {}); return; } try { A.open(new AudioContext({ latencyHint: 0.02 })); } catch {} };
-  A.volumes = () => { if (!ac || own) return; sfx.gain.value = G.settings.sfx * 1.7; mus.gain.value = G.settings.music * 0.75; };
+  A.volumes = () => { if (!ac || own) return; sfx.gain.value = G.settings.sfx * 1.15; mus.gain.value = G.settings.music * 2.1; };
 
   // ---- Building blocks. rise: seconds to full volume, so 0.001 is a knock and 0.06 a whoosh ----
   // Unplug a sound the moment it ends. Left to the browser, finished ones pile up in a big fight until it can't keep up and everything goes quiet
@@ -106,7 +106,7 @@
   let partyBus = null, partyEnd = 0;
   A.hush = () => { if (partyBus && ac.currentTime < partyEnd) { partyBus.gain.cancelScheduledValues(ac.currentTime); partyBus.gain.setTargetAtTime(0, ac.currentTime, 0.12); } partyEnd = 0; };
   A.party = (n) => {
-    if (!ac || (ac.state !== "running" && !own)) return; A.hush(); const b = G.BEAT, { chords, tune } = PARTY[n % PARTY.length], key = 60 + [0, 2, -3, 5][n % 4], o = { out: (partyBus = ac.createGain()) }; partyBus.gain.value = G.settings.music * 0.8; partyBus.connect(own ? bus : duck); crew = { n: 0, nodes: [partyBus], tune: true }; partyEnd = ac.currentTime + 18 * b;
+    if (!ac || (ac.state !== "running" && !own)) return; A.hush(); const b = G.BEAT, { chords, tune } = PARTY[n % PARTY.length], key = 60 + [0, 2, -3, 5][n % 4], o = { out: (partyBus = ac.createGain()) }; partyBus.gain.value = G.settings.music * 1.7; partyBus.connect(own ? bus : duck); crew = { n: 0, nodes: [partyBus], tune: true }; partyEnd = ac.currentTime + 18 * b;
     const at = (i) => 0.03 + i * b, chordAt = (i) => chords[i >= 14 ? 4 : M.floor(i / 4)], clap = (t, v) => { for (const d of [0, 0.011, 0.022]) hiss(R(1700), 1100, 0.09, v, "bandpass", t + d, 0.8, o); };
     for (let i = 0; i < 16; i++) {
       const c = chordAt(i), root = key - 24 + (c[0] > 6 ? c[0] - 12 : c[0]); tone(140, 46, 0.15, 0.5, "sine", at(i), { ...o, drop: 0.05, rise: 0.001 }); if (i % 2) clap(at(i), 0.26); if (i > 13) clap(at(i + 0.5), 0.2); for (const h of [0, 0.5]) hiss(8500, 7500, h ? 0.05 : 0.025, 0.05, "highpass", at(i + h), 1, o);
@@ -120,9 +120,9 @@
   let clock = -1, still = 0, tried = 0; const mind = () => { const now = performance.now(); if (own || !ac.close || document.hidden) { still = now; return; } if (ac.state === "running" && ac.currentTime !== clock) { clock = ac.currentTime; still = now; return; } if (now - tried < 1500) return; tried = now; if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {}); if (now - still > 4000 && (ac.state === "running" || ac.state === "closed")) { const old = ac; ac = null; still = now; next = partyEnd = 0; was = false; if (old.state !== "closed") old.close().catch(() => {}); A.wake(); } };
   A.update = (gloom, fight, wet) => {
     if (ac) mind();
-    if (!ac || own || ac.state !== "running") return; const t = ac.currentTime, on = G.mode !== "title", rage = G.player.rage > 0, boss = !!G.story.boss(), party = t < partyEnd; if (party && fight) A.hush();
+    if (!ac || own || ac.state !== "running") return; const t = ac.currentTime, on = G.mode !== "title", rage = G.player.rage > 0, boss = !!G.story.boss(), party = t < partyEnd, soft = G.mode === "menu" || G.mode === "photo" ? 0.4 : 1; mus.gain.setTargetAtTime(G.settings.music * (fight ? 1.15 : 2.1) * soft, t, 0.25); /* Further off while it's paused */ if (party && fight) A.hush();
     /* Barely there, and never louder for running */ wind.g.gain.setTargetAtTime(on ? 0.007 + gloom * 0.007 : 0.004, t, 0.8); wind.f.frequency.setTargetAtTime(230 + M.sin(t * 0.4) * 50, t, 0.8); rain.g.gain.setTargetAtTime(wet * 0.016, t, 0.8);
-    if (fight && !was) { next = t + 0.03; G.score.start(); } if (!fight && was) play2(() => G.score.over(band, 0.06)); if (fight !== was) fightBus.gain.setTargetAtTime(fight ? G.settings.music * 0.85 : 0, t, fight ? 0.05 : 0.5); else if (fight) fightBus.gain.setTargetAtTime(G.settings.music * 0.85, t, 0.2); if (was && !fight) next = t + 2; was = fight; if (next < t - 0.3) next = t + 0.02;
+    if (fight && !was) { next = t + 0.03; G.score.start(); } if (!fight && was) play2(() => G.score.over(band, 0.06)); if (fight !== was) fightBus.gain.setTargetAtTime(fight ? G.settings.music * 0.68 * soft : 0, t, fight ? 0.05 : 0.5); else if (fight) fightBus.gain.setTargetAtTime(G.settings.music * 0.68 * soft, t, 0.2); if (was && !fight) next = t + 2; was = fight; if (next < t - 0.3) next = t + 0.02;
     while (next < t + 0.13) { const at = M.max(0, next - t); if (fight) { next += play2(() => G.score.fight(band, at)); continue; } if (party) { next = partyEnd + 0.4; G.score.fresh(); break; } next += play2(() => G.score.calm(band, at)); if (gloom < 0.4 && M.random() < 0.03) A.play("bird"); }
   };
 })();

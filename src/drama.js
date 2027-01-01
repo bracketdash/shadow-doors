@@ -22,7 +22,7 @@
   D.line = (text, secs = 2.8) => { if (cut || G.scenes.on) return; show(text, secs, false); say = { t: secs }; };
 
   // ---- Shots: { secs, pos, look, to, end, text, go, tick } in the middle of play. Rowan waits, and so does everything but the star ----
-  D.stage = (star, shots, done) => { D.drop(); cut = { star, shots, i: -1, t: 0, done }; star.star = true; D.hold = true; P.safe = U.max(P.safe, 0.5); P.act = null; step(); };
+  D.stage = (star, shots, done) => { D.drop(); cut = { star, shots, i: -1, t: 0, done }; star.star = true; star.lit = 0; star.rig.flash(0); /* Not white from a blow, all through its big moment */ D.hold = true; P.safe = U.max(P.safe, 0.5); P.act = null; step(); };
   const step = () => { const s = cut, q = s.shots[++s.i]; if (!q) return over(); s.t = 0; C.snap = true; C.look = q.look.clone(); C.roll = q.roll || 0; q.go?.(); if (q.text) show(q.text, q.secs, true); else { box().classList.add("on"); box().classList.remove("free"); box().querySelector("p").textContent = ""; } };
   const over = () => { const s = cut; if (!s) return; cut = null; s.star.star = false; D.hold = false; C.scene = C.look = null; C.snap = true; C.roll = 0; hush(); P.safe = U.max(P.safe, 0.6); I.eat(); s.done?.(); };
   // Somewhere the camera can see it from
@@ -30,7 +30,7 @@
   const spin = (d, a) => G.v3(d.x * U.cos(a) + d.z * U.sin(a), 0, d.z * U.cos(a) - d.x * U.sin(a)), near = (p, d, a, l, y) => p.clone().addScaledVector(spin(d, a), l).add(G.v3(0, y, 0));
 
   // ---- The first time you meet each of the big ones ----
-  const WHO = { ...G.foes.WHO, brute: ["The Brute", "Light hits won't move it. Heavy ones will"], colossus: ["The Colossus", "Jump the ring when it lands"], reaper: ["The Reaper", "Its scythe comes all the way round. Jump it, or get in close"] };
+  const WHO = (D.WHO = { ...G.foes.WHO, brute: ["The Brute", "Light hits won't move it. Heavy ones will"], colossus: ["The Colossus", "Jump the ring when it lands"], reaper: ["The Reaper", "Its scythe comes all the way round. Jump it, or get in close"] });
   const intro = (e) => {
     met[e.kind] = 1; const d = G.v3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z).normalize(), eye = e.pos.clone().add(G.v3(0, e.h * 0.72, 0)), c = M.enter[e.kind], secs = c.dur + 0.15; e.yaw = U.atan2(-d.x, -d.z); e.vel.set(0, 0, 0); e.wait = 0.9;
     D.stage(e, [{ secs, pos: clear(eye, [near(e.pos, d, 0.5, 1.6 + e.h * 0.75, 0.5), near(e.pos, d, -0.5, 1.6 + e.h * 0.75, 0.5), near(e.pos, d, 0, 2 + e.h * 0.7, 1)]), look: eye, zoom: 0.16, roll: 0.05, go() { e.act = null; e.react = { kind: "taunt", clip: c, t: 0, dur: c.dur }; e.rig.cut(0.1); G.audio.play("roar", null, e.h); G.hud.place(...WHO[e.kind]); }, tick(t, was) { const at = c.dur * (e.kind === "brute" ? 0.55 : 0.5); if (was < at && t >= at) { F.shake = 0.5; F.ring(e.pos.clone().setY(e.pos.y + 0.3), 4 + e.h, 0x9b3dff, 0.5, true); I.rumble(0.6, 0.3, 300); } } }]);

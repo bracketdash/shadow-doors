@@ -1,0 +1,21 @@
+// What the lab's tools share: a small web server, browsers, and a page with the game on it. In the main folder: `npm install`, then `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install firefox webkit`. It uses the Chrome you already have.
+"use strict";
+process.env.PLAYWRIGHT_BROWSERS_PATH = "0"; // The browsers live in node_modules, and go when it does
+const http = require("http"), fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../.."), OUT = path.join(ROOT, "tests/lab/out");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json" };
+fs.mkdirSync(OUT, { recursive: true });
+exports.ROOT = ROOT; exports.OUT = OUT; exports.ffmpeg = require("ffmpeg-static");
+exports.serve = (root = ROOT) => new Promise((done) => { const s = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); if (!f.startsWith(root)) return r.writeHead(403).end(); fs.readFile(f, (e, d) => { if (e) return r.writeHead(404).end(); r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); r.end(d); }); }); s.listen(0, "127.0.0.1", () => done({ url: `http://127.0.0.1:${s.address().port}`, close: () => s.close() })); });
+// The real graphics card, also with no window. Firefox and Safari's engine use whatever they can
+exports.browser = (kind = "chromium", o = {}) => require("playwright")[kind].launch({ headless: !o.show, ...(kind === "chromium" ? { channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--enable-precise-memory-info", "--js-flags=--expose-gc", ...(o.args || [])] } : kind === "firefox" ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : {}) });
+// The game on its title screen. seed: the same luck every time. still: the clock only moves when a test moves it
+exports.game = async (b, url, o = {}) => {
+  const c = await b.newContext({ viewport: o.size || { width: 1280, height: 720 }, deviceScaleFactor: o.scale || 1, ...(o.context || {}) }), p = await c.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.stack || e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) errors.push("console: " + m.text()); });
+  await p.addInitScript(({ seed, still, settings, sound }) => { if (seed !== undefined) { if (!sound) window.AudioContext = undefined; /* Sounds use up luck whenever they happen to start, and no run would be the same twice */ let s = (seed * 7919 + 17) | 0; window.reseed = (v) => (s = (v * 7919 + 17) | 0); Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } if (still) { window.realFrame = requestAnimationFrame.bind(window); window.requestAnimationFrame = () => 0; } if (settings) localStorage.setItem("shadow-doors-settings", JSON.stringify(settings)); }, { seed: o.seed, still: o.still, settings: o.settings, sound: !!o.sound });
+  await p.goto(url + "/index.html" + (o.query || ""), { timeout: 120000 }); await p.waitForFunction(() => !document.getElementById("loading"), null, { timeout: 120000, polling: 50 }); p.errors = errors;
+  p.load = async (...l) => { for (const f of l) await p.evaluate(async (f) => (0, eval)(await (await fetch(`/tests/${f}.js`, { cache: "no-store" })).text()), f); }; return p;
+};
+// Runs jobs a few at a time
+exports.pool = async (jobs, n = 5) => { const out = []; let i = 0; await Promise.all([...Array(Math.min(n, jobs.length))].map(async () => { while (i < jobs.length) { const k = i++; out[k] = await jobs[k](); } })); return out; };
+exports.args = () => Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v = true] = a.replace(/^--/, "").split("="); return [k, v === true ? true : isNaN(v) ? v : +v]; }));
+exports.write = (name, data) => { const f = path.join(OUT, name); fs.writeFileSync(f, typeof data === "string" || Buffer.isBuffer(data) ? data : JSON.stringify(data, null, 1)); return f; };

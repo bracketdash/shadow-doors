@@ -150,7 +150,7 @@
   const place = (t, w, i) => { const a = i * 1.257 + t.x, h = t.houses[i % t.houses.length]; if (w.first) { const v = U.atan2(h.door.z - t.z, h.door.x - t.x); return { x: t.x + U.cos(v) * 2.7, z: t.z + U.sin(v) * 2.7, yaw: U.atan2(-U.cos(v), -U.sin(v)) }; } if (w.act === "sit" && t.seats?.length) { const s = t.seats[i % t.seats.length]; return { ...s, sit: true }; } if (w.act === "stall" && t.stalls?.length) { const [x, z, a] = t.stalls[i % t.stalls.length], u = U.sin(a), v = U.cos(a); return { x: x - u * 1.05, z: z - v * 1.05, yaw: U.atan2(-u, -v) }; } if (w.act === "walk" || w.act === "run") return { x: t.x + U.cos(a) * 5, z: t.z + U.sin(a) * 5, yaw: a }; const d = G.v3(h.door.x - h.x, 0, h.door.z - h.z).normalize(); return { x: h.door.x + d.x * 0.7 + d.z * 1.5, z: h.door.z + d.z * 0.7 - d.x * 1.5, yaw: U.atan2(-d.x, -d.z) }; };
   for (const t of G.TOWNS) WHO[t.id].forEach((w, i) => { const q = place(t, w, i); X.folk.push({ ...w, t, i, home: q, pos: G.v3(q.x, t.y, q.z), yaw: q.yaw, clock: i * 3.7, ph: 0, a: U.atan2(q.z - t.z, q.x - t.x), rig: null, out: A.GUARD.slice(), act: w.act, mood: 0, line: 0, h: 1.75 * (w.look.scale || 1) }); });
   const body = (f) => { f.rig = G.rig(G.folk(f.id, f.look)); f.rig.root.visible = false; W.scene.add(f.rig.root); f.rig.root.traverse((m) => { if (m.isMesh) m.frustumCulled = true; }); };
-  X.warm = () => { for (const f of X.folk) if (!f.rig) body(f); };
+  X.warm = (n = 99) => { for (const f of X.folk) if (!f.rig && n-- > 0) body(f); };
   const about = (f) => f.first || X.awake(f.t), HUSH = new Set(["hammer", "sweep"]);
 
   // Goats, lanterns, bells and rings

@@ -13,7 +13,7 @@
   addEventListener("mousedown", (e) => {
     if (e.target !== canvas()) return;
     I.pad = false;
-    if (G.mode === "play" && !G.debug?.on && document.pointerLockElement !== canvas()) { try { canvas().requestPointerLock()?.catch?.(() => {}); } catch {} }
+    if ((G.mode === "play" || G.mode === "photo") && !G.debug?.on && document.pointerLockElement !== canvas()) { try { canvas().requestPointerLock()?.catch?.(() => {}); } catch {} }
     buttons.add(e.button);
   });
   addEventListener("mouseup", (e) => buttons.delete(e.button));

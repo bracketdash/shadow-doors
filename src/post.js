@@ -42,6 +42,8 @@
       if (face > 0.05 && edge < 1.9 && G.finish) { rays.uniforms.d.value = main.depthTexture; rays.uniforms.t.value = main.texture; rays.uniforms.s.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); rays.uniforms.k.value = 1; pass(rays, beam); u.ry.value = beam.texture; const v = q.uSunC.value; u.rk.value = 0.34 * Math.min(1, (1.9 - edge) * 1.4) * Math.min(1, face * 2.5) * Math.min(1, (v.r + v.g + v.b) / 2.2); } }
     u.t.value = main.texture; u.b.value = chain[0].texture; u.slow.value = X.slow; u.hit.value = X.hit; u.rage.value = X.rage || 0; u.ink.value = G.drama.ink; u.inkC.value.copy(X.inkC); pass(last, null); r.shadowMap.autoUpdate = sh;
   };
+  // Hands the graphics card everything in a scene to get ready, and doesn't wait for it
+  X.prepare = (s, c) => { const r = R(), to = X.on && G.finish; if (to) { X.size(); r.setRenderTarget(main); } r.compile(s, c); if (to && !X.done) { X.done = true; for (const [m, t] of [[ao, shade[0]], [soft, shade[1]], [down, chain[0]], [up, chain[0]], [rays, beam], [last, null]]) { mesh.material = m; r.setRenderTarget(t); r.compile(scene, cam); } } r.setRenderTarget(null); };
   X.pulse = (k) => { X.hit = Math.max(X.hit, k); };
   X.update = (dt) => { const P = G.player, play = G.mode === "play"; X.slow = G.damp(X.slow, play && G.slowFoe > 0.15 ? 1 : 0, 12, dt); X.hit = G.damp(X.hit, play ? Math.max(G.cam.punch, G.hud.flash) : 0, 14, dt); X.rage = G.damp(X.rage || 0, play && P.rage > 0 ? 1 : 0, 5, dt); };
 })();

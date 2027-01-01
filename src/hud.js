@@ -90,13 +90,13 @@
     ["#edgeL", "#edgeR"].forEach((k, i) => { edge[i] = G.damp(edge[i], want[i], want[i] > edge[i] ? 14 : 7, dt); css($(k), "opacity", edge[i] < 0.01 ? "0" : edge[i].toFixed(2)); }); };
 
   // ---- Per frame ----
-  H.update = (dt) => {
+  let bossy = false; H.update = (dt) => {
     o.clearRect(0, 0, over.width, over.height); if (G.mode !== "menu") G.drama.draw(o, over.width, over.height, dt); const play = G.mode === "play", hud = $("#hud"); hud.classList.toggle("off", !play || G.drama.busy()); if (G.mode === "menu") return; css($("#goal"), "opacity", "0"); H.flash = U.max(0, H.flash - dt * 1.6); if (!play) return; drawMini(dt); edges(dt); const pad = G.input.pad, story = !G.space.door?.practice;
     css($("#low"), "opacity", P.low ? (0.45 + U.sin(performance.now() / 180) * 0.25).toFixed(2) : "0"); css($("#flash"), "opacity", (U.min(1, H.flash) * (G.settings.flashes ? 1 : 0.35)).toFixed(2));
     const pr = G.prompt; css($("#prompt"), "display", pr ? "block" : "none"); if (pr) html($("#prompt"), G.pads.btn("use") + esc(pr.label));
     css($("#storm"), "display", P.heat >= 100 && !G.input.touch ? "block" : "none"); if (P.heat >= 100) html($("#storm"), (pad ? G.pads.btn("lb") + G.pads.btn("rb") : G.pads.btn("rt")) + "Storm");
     const c = $("#combo"); css(c, "opacity", P.chain > 2 && !G.cam.scene ? "1" : "0"); if (P.chain > 2 && html(c, `<b>${P.chain}</b> hits`)) c.firstChild.animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], 140);
-    const b = G.story.boss(); css($("#bossbar"), "display", b && !b.talk ? "block" : "none"); if (b) css($("#bossbar i"), "width", U.round((b.hp / b.max) * 1000) / 10 + "%");
+    const b = G.story.boss(); if (b && !b.talk && !bossy) $("#place").classList.remove("on"); /* His name is on the bar now */ bossy = !!b && !b.talk; css($("#bossbar"), "display", bossy ? "block" : "none"); css($("#toasts"), "marginTop", bossy && !G.input.touch ? "72px" : "0px"); if (b) css($("#bossbar i"), "width", U.round((b.hp / b.max) * 1000) / 10 + "%");
     for (const e of G.space.enemies) { if (G.drama.busy() || e.boss || e.gone || (e.hp >= e.max && e.state !== "daze")) continue; const d = e.pos.distanceTo(P.pos); if (d > 26) continue; const q = H.project(G.v3(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z)); if (!q) continue; const w = e.kind === "colossus" ? 130 : e.tough ? 84 : 50, x = q[0] - w / 2, y = q[1]; if (e.state === "daze") continue; o.fillStyle = "rgba(10,6,18,.82)"; o.fillRect(x - 2, y - 2, w + 4, 8); o.fillStyle = e.gild ? "#ffc84a" : "#c98bff"; o.fillRect(x, y, w * G.clamp(e.hp / e.max), 4); }
     // A mark on the one X will go for
     const tg = G.foes.fight && P.state !== "dead" && P.aimFor(8, P.grounded ? 3.2 : 6); if (tg) { const q = H.project(G.v3(tg.pos.x, tg.pos.y + tg.h + 0.62, tg.pos.z)); if (q) { const y = q[1] - 8 + U.sin(performance.now() / 130) * 2; o.fillStyle = tg.state === "daze" ? "#ffe36b" : "#8ff5ff"; o.strokeStyle = "rgba(10,6,18,.85)"; o.lineWidth = 3; o.lineJoin = "round"; o.beginPath(); o.moveTo(q[0] - 8, y - 9); o.lineTo(q[0] + 8, y - 9); o.lineTo(q[0], y + 1); o.closePath(); o.stroke(); o.fill(); } }

@@ -124,3 +124,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #debug footer { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-top: 1px solid var(--edge); } #debug footer p { flex: 1; color: var(--dim); font-size: 0.9rem; }
 #cheats { position: fixed; left: 24px; bottom: 50px; pointer-events: none; font-size: 0.86rem; color: var(--gold); text-shadow: 0 1px 4px #000; } #nums { position: fixed; left: 24px; bottom: 80px; display: none; padding: 8px 12px; border-radius: 6px; background: rgba(12, 8, 22, 0.7); font: 500 13px/1.5 Consolas, monospace; pointer-events: none; }
 .bare #hud, .bare #over, .bare #cheats { visibility: hidden; } .debugging #mini, .debugging #goal { opacity: 0; }
+#gameover p { max-width: 34em; margin: 10px auto 0; padding: 0 20px; font-size: 1.2rem; } #gameover p b { color: var(--gold); }
+/* Photo mode: nothing but the picture, and a line of buttons */
+#photo { position: fixed; left: 50%; bottom: 18px; display: none; transform: translateX(-50%); gap: 6px 16px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 94vw; padding: 9px 18px; border-radius: 2em; background: rgba(12, 7, 24, 0.72); font-size: 1rem; } #photo b:empty { display: none; } #photo b { color: var(--gold); } #photo span { white-space: nowrap; }
+.photo #photo { display: flex; } .photo #hud, .photo #over { visibility: hidden; }
+/* Short windows: the pause screen closes up, so the numbers at the end stay clear of the button hints */
+@media (max-height: 860px) { #menu section { inset: 2vh 3vw 48px; } #menu footer { bottom: 9px; } #menu [data-nav] { padding-top: 3px; padding-bottom: 4px; margin-bottom: 1px; } .stats { margin-top: 8px; line-height: 1.42; } #menu .pane { padding-top: 12px; padding-bottom: 10px; } }

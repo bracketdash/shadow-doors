@@ -61,7 +61,29 @@ Press **~** (the key left of 1) at any time, even on the title or in the middle 
 
 It's all in `src/debug.js`. The story is only ever changed through a save (`S.data` and `S.restore` in `src/story.js`), so anything new you want it to change has to be in the save. Add a story moment to `MOMENTS`, a scene to `SCENES`, and a new cheat to `G.tweak` in `src/settings.js` and `BADGE`.
 
-## Tests
+- `src/photo.js` is photo mode. `src/recorder.js` keeps the last five minutes of buttons, places and slow frames in memory, and saves them as a file on F8 or from **Settings**. Nothing is sent anywhere.
+- `prepare` in `src/main.js` gets every effect ready while the page says Loading, doors included, so nothing stutters the first time it's seen. Anything new with its own shader has to be on screen in there. Shader errors are only reported with `index.html?shaders`. `weld` in `src/anim.js` keeps each corner of a body once.
+- Stone and plants between the camera and Rowan thin out (`uWho` in `src/ruins.js` and `src/flora.js`), and `slim` in `src/player.js` says what the camera goes through.
+
+## The test lab
+
+These run by themselves, in real browsers. The game needs none of it.
+
+1. `npm install`, for Playwright, ffmpeg and pixelmatch. Chrome has to be on the computer already.
+2. For Firefox and Safari's engine too: `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install firefox webkit`.
+3. `npm test` runs every check below at once, in about a minute and a half. What the rest make goes in `tests/lab/out/`.
+
+- `node tests/lab/checks.js --in=firefox` (or `webkit`) does the same in another browser. `--only=story,bugs` picks some. With a busy computer, `--at=2` runs fewer at a time.
+- `node tests/lab/play.js --skills=0.3,0.9` plays the whole story at each skill. `--seed=4` gives it the same luck every time.
+- `node tests/lab/chaos.js --secs=60 --seeds=2` mashes buttons all over the game. It names each run that went wrong, and `--again=meadow:foes:2` plays that one again exactly.
+- `node tests/lab/smooth.js` times real frames in ten scenes, and `--why` says what code was behind a slow one. `--long --minutes=15` looks for memory that keeps growing.
+- `node tests/lab/film.js --only=boss` films a scene, draws it as a sheet of stills, and looks for flashes. `node tests/lab/listen.js` records the sound and measures how loud it is.
+- `node tests/lab/pictures.js --since=HEAD` takes the same pictures before and after a change, and says how much of each is different.
+- `node tests/lab/loading.js` times loading in each browser. `node tests/lab/recording.js file.json` reads a recording made with F8. `--again` plays it back (close, but not exact: luck isn't recorded).
+
+Run `smooth.js` and `loading.js` with nothing else going on, or they measure that.
+
+## Tests by hand
 
 Paste a file into the browser's console on the title screen, then run one of these.
 
@@ -74,6 +96,7 @@ Paste a file into the browser's console on the title screen, then run one of the
 - `tests/drama.js` (after `bot.js`): `await drama()` checks the finishing moves, the entrances, the Doorwright's four fights, feet on a slope, Rowan's hair and keys, and the tunes.
 - `tests/story.js` (after `bot.js`): `await story()` plays every scene, checks how Rowan comes by the slam, the triple jump, the glider and its engine, flies both gliders, and loads saves from when there were twelve doors. `tests/reel.js` puts pictures from the scenes side by side.
 - `tests/waves.js` (after `bot.js`): `await waves()` checks the doors opening in waves, the dark places, finding a door, the pop-ups for new moves, and old saves. `tests/dark.js` stands Rowan near a dark place to look at it: `await dark("wood", 420)`.
+- `tests/polish.js` (after `bot.js`): `await polish()` checks photo mode, being knocked out, the record, game speed, outlines, and some 200 damaged saves. `tests/recorder.js`: `recorder()` checks what F8 keeps.
 - `tests/arts.js` (after `bot.js`): `arts()` does each of the twelve newest combos, and checks that it waits for its level. `arts(true)` draws them. `bot.js` gives Rowan all his moves from the start (`G.gifts.all`); only `story.js` turns that off.
 - `tests/force.js` (after `bot.js`): `force()` checks that blows and slams get stronger with speed and height.
 - `tests/dances.js` (after `bot.js`): `dances()` checks that no part of Rowan goes through the ground in any dance, and that he isn't left floating.

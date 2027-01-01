@@ -29,7 +29,7 @@ window.force = () => {
   // On the ground
   const run = (v) => { fresh(0); P.vel.set(0, 0, -v); P.pace = v; const y = P.pos; const e = E.spawn("shade", G.v3(y.x, G.space.top(y.x, y.z - 2), y.z - 2), { aware: true, quiet: true, gild: false, hp: 50 }); e.wait = 99; if (v) stick(0, -1); set("x", 1); f(1); const a = P.act?.force; f(1); set("x", 0); stick(0, 0); f(40, () => log.length); return a; };
   const q = [0, 10.4, 17, 30, 44].map(run); ok("standing still is the plain amount", q[0] === 1, q[0]); ok("a run, a sprint and flat out are each stronger", q.every((v, i) => !i || v > q[i - 1]) && q[2] > 1.35 && q[4] < 2.7, q.map((v) => v?.toFixed(2)).join(", "));
-  { const by = (v) => mean(() => { run(v); return log[0] / (P.act?.clip?.dmg || 10); }, 8), a = by(0), b = by(17); ok("and it reaches the shade", b > a * 1.2, `${a.toFixed(2)}, ${b.toFixed(2)}`); }
+  { const by = (v) => mean(() => { run(v); return log[0] / (P.act?.clip?.dmg || 10); }, 30), a = by(0), b = by(17); ok("and it reaches the shade", b > a * 1.2, `${a.toFixed(2)}, ${b.toFixed(2)}`); }
   { fresh(0); stick(0, -1); set("l3", 1); f(3); set("l3", 0); f(50); const v = U.hypot(P.vel.x, P.vel.z); set("x", 1); f(2); set("x", 0); const a = P.act.force; stick(0, 0); f(30); set("x", 1); f(2); set("x", 0); f(4); const b = P.act?.force; ok("with a real sprint, the first blow has it and the next doesn't", a > 1.35 && b < 1.12, `${v.toFixed(0)} m/s: ${a.toFixed(2)}, then ${b?.toFixed(2)}`); }
   E.hit = hit; E.roam = roam; fresh(0); return out;
 };

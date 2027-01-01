@@ -14,7 +14,7 @@
   // If a sum ever goes wrong, go back to the last good spot, and not to a black screen
   const good = { p: P.pos.clone(), yaw: 0 }, sound = () => { const p = P.pos, v = P.vel, C = G.cam; if ([p.x, p.y, p.z, v.x, v.y, v.z, P.yaw, C.yaw, C.pitch, C.dist, C.at.x, C.at.y, C.at.z].every(Number.isFinite)) { good.p.copy(p); good.yaw = P.yaw; good.sp = G.space; return; } if (good.sp === G.space) P.put(good.p.x, good.p.y, good.p.z, good.yaw); C.dist = C.want = 6.4; C.wide = C.punch = C.pull = 0; C.foe.set(0, 0, 0); C.snap = true; C.turn = undefined; };
   const frame = (G.frame = (real) => {
-    I.poll(); G.debug.count(); if (G.debug.on) { const d = U.min(real, 0.05); G.debug.step(d); G.drama.update(real); G.post.update(d); return; } const m = G.mode, dt = U.min(real * (m === "play" ? G.tweak.pace : 1), 0.05);
+    I.poll(); G.debug.count(); if (G.debug.on) { const d = U.min(real, 0.05); G.debug.step(d); G.drama.update(real); G.post.update(d); return; } const m = G.mode, dt = U.min(real * (m === "play" ? G.tweak.pace * G.settings.pace : 1), 0.05);
     if (m === "play") {
       prompt(); if (I.hit.menu) return G.menu.open("pause"); if (I.hit.view && !G.space.door?.practice) return G.menu.open("map"); if (G.tutorial.on) { G.tutorial.update(); if (G.mode !== "play") return; }
       // A hit holds everything for a moment, and the last shade of a fight goes in slow motion
@@ -27,11 +27,12 @@
     else if (m === "scene") { G.scenes.step(dt); if (P.act) P.act.t = U.min(P.act.clip.dur, P.act.t + dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
     else if (m === "learn") { G.gifts.show(dt); P.pose(dt * 0.3); G.cam.update(dt); }
     else if (m === "menu") G.menu.step(dt);
+    else if (m === "photo") G.photo.step(real);
     else if (m === "dying" || m === "over") { P.drop(dt * 0.7); P.pose(dt); G.fx.update(dt * 0.3); if (G.space.outside) W.update(dt * 0.3, G.camera, P.pos); G.cam.update(dt); if (m === "over") G.menu.overStep(dt); }
     // Rowan on top of a broken wall, looking out over the village at first light
     else if (m === "title") { const t = (G.titleT = (G.titleT || 0) + dt), c = G.RUINS[0], x = c.x + 18.5, z = c.z + 4.5, y = c.y + 4.2, s = U.sin(t * 0.09), v = (G.titleView ||= { a: -1.75, time: 0.045 }), a = v.a + s * 0.09; W.time = v.time; P.pos.set(x, W.space.top(x, z, 9), z); P.vel.set(0, 0, 0); P.yaw = a + 0.5; W.update(dt, G.camera, P.pos); G.life.update(dt); G.towns.update(dt); P.pose(dt);
       const f = G.v3(-U.sin(a), 0, -U.cos(a)), r = G.v3(U.cos(a), 0, -U.sin(a)), q = P.pos, w0 = G.phone && innerWidth > innerHeight ? -0.45 : 1.25; G.camera.position.set(q.x - f.x * 3.7 - r.x * w0, y + 1.75 + s * 0.1, q.z - f.z * 3.7 - r.z * w0); G.camera.lookAt(q.x + f.x * 30 - r.x * w0, y + 0.4, q.z + f.z * 30 - r.z * w0); G.menu.titleStep(dt); }
-    G.air.now.value += dt; if (!G.space.outside) { G.air.rimC.value.setScalar(0); } G.drama.update(real); G.post.update(dt); G.audio.update(G.space.outside ? W.g || 0 : 0.6, G.foes.fight && m === "play", G.space.outside ? W.wet : 0);
+    G.air.now.value += dt; if (!G.space.outside) { G.air.rimC.value.setScalar(0); } G.drama.update(real); G.post.update(dt); G.audio.update(G.space.outside ? W.g || 0 : 0.6, G.foes.fight && ["play", "menu", "photo", "learn"].includes(m), G.space.outside ? W.wet : 0);
   });
   G.draw = () => { if (resize) { resize = false; size(); } const map = G.mode === "menu" && G.menu.blade === "map"; if (map) { R.setRenderTarget(null); R.render(G.chart, G.menu.mapCam); } else G.post.render(G.space.scene, G.camera); };
 
@@ -46,12 +47,26 @@
   const $lost = (t) => { let e = document.getElementById("lost"); if (!e) { e = document.createElement("div"); e.id = "lost"; document.body.append(e); } e.textContent = t; e.style.display = t ? "grid" : "none"; };
   const LAG = G.phone ? 0.036 : 0.021, LEAST = G.phone ? 0.75 : 0.6; let told = false; // Half speed is fine on a phone
   let hold = 0, since = 99; // Sharpen again once it runs well, but wait a while if that turns out to be too much
-  const loop = (t) => { requestAnimationFrame(loop); const real = U.min(0.25, (t - last) / 1000 || 0.016); last = t; if (lost) return; G.touch.update(); G.hud.update(real); frame(real); G.light.update(); G.draw(); if (real > LAG && real < 0.2) { slow += real; quick = 0; } else { quick += real; slow = U.max(0, slow - real * 0.5); } if (hold > 0) hold -= real; if (slow > 1.6 && ratio > LEAST) { ratio = U.max(LEAST, ratio - 0.15); slow = 0; resize = true; if (since < 12) hold = 90; } else if (G.phone && slow > 9 && !told && G.mode === "play") { told = true; G.hud.toast("This phone is working hard", "Shadow Doors runs best on a computer"); } since += real; if (quick > 5 && ratio < top && hold <= 0 && real < (G.phone ? 0.025 : 0.0185)) { ratio = U.min(top, ratio + 0.15); quick = since = 0; resize = true; } };
+  const loop = (t) => { requestAnimationFrame(loop); const real = U.min(0.25, (t - last) / 1000 || 0.016); last = t; if (lost) return; G.touch.update(); G.hud.update(real); frame(real); G.rec.frame(real); G.light.update(); G.draw(); if (real > LAG && real < 0.2) { slow += real; quick = 0; } else { quick += real; slow = U.max(0, slow - real * 0.5); } if (hold > 0) hold -= real; if (slow > 1.6 && ratio > LEAST) { ratio = U.max(LEAST, ratio - 0.15); slow = 0; resize = true; if (since < 12) hold = 90; } else if (G.phone && slow > 9 && !told && G.mode === "play") { told = true; G.hud.toast("This phone is working hard", "Shadow Doors runs best on a computer"); } since += real; if (quick > 5 && ratio < top && hold <= 0 && real < (G.phone ? 0.025 : 0.0185)) { ratio = U.min(top, ratio + 0.15); quick = since = 0; resize = true; } };
   addEventListener("error", (e) => { G.lastError = e.message; }); document.addEventListener("visibilitychange", () => { if (document.hidden && G.mode === "play") G.menu.open("pause"); });
+  // Another window in front: nobody is holding the controller
+  addEventListener("blur", () => { if (G.mode === "play" && !G.debug.on && !document.hasFocus()) G.menu.open("pause"); });
 
-  // Draw one of every effect before anyone's looking, so the first big hit doesn't make the graphics card stop and think. The map too
-  const warm = () => { R.setRenderTarget(null); R.render(G.chart, G.menu.mapCam); const c = G.v3(), F = G.fx; G.camera.updateMatrixWorld(); c.set(0, 0, -6).applyMatrix4(G.camera.matrixWorld); F.burst(c, 0xffffff); F.crack(c, 1); F.slash(c, c, 0xffffff, 1); F.ring(c, 1, 0xffffff); F.ring(c, 1, 0xffffff, 1, true); F.arc(c, c, 0xffffff); F.wind(c, G.v3(1, 0, 0)); F.puff(c); G.foes.portal(c, 1); G.actors.traverse((o) => (o.frustumCulled = false)); F.update(0.001);
-    // One of everyone, so nobody has to be made in the middle of a fight
-    const cast = Object.keys(G.looks).filter((k) => k !== "rowan").map((k) => G.foes.spawn(k, c.clone(), { wait: 99 })), herd = G.life.kinds.map((k) => { const b = G.life.make(k).root; b.position.copy(c); return b; }); for (const e of cast) e.rig.root.position.copy(c); W.scene?.updateMatrixWorld(); G.draw(); for (const e of cast) G.foes.remove(e); for (const b of herd) b.removeFromParent(); F.clear(); };
-  G.applyQuality(); G.saveSettings(); W.refresh(); W.settle(); G.light.pack(); G.toTitle(); G.frame(0.016); warm(); document.getElementById("loading").remove(); requestAnimationFrame(loop);
+  // Everything that will ever be drawn is got ready before anyone's looking, so nothing makes the graphics card stop and think in the middle of a fight, or the first time through a door.
+  // One at a time that takes seven seconds. Asked for all at once, it does them side by side, and the villagers can be made in the meantime
+  const cast = () => {
+    const c = G.v3(), F = G.fx; G.camera.updateMatrixWorld(); c.set(0, 0, -6).applyMatrix4(G.camera.matrixWorld); F.burst(c, 0xffffff); F.crack(c, 1); F.slash(c, c, 0xffffff, 1); F.ring(c, 1, 0xffffff); F.ring(c, 1, 0xffffff, 1, true); F.arc(c, c, 0xffffff); F.wind(c, G.v3(1, 0, 0)); F.puff(c); G.foes.portal(c, 1); G.actors.traverse((o) => (o.frustumCulled = false)); F.update(0.001);
+    const all = Object.keys(G.looks).filter((k) => k !== "rowan").map((k) => G.foes.spawn(k, c.clone(), { wait: 99 })), herd = G.life.kinds.map((k) => { const b = G.life.make(k).root; b.position.copy(c); return b; }); for (const e of all) e.rig.root.position.copy(c);
+    return { roots: [...all.map((e) => e.rig.root), ...herd], off() { for (const e of all) G.foes.remove(e); for (const b of herd) b.removeFromParent(); F.clear(); } };
+  };
+  const prepare = async () => {
+    R.debug.checkShaderErrors = /\bshaders\b/.test(location.search); // Asking after each one means waiting for it. The checks do ask
+    const all = cast(), home = W.scene || G.space.scene, rooms = [], now = () => new Promise((f) => setTimeout(f)); G.post.prepare(home, G.camera); R.compile(G.chart, G.menu.mapCam);
+    // A door's own stone, sky and light make new versions of everyone. These few have every kind between them
+    /* Firefox can only do these one after another, so there the doors wait until they're opened */ for (const id of R.getContext().getExtension("KHR_parallel_shader_compile") ? ["meadow", "mesa", "cap"] : []) { const sp = G.temple.make(G.DOORS.find((d) => d.id === id)); rooms.push(sp); sp.scene.add(G.actors, ...all.roots); for (const pave of ["", "floor", "brick"]) G.mesh(G.geo.box(0.1, 0.1, 0.1), G.ruin.stone({ pave }, new THREE.Matrix4()), 0, -99, 0, sp.scene); G.post.prepare(sp.scene, G.camera); await now(); }
+    home.add(G.actors, ...all.roots); const until = performance.now() + 15000, left = () => R.info.programs.some((p) => !p.isReady()); if (!G.phone) for (const f of G.towns.folk) { G.towns.warm(1); await now(); } while (left() && performance.now() < until) await new Promise((f) => setTimeout(f, 20));
+    for (const sp of rooms) { sp.scene.add(G.actors, ...all.roots); for (let i = 0; i < 2; i++) G.post.render(sp.scene, G.camera); sp.scene.remove(G.actors, ...all.roots); sp.scene.traverse((o) => o.geometry?.dispose()); await now(); }
+    home.add(G.actors, ...all.roots); home.updateMatrixWorld(); R.setRenderTarget(null); R.render(G.chart, G.menu.mapCam); G.draw(); all.off();
+  };
+  G.applyQuality(); G.saveSettings(); W.refresh(); W.settle(); G.light.pack(); G.toTitle(); G.frame(0.016); prepare().catch((e) => console.error(e)).then(() => { document.getElementById("loading").remove(); requestAnimationFrame(loop); });
 })();

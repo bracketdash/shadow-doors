@@ -57,16 +57,20 @@ window.G = {};
   };
 
   // Many small shapes as one colored geometry: [geometry, color, x, y, z, rx, ry, rz, sx, sy, sz]
+  // Straight into arrays of the right size: nearly all of the loading is this, and so is a villager turning up as you run by
   G.merge = (parts) => {
-    const pos = [], nor = [], col = [], m = new T.Matrix4(), c = new T.Color(), e = new T.Euler(), q = new T.Quaternion();
-    for (const [g0, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx] of parts) {
-      const g = g0.index ? g0.toNonIndexed() : g0.clone();
-      m.compose(G.v3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), G.v3(sx, sy, sz)); g.applyMatrix4(m);
-      for (const v of g.attributes.position.array) pos.push(v); for (const v of g.attributes.normal.array) nor.push(v); c.set(color);
-      for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+    const m = new T.Matrix4(), c = new T.Color(), e = new T.Euler(), q = new T.Quaternion(), at = G.v3(), big = G.v3(), nm = new T.Matrix3(); let total = 0, o = 0; for (const [g] of parts) total += g.index ? g.index.count : g.attributes.position.count;
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3);
+    for (const [g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx] of parts) {
+      const A = g.attributes, P = A.position, N = A.normal, ix = g.index, plain = !P.isInterleavedBufferAttribute && !N.isInterleavedBufferAttribute && P.itemSize === 3, p = P.array, n = N.array, k = ix ? ix.count : P.count; m.compose(at.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), big.set(sx, sy, sz)); nm.getNormalMatrix(m); c.set(color); const a = m.elements, b = nm.elements;
+      for (let i = 0; i < k; i++, o += 3) {
+        const v = ix ? ix.array[i] : i, w = v * 3, X = plain ? p[w] : P.getX(v), Y = plain ? p[w + 1] : P.getY(v), Z = plain ? p[w + 2] : P.getZ(v), L = plain ? n[w] : N.getX(v), M = plain ? n[w + 1] : N.getY(v), O = plain ? n[w + 2] : N.getZ(v);
+        pos[o] = a[0] * X + a[4] * Y + a[8] * Z + a[12]; pos[o + 1] = a[1] * X + a[5] * Y + a[9] * Z + a[13]; pos[o + 2] = a[2] * X + a[6] * Y + a[10] * Z + a[14];
+        const nx = b[0] * L + b[3] * M + b[6] * O, ny = b[1] * L + b[4] * M + b[7] * O, nz = b[2] * L + b[5] * M + b[8] * O, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+      }
     }
     const out = new T.BufferGeometry();
-    out.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); out.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); out.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    out.setAttribute("position", new T.BufferAttribute(pos, 3)); out.setAttribute("normal", new T.BufferAttribute(nor, 3)); out.setAttribute("color", new T.BufferAttribute(col, 3));
     return out;
   };
 

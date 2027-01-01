@@ -36,6 +36,15 @@
   // ---- A body. parts(add) fills in the look: add(joint, geometry, color, x, y, z, rx, ry, rz, sx, sy, sz) ----
   const DOWN = G.v3(0, -1, 0), UP = G.v3(0, 1, 0), t1 = G.v3(), t2 = G.v3(), t3 = G.v3(), t4 = G.v3(), q1 = new T.Quaternion(), e1 = new T.Euler(), t0m = new T.Matrix4();
   const made0 = {}, ease = (a, b, x) => { const t = U.min(1, U.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Most corners are shared by six triangles. Keep each once: a villager is a fifth the size, and as much less work to draw
+  const weld = (g) => {
+    const l = Object.values(g.attributes), n = l[0].count, bits = l.map((a) => (a.array instanceof Uint8Array ? [new Uint32Array(a.array.buffer), 1] : [new Uint32Array(a.array.buffer), a.itemSize])), room = 1 << U.ceil(U.log2(n * 1.6)), table = new Int32Array(room).fill(-1), first = new Uint32Array(n), index = new Uint32Array(n); let m = 0;
+    for (let i = 0; i < n; i++) {
+      let h = 0x811c9dc5; const p = bits[0][0], q = bits[1][0]; for (let c = 0; c < 3; c++) h = U.imul((h ^ p[i * 3 + c] ^ (q[i * 3 + c] >>> 7)) >>> 0, 0x9e3779b1) ^ (h >>> 13);
+      for (let k = (h ^ (h >>> 15)) & (room - 1); ; k = (k + 1) & (room - 1)) { const j = table[k]; if (j < 0) { table[k] = m; first[m] = i; index[i] = m++; break; } const o = first[j]; let same = true; for (const [b, w] of bits) { for (let c = 0; c < w; c++) if (b[i * w + c] !== b[o * w + c]) { same = false; break; } if (!same) break; } if (same) { index[i] = j; break; } }
+    }
+    for (const k in g.attributes) { const a = g.attributes[k], w = a.itemSize, s = a.array, d = new s.constructor(m * w); for (let i = 0; i < m; i++) for (let c = 0, o = first[i] * w; c < w; c++) d[i * w + c] = s[o + c]; g.setAttribute(k, new T.BufferAttribute(d, w)); } g.setIndex(new T.BufferAttribute(m < 65536 ? new Uint16Array(index) : index, 1)); return g;
+  };
   // Every part in one shape, each point tied to one bone, or to two where they meet
   const body1 = (list, names, at, S) => {
     const all = names.filter((n) => list[n]).map((n) => [n, G.merge(list[n], "raw")]), total = all.reduce((s, [, q]) => s + q.attributes.position.count, 0), F = (k, Kind = Float32Array) => new Kind(total * k), pos = F(3), nor = F(3), col = F(3), surf = F(3), si = F(4, Uint8Array), sw = F(4), rad = F(1); let i = 0, head = 0.1;
@@ -51,7 +60,7 @@
         si[i * 4] = id[a]; si[i * 4 + 1] = b ? id[b] : id[a]; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w; rad[i] = thick;
       }
     }
-    const out = new T.BufferGeometry(), put = (k, l, n) => out.setAttribute(k, new T.BufferAttribute(l, n)); put("position", pos, 3); put("normal", nor, 3); put("color", col, 3); put("surf", surf, 3); put("skinIndex", si, 4); put("skinWeight", sw, 4); put("rad", rad, 1); out.userData.head = head; return G.light.slim(out);
+    const out = new T.BufferGeometry(), put = (k, l, n) => out.setAttribute(k, new T.BufferAttribute(l, n)); put("position", pos, 3); put("normal", nor, 3); put("color", col, 3); put("surf", surf, 3); put("skinIndex", si, 4); put("skinWeight", sw, 4); put("rad", rad, 1); out.userData.head = head; return G.light.slim(weld(out));
   };
   G.rig = (o) => {
     const S = { hip: 0.82, thigh: 0.38, shin: 0.4, chest: 0.4, wide: 0.23, arm: 0.27, neck: 0.52, stance: 0.1, scale: 1, line: true, ...o.size }, root = new T.Group(), body = new T.Group(), spin = new T.Group(), inner = new T.Group(); root.add(body); body.add(spin); spin.position.y = S.hip + 0.1; spin.add(inner); inner.position.y = -S.hip - 0.1; root.scale.setScalar(S.scale);

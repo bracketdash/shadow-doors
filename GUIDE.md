@@ -53,7 +53,8 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - Hits fill the gold bar round the mini-map. Storm sends out a shockwave, then makes you faster for nine seconds.
 - On the map, RT zooms in and LT zooms out: a light press is slow, all the way down is fast. LB and RB zoom at one steady speed. The left stick moves, and the right stick turns and tilts.
 - On the map, A on a village you've visited or a door you've shut takes you there, and A on an empty spot puts a mark on the screen to walk to. You can't travel in a fight.
-- **Journal** on the pause screen has the story so far, the doors, the favors people asked for, and the carved stones you've read.
+- **Journal** on the pause screen has the story so far, the doors, the favors people asked for, the carved stones you've read, and how you've done so far: shades sent back, your most hits in a row, perfect dodges and more. It comes up after the ending too.
+- **Photo** on the pause screen holds everything still while you move the camera about. Zoom, hide Rowan if he's in the way, and save a picture to your downloads.
 - In the air, a ring on the ground shows where Rowan will land. A ring that fills up shows where a big blow is about to land: be out of it when it's full.
 - After a fight, a line says how it went. Untouched, Brilliant and Clean fight each give extra EXP.
 - The violet diamonds on the map are rifts. Go near one and shades pour out; clear them for EXP. It opens again after five minutes, unless it's close to an open door: then it stays shut until that door is.
@@ -78,8 +79,10 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - Rowan swims as fast as he runs, and you can click the stick to sprint in the water too.
 - Health comes back when a fight is over.
 - If it's too hard, open **Settings** on the title or pause screen and set Difficulty to Relaxed. Hits then take about a third of what they do on Normal. On Hard they take about half as much again, and shades wait less. Shades take the same number of hits to beat on all three.
+- When you're knocked out, the screen says what got you and how to beat it. After three in a row it offers an easier setting.
+- **Settings**, Game speed slows everything down, to as little as 60%. Shade outlines draws a bright edge round every shade, if they're hard to make out.
 - Settings also has larger text, look speed, softer screen flashes (which also turns off the black-and-white frames on the biggest hits), shouts and grunts on or off, less camera shake, and a switch for the camera following by itself.
-- The game saves by itself. "Saved" shows at the bottom left when it does.
+- The game saves by itself. "Saved" shows at the bottom left when it does. It keeps a second copy from a few minutes before, and uses that if the first can't be read.
 
 ## The island
 
