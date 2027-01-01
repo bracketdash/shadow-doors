@@ -21,6 +21,8 @@ window.debug = async () => {
   D.undo(); ok("undo takes back one change", S.sealed() === 16 && S.final === "open"); D.undo(); ok("and the one before", same(D.snap(), mine)); choose("Pine Door", "Open"); button("Put my game back", "Saves"); ok("your game comes back", same(D.snap(), mine) && !localStorage.getItem(KEYS[1])); D.undo(); ok("undoing that keeps a copy again", G.DOORS.find((d) => d.id === "pine").state === "open" && same(JSON.parse(localStorage.getItem(KEYS[1])).data, mine)); D.back();
   on("Saves"); $('[data-nav="save1"]').click(); button("Open them all", "Doors"); on("Saves"); $('[data-nav="load1"]').click(); ok("a slot brings its game back", same(D.snap(), mine)); D.close();
 
+  S.fresh(); run(1); G.cam.yaw = 1.2; G.cam.pitch = -0.1; { const p = P.pos.clone(); for (let i = 0; i < 12; i++) choose("Fights with the Doorwright over", String(i % 4), "Story"); for (const o of ["Done", "New"]) choose("Redwell", o); for (const o of ["Shut", "Open"]) choose("Hill Door", o, "Doors"); for (let i = 0; i < 5; i++) D.undo(); ok("changing things never moves him, or the camera", P.pos.distanceTo(p) < 1e-6 && G.cam.yaw === 1.2 && G.cam.pitch === -0.1, P.pos.distanceTo(p)); D.close(); run(1); ok("and he's still standing there", P.grounded && P.pos.distanceTo(p) < 0.1); }
+
   // ---- Every moment ----
   const find = (n) => D.MOMENTS.find((m) => m.name === n), at = (n) => { D.jump(find(n)); return run(0.1); }, boss = () => S.boss(), scene = () => G.mode === "scene", skip = () => { let n = 0; while (scene() && n++ < 20) { run(0.8); tap("a"); run(0.2); } };
   at("The first night"); ok("first night: the opening plays", scene() && S.sealed() === 0 && S.visits === 0 && P.lv === 1); skip();

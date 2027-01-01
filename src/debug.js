@@ -8,21 +8,23 @@
   // ---- Changing the game ----
   let hist = [], film = null; // film: how things were before a scene was put on just to watch it
   const snap = () => clone(film && G.scenes.on ? film : S.data()), side = () => G.mode === "title" || !!G.space.door?.practice, count = (d) => d.doors.filter((s) => s === "sealed").length;
+  // A load sets him down a little above the spot, to be safe. With the game standing still he'd never drop back, and would creep up with every change, so he goes exactly where he was. If he hasn't moved, the camera stays too
+  const load = (d) => { const c = G.cam, { yaw, pitch } = c, [x, y, z] = d.spot, here = G.space.outside && G.mode === "play" && U.hypot(x - P.pos.x, y - P.pos.y, z - P.pos.z) < 0.01; S.restore(d); if (P.pos.y - y < 0.051) P.pos.y = P.peak = y; if (here) { c.yaw = yaw; c.pitch = pitch; } };
   // Your own game, from before the first change, until you put it back or let it go
   const keep = () => { const d = side() ? S.saved() : snap(); if (d && !read(BEFORE)) write(BEFORE, { at: Date.now(), data: d }); };
   // Into the real game, on his feet, from wherever this was opened
   const ready = () => {
-    if (side()) { G.tutorial.stop(); S.saved() ? S.load() : S.fresh(); } else if (G.mode !== "play") S.restore(snap()); film = null;
+    if (side()) { G.tutorial.stop(); S.saved() ? S.load() : S.fresh(); } else if (G.mode !== "play") load(snap()); film = null;
     for (const s of ["#title", "#gameover"]) $(s).style.display = "none"; G.hud.quiet(); I.eat();
   };
   const remember = (what, data, soft) => { hist.push({ what, data, soft }); if (hist.length > 40) hist.shift(); };
   // A save has to make sense: the last door is only there once the other sixteen are shut
   const tidy = (d) => { if (count(d) === G.DOORS.length) { d.visits = 3; if (d.final === "hidden") d.final = "open"; } else d.final = "hidden"; return d; };
-  const edit = (what, f, then) => { keep(); ready(); const d = snap(); remember(what, clone(d)); const n = tidy(f(d) || d); S.restore(n); S.wait = 1.5; S.save(); then?.(); say(what); };
+  const edit = (what, f, then) => { keep(); ready(); const d = snap(); remember(what, clone(d)); const n = tidy(f(d) || d); load(n); S.wait = 1.5; S.save(); then?.(); say(what); };
   // What Rowan is and knows can change where he stands, even in the middle of a fight. key: a slider being dragged is one change
   let held = "", heldT = 0; const live = (what, f, key = "") => { if (G.mode === "title") ready(); if (!side()) keep(); const now = performance.now(); if (!key || key !== held || now - heldT > 1200) remember(what, snap(), true); held = key; heldT = now; f(); S.save(); say(what); };
   const level = (lv, exp = 0) => { const k = P.hp / P.max; P.lv = lv; P.exp = exp; P.max = G.maxHp(lv); P.hp = U.max(1, U.round(P.max * (k || 1))); };
-  const undo = () => { const h = hist.pop(); if (!h) return; held = ""; if (h.soft) { level(h.data.lv, h.data.exp); G.gifts.load(h.data.gifts); G.combos.load(h.data.combos); } else { keep(); ready(); S.restore(h.data); } S.save(); say(`Undone: ${h.what}`); };
+  const undo = () => { const h = hist.pop(); if (!h) return; held = ""; if (h.soft) { level(h.data.lv, h.data.exp); G.gifts.load(h.data.gifts); G.combos.load(h.data.combos); } else { keep(); ready(); load(h.data); } S.save(); say(`Undone: ${h.what}`); };
   X.edit = edit; X.undo = undo; X.snap = snap;
 
   // ---- The story, moment by moment. n: doors shut, v: visits over, w: waves of doors open ----
@@ -41,12 +43,12 @@
     { name: "The ending", say: "The last door shuts", n: 16, v: 3, w: 3, done: () => S.final === "sealed", then: () => S.seal(G.LAST) },
   ]);
   let match = true; const jump = (m) => { edit(`Went to: ${m.name}`, (d) => {
-    const shut = new Set(ORDER.slice(0, m.n)); G.DOORS.forEach((q, i) => { d.doors[i] = shut.has(i) ? "sealed" : q.wave <= m.w ? "open" : "dormant"; d.found[i] = +(shut.has(i) || (q.wave <= m.w && q.loud)); }); d.visits = m.v; d.final = m.n === 16 ? "open" : "hidden"; d.mark = null; d.spot = [G.START.x, W.ground(G.START.x, G.START.z), G.START.z]; d.yaw = 0.35;
+    const shut = new Set(ORDER.slice(0, m.n)); G.DOORS.forEach((q, i) => { d.doors[i] = shut.has(i) ? "sealed" : q.wave <= m.w ? "open" : "dormant"; d.found[i] = +(shut.has(i) || (q.wave <= m.w && q.loud)); }); d.visits = m.v; d.final = m.n === 16 ? "open" : "hidden"; d.mark = null; d.spot = [G.START.x, W.ground(G.START.x, G.START.z) + 0.05, G.START.z]; d.yaw = 0.35;
     if (match) { d.lv = LV[m.n]; d.exp = 0; d.gifts = Object.fromEntries([["slam", d.lv >= G.gifts.SLAM], ["glider", m.n >= 2], ["triple", d.lv >= G.gifts.TRIPLE], ["engine", m.v > 0]].filter((q) => q[1]).map((q) => [q[0], d.gifts[q[0]] ?? 0])); }
   }, m.then); X.close(); };
   X.jump = jump;
   // A scene on its own. Afterwards everything is as it was
-  const watch = (name, f) => { ready(); film = snap(); G.temple.leave(); const back = film, home = () => { film = null; S.restore(back); }; X.close(); f(home); };
+  const watch = (name, f) => { ready(); film = snap(); G.temple.leave(); const back = film, home = () => { film = null; load(back); }; X.close(); f(home); };
   const sealedScene = (n, id) => (then) => G.scenes.play(G.scenes.sealed(n, { id }), then), lesson = (id) => (then) => { then(); G.gifts.tell(id); };
   const SCENES = (X.SCENES = [["Opening", (t) => G.scenes.opening(t)], ["Doors, 2nd wave", (t) => G.scenes.wave(1, t)], ["Doors, 3rd wave", (t) => G.scenes.wave(2, t)], ["Doors, 4th wave", (t) => G.scenes.wave(3, t)], ...G.TOWNS.map((t) => [`${t.name} wakes`, sealedScene(0, t.door)]), ["The sail", (t) => G.scenes.glider(t)], ["The key", (t) => G.scenes.engine(t)], ["6 doors shut", sealedScene(6)], ["10 doors shut", sealedScene(10)], ["14 doors shut", sealedScene(14)], ["The Biscuit", (t) => G.scenes.after(2, t)], ["The voice", (t) => G.scenes.after(3, t)], ["The First Door", (t) => { S.final = "open"; G.scenes.lastDoor(t); }], ["The ending", (t) => { S.final = "sealed"; G.scenes.ending(t); }]]), LESSONS = Object.entries(G.gifts.LIST).map(([id, q]) => [q.name, lesson(id)]);
 
@@ -129,7 +131,7 @@
       return [head("Your own game"), info, when(mine, () => read(BEFORE)), head("Places to come back to", "They stay until you save over them"), ...[1, 2, 3].map((n) => { const r = el("div", "row slot", "<span></span>"), g = el("div", "go"), s = el("button", "", "Save here"), l = el("button", "", "Load"); s.dataset.nav = `save${n}`; l.dataset.nav = `load${n}`; s.onclick = () => act(() => { ready(); write(SLOT + n, { at: Date.now(), data: snap() }); say(`Saved in slot ${n}`); }); l.onclick = () => act(() => { const q = read(SLOT + n); if (q) edit(`Loaded slot ${n}`, () => q.data); }); g.append(s, l); r.append(g); sync.push(() => { const q = read(SLOT + n); r.firstChild.innerHTML = `Slot ${n}<small>${q ? about(q) : "Empty"}</small>`; l.disabled = !q; }); return r; })];
     },
   };
-  const back = () => { const b = read(BEFORE); if (!b) return; ready(); remember("Put your game back", snap()); S.restore(b.data); S.save(); write(BEFORE, null); say("Your game is back as it was"); };
+  const back = () => { const b = read(BEFORE); if (!b) return; ready(); remember("Put your game back", snap()); load(b.data); S.save(); write(BEFORE, null); say("Your game is back as it was"); };
   X.back = back;
 
   // ---- The panel ----
