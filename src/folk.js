@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   const U = Math, PI = U.PI, g = G.geo, S = G.surf, sm = G.smooth, K = G.lookKit, { round, armsLegs, face, hairs, OWN, tor, band, on, head: h, egg, limb } = K, F = -PI / 2, A = G.anim;
-  const SKIN = { fair: [0xf3c19c, 0xdc8063, 0xeaaa87], tan: [0xd99a6c, 0xb9653f, 0xc98658], brown: [0xa86b45, 0x8a4a30, 0x985f3c], dark: [0x74462e, 0x5e3022, 0x693d28] }, HAIR = { black: [0x17131a, 0x3a3440], brown: [0x3a2114, 0x8a5a34], sand: [0x7a5526, 0xd8ac62], red: [0x6a2110, 0xc25a28], grey: [0x77757c, 0xd2d0d4], white: [0xb9b7bc, 0xf6f3ee] };
+  const SKIN = { fair: [0xf3c19c, 0xdc8063, 0xeaaa87], tan: [0xd99a6c, 0xb9653f, 0xc98658], brown: [0xa86b45, 0x8a4a30, 0x985f3c], dark: [0x74462e, 0x5e3022, 0x693d28] }, HAIR = { black: [0x17131a, 0x3a3440], brown: [0x3a2114, 0x8a5a34], sand: [0x7a5526, 0xd8ac62], red: [0x6a2110, 0xc25a28], grey: [0x77757c, 0xd2d0d4], pepper: [0x2b2427, 0x9d969e], white: [0xb9b7bc, 0xf6f3ee] };
   const cl = (a, k = 0.68, y0 = 0.2, y1 = -0.3) => { const c = new THREE.Color(a), d = c.clone().multiplyScalar(k); return S(c.getHex(), "cloth", d.getHex(), (x, y) => sm(y0, y1, y)); };
   // How hair lies. rows: [height, how many, thickness, length, lift, flow], fronts: [side, height, thickness, length, lift, sideways]. Lift is how far it stands off the head
   const back = (lift, down, z) => [[-0.62, 7, 0.026, 0.1, lift, [0, -1.2, 0.3]], [-0.28, 9, 0.03, 0.13, lift, [0, -1.1 * down, z]], [0.12, 10, 0.032, 0.16, lift, [0, -0.9 * down, z]], [0.52, 10, 0.033, 0.17, lift, [0, -0.55 * down, z]], [0.95, 7, 0.036, 0.17, lift, [0, -0.2 * down, z]]];

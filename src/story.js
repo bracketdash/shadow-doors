@@ -25,7 +25,7 @@
   // Said by nobody he can see, after the doors that bring no scene
   const HEARD = { 2: "Somewhere under the ground, something knocked twice.", 3: "\"Is somebody there?\"", 5: "\"I can hear hammering, Papa.\"", 7: "\"They're shutting, Papa. Make them stop.\"", 9: "For a moment, from nowhere, the sound of the sea.", 11: "\"I was only going round the point.\"", 13: "\"I'm not cross, Papa. I'm just cold.\"", 15: "\"Open it, Papa. Open it. Open it.\"" };
   S.seal = (door) => {
-    if (door.final) { G.temple.leave(); G.foes.clear(); P.hp = P.max; return ending(); }
+    if (door.final) { G.foes.clear(); P.hp = P.max; return ending(); }
     door.state = "sealed"; door.found = true; S.losses = 0; W.refresh(); G.temple.leave(); G.foes.clear(); S.wait = 9.5; P.hp = P.max; G.audio.play("chime"); const n = S.sealed(), last = n === G.DOORS.length; G.hud.card(door.name, "Sealed", S.known() ? `${n} of ${G.DOORS.length}` : n === 1 ? "Your first" : `That makes ${n}`); const v = S.due(), met = v && !S.owed() && visit(v, 2.4); /* When he's due, he's already standing there, and the dancing waits until he's gone */ later(1, () => { P.learn(40 + n * 14); if (!met) party(n - 1); });
     const end = last && S.final === "hidden"; if (end) S.final = "open";
     // What it changes: a village waking up, somewhere he can't see, or only a voice
@@ -53,15 +53,17 @@
     G.foes.clear(); G.rifts.drop(); P.act = null; boss = G.foes.spawn("boss", p, { aware: true, camp: "boss", talk: true, arena: c, wait: 0.6, ...o }); boss.yaw = U.atan2(-(P.pos.x - p.x), -(P.pos.z - p.z)); G.foes.portal(p.clone().add(G.v3(0, 1, 0)), 2.6, 1); G.audio.play("dark"); F.shake = 0.6;
     const e = boss, go = () => { if (boss === e && !e.gone) G.drama.boss(e, o.stage, () => { e.talk = false; e.wait = 0.6; }); }; if (hold) later(hold, go); else go();
   };
-  G.foes.onBoss = (e) => { e.beaten = true; e.state = "daze"; e.t = 9999; e.act = e.react = null; e.rig.cut(0.2); G.slowT = 0.7; for (const x of [...G.space.enemies]) if (x !== e) G.foes.banish(x); G.audio.play("daze"); G.hud.say("Finish him!"); };
-  const ending = () => { boss = null; S.final = "sealed"; W.refresh(); F.ring(at(), 60, 0xffd98a, 2.5); G.audio.play("seal"); G.slowT = 1.2; later(2.2, () => G.scenes.ending(() => { G.hud.card("The End", "Every door is shut", "The island is yours to wander. Thanks for playing."); party(5); S.save(); later(9, () => G.menu.open("record"), true); })); S.save(); };
+  G.foes.onBoss = (e) => { e.beaten = true; e.state = "daze"; e.t = 9999; e.act = e.react = null; e.rig.cut(0.2); G.slowT = 0.7; for (const x of [...G.space.enemies]) if (x !== e) G.foes.banish(x); G.audio.play("daze"); G.hud.say("One more hit!"); };
+  const ending = () => { boss = null; S.final = "sealed"; W.refresh(); G.slowT = 0; queue = []; G.scenes.ending(() => { G.hud.card("The End", "Every door is shut", "The island is yours to wander. Thanks for playing."); party(5); S.save(); later(9, () => G.menu.open("record"), true); }, [G.LAST.x, G.LAST.y + 0.8, G.LAST.z + 3.2, U.PI, W.time]); S.save(); };
+  // He's on his knees. The rest of it happens right there, in front of the First Door
+  S.finish = (e) => { G.foes.remove(e); P.learn(U.round(e.exp * 1.5)); G.foes.clear(); P.hp = P.max; ending(); };
 
   S.uses = () => { if ((boss || G.trials.on) && G.space.outside) return []; /* No slipping off through a door */ const out = (G.space.uses || []).filter((u) => !u.when || u.when()); if (G.space.outside) out.push(...G.towns.uses(), ...G.stones.uses(), ...G.trials.uses(), ...G.tales.uses()); if (G.space.outside) for (const d of [...G.DOORS, G.LAST]) if (d.state === "open" && (!d.final || W.final.p.visible) && G.flat(d, P.pos) < 9) out.push({ pos: G.v3(d.x, d.y + 0.7, d.z - (d.final ? 0.5 : 1.5)), r: d.final ? 4.4 : 3.2, label: `Enter the ${d.name.replace("The ", "")}`, act: () => { S.save(); G.temple.enter(d); } }); return out; };
   const none = () => ({ best: 0, perfect: 0, knocked: 0 }); S.tale = none(); S.secs = 0; S.update = (dt, real) => { S.secs += real; if (P.chain > S.tale.best && !G.space.door?.practice && !G.space.door?.tutorial) S.tale.best = P.chain; if (S.mark && G.space.outside && G.flat(S.mark, P.pos) < 9) { S.mark = null; G.audio.play("gem"); G.hud.toast("You're there", "The mark is off your map"); }
     for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if ((q.t -= real) <= 0 && P.state !== "dead" && (!q.calm || quiet())) { queue.splice(i, 1); q.f(); break; } } if (G.mode !== "play") return; G.gifts.step(real, !!boss || queue.some((q) => q.calm)); if (G.mode !== "play") return;
     // Has he been beaten, or left behind?
     if (boss && boss.sp !== G.space) boss = null;
-    if (boss?.gone) { const b = boss; boss = null; if (b.beaten && b.visit) repelled(b.visit); else if (b.beaten) later(1.2, () => G.hud.place("The Doorwright is beaten", "Seal his door, and end this")); }
+    if (boss?.gone) { const b = boss; boss = null; if (b.beaten && b.visit) repelled(b.visit); }
     if (!G.space.outside) return; S.reached = false;
     { const q = G.regionAt(P.pos.x, P.pos.z); if (q !== S.region) { S.region = q; if (q && P.grounded) { if (!G.blight.on) G.hud.place(q.name, ""); } else if (q) S.region = null; } }
     if (boss) chase(boss, real); else S.held = false;

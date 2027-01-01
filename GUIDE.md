@@ -6,8 +6,8 @@ Everything in the game, in detail. It gives away some of what's coming, so play 
 
 - Follow the dark light in the sky, or the marker on the screen, to a door. Take them in any order. The line at the top right says what's next. Some doors show no light: look for black clouds, go in under them, and follow the knocking and the way the dark runs along the ground until you find the door.
 - Inside, beat each room to open the way on, jump to the next one, and seal the door at the end. Rowan dances when a door shuts; press anything to cut it short.
-- More doors open as the story goes on. The Doorwright is waiting outside when you shut your fifth door, and again at your ninth and your thirteenth, stronger each time. There's no running or flying away from him: he follows until one of you is beaten.
-- When all sixteen are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Each one sends out a single pack and then it's gone for good, so you can clear the ground by the door and go in when you're ready. Go in, get through its level, beat the Doorwright in the last room, and seal his door. If he beats you, you start again at his room.
+- More doors open as the story goes on. The Doorwright is waiting outside when you shut your fifth door, and again at your ninth and your thirteenth, stronger each time. There's no running or flying away from him: he follows until one of you is beaten. When he's had enough he opens a door of his own and jumps through it.
+- When all sixteen are shut, the First Door opens in the middle of the island, and portals open across the land, more of them the closer you get. Each one sends out a single pack and then it's gone for good, so you can clear the ground by the door and go in when you're ready. Go in, get through its level, and beat the Doorwright in the last room. The ending starts right there, so there's nothing left to seal. If he beats you, you start again at his room.
 
 ## Controllers
 
@@ -60,7 +60,7 @@ The game notices a touch screen and puts the controls on it. Hold the phone side
 - The violet diamonds on the map are rifts. Go near one and shades pour out; clear them for EXP. It opens again after five minutes, unless it's close to an open door: then it stays shut until that door is.
 - A door won't open while shades are on you. The ones in front of it don't come back once they're beaten, and each open door has only four more packs to send at you.
 - A yellow glow at the side of the screen means a shade is close but out of view. Turn the camera that way to see it.
-- The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in.
+- The hit that empties a shade's health bursts it into dark cloud on the spot, and a small door pulls the cloud in. The Doorwright is a man, not a shade, so that never happens to him.
 - Swing as a caster's shot arrives to knock it back.
 - Walls stop blows, yours and the shades'. X won't aim at a shade behind one, but you can still reach round a thin pillar.
 - The last hit on a brute or a colossus turns into a finishing move, seen up close. The last shade of a fight sometimes gets one too. You can't be hurt during one, and B or Y cuts it short.

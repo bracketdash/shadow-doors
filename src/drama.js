@@ -93,10 +93,37 @@
 
   // Stop everything, with nothing left behind. kill: the scene's own ending doesn't happen
   D.drop = () => { if (D.on) done(); if (cut) { const s = cut; cut = null; s.star.star = false; D.hold = false; C.scene = C.look = null; C.roll = 0; hush(); s.done?.(); } };
-  D.reset = (l) => { const s = cut; cut = null; if (s) s.star.star = false; if (D.on) { D.on.e.finishing = false; D.on = null; } D.hold = false; C.scene = C.look = null; C.roll = 0; rest = 0; inkT = D.ink = D.lines = 0; hush(); met = l ? { ...l } : {}; };
+  D.reset = (l) => { const s = cut; cut = null; fallen = null; seen(true); for (const m of [...G.actors.children]) if (m.name === "way out") G.actors.remove(m); if (s) s.star.star = false; if (D.on) { D.on.e.finishing = false; D.on = null; } D.hold = false; C.scene = C.look = null; C.roll = 0; rest = 0; inkT = D.ink = D.lines = 0; hush(); met = l ? { ...l } : {}; };
+  // ---- Beaten. He's a man, so he doesn't burst: he gets up, opens a door of his own and goes through it. The last time, he can't get up ----
+  const OFF = { 1: "Not yet. I can't stop yet.", 2: "You don't know what you're shutting him out of.", 2.5: "There's still one more door. He's behind it. He has to be." };
+  let fallen = null, slow = 0; D.down = (e) => { if (e.down) return; e.down = e.beaten = e.safe = true; e.finishing = e.star = false; e.act = null; e.state = "live"; e.vel.set(0, 0, 0); e.react = { kind: "kneel", clip: M.react.kneel[0], t: 0, dur: 99 }; e.rig.cut(0.1); fallen = e; slow = 0; G.slowT = 0.5; C.last = 0.75; };
+  const seen = (on) => { D.alone = !on; P.rig.root.visible = P.rig.weapon.visible = on; }; // He'd fill the picture in a close-up of someone he's standing next to
+  // Which way is open, for a few running steps and a door at the end of them
+  const wayOut = (e, d) => { for (const l of [4, 3, 2.2]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) { const f = spin(d, U.PI + a), p = e.pos.clone().addScaledVector(f, l), y = G.foes.floorAt(p.x, p.z, e.pos.y + 0.6), m = e.pos.clone().addScaledVector(f, l / 2); if (U.abs(y - e.pos.y) < 0.7 && U.abs(G.foes.floorAt(m.x, m.z, e.pos.y + 0.6) - e.pos.y) < 0.7 && !G.cast(e.pos.clone().setY(e.pos.y + 0.9), p.clone().setY(y + 0.9).addScaledVector(f, 0.6), G.space)) return [f, l, y]; } return [spin(d, U.PI), 2.2, e.pos.y]; };
+  const play = (e, clip) => { e.act = null; e.react = { kind: "enter", clip, t: 0, dur: clip.dur + 9 }; e.rig.cut(0.12); };
+  const flee = (e) => {
+    const d = G.v3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z); if (d.lengthSq() < 0.01) d.z = 1; d.normalize(); const at = e.pos.clone(), [f, l, y1] = wayOut(e, d), eye = at.clone().add(G.v3(0, 1.25, 0)), c = M.escape, end = at.clone().addScaledVector(f, l).setY(y1), mat = G.portal(0x9b3dff), door = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mat), frame = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 48), G.glow(0xffd98a));
+    door.add(frame); door.position.copy(end).setY(y1 + 1.42); door.rotation.y = U.atan2(-f.x, -f.z); door.scale.setScalar(0.001); door.visible = false; door.name = "way out"; G.actors.add(door); const size = (k) => { door.visible = k > 0.01; door.scale.set(1.15 * U.max(k, 0.001), 1.5 * U.max(k, 0.001), 1); }; e.talk = true; e.yaw = U.atan2(-d.x, -d.z); 
+    const look2 = at.clone().lerp(end, 0.55).add(G.v3(0, 1.1, 0)), views = [0.75, -0.75, 1.1, -1.1, 0.4, -0.4].map((a) => near(at.clone().lerp(end, 0.2), f.clone().negate(), a, 5, 1.5));
+    D.stage(e, [
+      { secs: 2.1, pos: clear(eye, [near(at, d, 0.45, 2.7, 0.9), near(at, d, -0.45, 2.7, 0.9), near(at, d, 0.1, 3, 1.5)]), look: eye.clone().setY(at.y + 0.95), end: eye, text: OFF[e.stage || 1], zoom: 0.08, roll: 0.03, go() { seen(false); play(e, c.up); G.audio.play("grab"); }, tick(t, was) { const o = 2.1 * 0.8; if (was < o && t >= o) { G.audio.play("open", end); F.ring(door.position.clone(), 3, 0xffd98a, 0.5); F.shake = 0.35; I.rumble(0.5, 0.3, 240); } if (t > o) size(G.smooth(0, 1, (t - o) / 0.42)); } },
+      { secs: 1.5, pos: clear(look2, views), look: look2, end: end.clone().setY(y1 + 1.2), zoom: 0.06, roll: -0.04, go() { seen(true); size(1); play(e, c.run); e.yaw = U.atan2(-f.x, -f.z); G.audio.play("effort", at, 1); }, tick(t, was) {
+        const u = G.clamp(t / 1.0), k = u < 0.52 ? (u / 0.52) ** 1.3 * 0.55 : 0.55 + ((u - 0.52) / 0.48) * 0.62; e.pos.copy(at).addScaledVector(f, l * k); e.pos.y = G.lerp(at.y, y1, U.min(1, k)) + (u > 0.5 ? U.sin(((u - 0.5) / 0.5) * U.PI * 0.8) * 0.55 : 0); e.vel.set(0, 0, 0); if (k >= 1.04) e.through = true;
+        if (was < 0.5 && t >= 0.5) G.audio.play("whoosh", e.pos); if (was < 0.86 && t >= 0.86) { G.audio.play("warp", end); F.ring(door.position.clone(), 2.4, 0xc79bff, 0.4); } if (t > 1.02) size(1 - G.smooth(0, 1, (t - 1.02) / 0.3)); if (was < 1.3 && t >= 1.3) { G.audio.play("thump", end); F.puff(door.position.clone(), { n: 12, color: [0xffd98a, 0xffffff], speed: 3, size: 0.16, life: 0.5 }); } } },
+    ], () => { seen(true); G.actors.remove(door); door.geometry.dispose(); frame.geometry.dispose(); G.foes.remove(e); F.spill(U.round(e.exp * 1.5), at.clone().setY(at.y + 1), 4, 3); });
+  };
+  // The last fight. Both knees, and the key out of his hand
+  const kneel = (e) => {
+    const d = G.v3(P.pos.x - e.pos.x, 0, P.pos.z - e.pos.z); if (d.lengthSq() < 0.01) d.z = 1; d.normalize(); const at = e.pos.clone(), eye = at.clone().add(G.v3(0, 1, 0)), w = e.rig.weapon; e.talk = true; e.yaw = U.atan2(-d.x, -d.z); let down = null;
+    D.stage(e, [{ secs: 3.4, pos: clear(eye, [near(at, d, 0.5, 2.9, 0.8), near(at, d, -0.5, 2.9, 0.8), near(at, d, 0, 3.2, 1.5)]), look: eye, end: eye.clone().setY(at.y + 0.75), rise: 1.6, text: "I'm so tired, Rowan.", zoom: 0.12, go() { seen(false); play(e, M.escape.fall); G.audio.play("daze", at); }, tick(t, was) {
+      if (was < 0.85 && t >= 0.85 && w) { const p = G.v3(), q = new THREE.Quaternion(); w.getWorldPosition(p); w.getWorldQuaternion(q); w.removeFromParent(); e.rig.weapon = null; w.position.copy(p); w.quaternion.copy(q); w.scale.setScalar(e.rig.S.scale); G.actors.add(w); const s = spin(d, 1.57); down = { p, q, to: at.clone().addScaledVector(s, -0.85).addScaledVector(d, 0.35).setY(at.y + 0.09), r: new THREE.Quaternion().setFromUnitVectors(G.v3(0, 1, 0), d.clone().addScaledVector(s, 0.5).normalize()) }; }
+      if (down) { const k = G.clamp((t - 0.85) / 0.42), u = k * k; w.position.copy(down.p).lerp(down.to, u); w.quaternion.copy(down.q).slerp(down.r, u); if (k >= 1 && !down.hit) { down.hit = true; G.audio.play("clang", at); F.puff(down.to, { n: 8, color: 0xb9a98c, dark: 0.6, speed: 2, size: 0.25 }); } }
+      if (was < 1.05 && t >= 1.05) { G.audio.play("thump", at); F.puff(at, { n: 10, color: 0xb9a98c, dark: 0.6, speed: 2.5, size: 0.3 }); F.shake = 0.25; I.rumble(0.4, 0.2, 200); } } }], () => { seen(true); if (w) w.removeFromParent(); G.story.finish(e); });
+  };
   D.saved = () => ({ ...met }); D.pace = () => (cut || (D.on && !D.on.landed) ? 0.1 : 1); D.busy = () => !!(cut || D.on);
   // Before Rowan moves
   D.step = (dt) => {
+    if (fallen && !cut && !D.on) { const e = fallen; if (e.gone || e.sp !== G.space) fallen = null; else if ((slow += dt) > 0.15 && (P.grounded || slow > 1.5)) { fallen = null; e.stage === 3 && G.story.boss() === e ? kneel(e) : flee(e); return; } }
     rest -= dt; if (say && (say.t -= dt) <= 0) hush();
     if (cut) {
       const s = cut, q = s.shots[s.i], was = s.t; s.t += dt * D.rate(); P.safe = U.max(P.safe, 0.3); if (s.star.gone || s.star.sp !== G.space) return over(); const f = box().querySelector("span"), foot = `${G.pads.btn("a", true)} Skip`; if (f._h !== foot) f.innerHTML = f._h = foot;

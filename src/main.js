@@ -22,7 +22,7 @@
       G.drama.step(dt); sound(); if (!G.debug.tick(dt)) P.update(w, dt); if (G.mode !== "play") { G.cam.update(dt); return; }
       G.towns.mend(w); G.slowFoe -= dt; G.foes.update(G.tweak.frozen ? 0 : (G.slowFoe > 0 ? w * 0.16 : w) * G.drama.pace(), G.fxDt || w, w * G.drama.rate()); G.rings.update(w); G.space.tick?.(w); G.scenery.update(w); G.fx.update(G.fxDt || w); G.feel.update(w, dt); G.story.update(w, dt); if (G.space.outside) { G.blight.update(w); if (!G.tweak.calm && !G.trials.on) G.foes.roam(w); G.rifts.update(w); G.courses.update(w); G.life.update(w); G.towns.update(w); G.trials.update(w); G.tales.update(w); W.update(w, G.camera, P.pos); } else W.U.uTime.value += w; G.cam.update(dt);
     } else if (m === "talk") { G.towns.talk.step(dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
-    else if (m === "scene") { G.scenes.step(dt); if (P.act) P.act.t = U.min(P.act.clip.dur, P.act.t + dt); P.pose(dt); G.fx.update(dt); G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); G.cam.update(dt); }
+    else if (m === "scene") { G.scenes.step(dt); if (P.act) P.act.t = U.min(P.act.clip.dur, P.act.t + dt); P.pose(dt); G.fx.update(dt); if (G.space.outside) { G.life.update(dt); G.towns.update(dt); W.update(dt, G.camera, P.pos); } else { G.space.tick?.(dt); W.U.uTime.value += dt; } G.cam.update(dt); }
     else if (m === "learn") { G.gifts.show(dt); P.pose(dt * 0.3); G.cam.update(dt); }
     else if (m === "menu") G.menu.step(dt);
     else if (m === "photo") G.photo.step(real);

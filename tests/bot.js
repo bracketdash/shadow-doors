@@ -18,7 +18,7 @@ G.gifts.all = true; // Everything Rowan learns along the way, from the start. st
     door(d, skill = 0.7) {
       const sp = G.space; let t = 0, held = null, jumpT = 0, stuck = 0, best = 99, wait = 0; const falls0 = log.falls || 0; const fall = sp.fall; sp.fall = () => { log.falls = (log.falls || 0) + 1; fall(); best = 99; };
       while (G.space === sp && t++ < 60 * 400) {
-        if (P.state === "dead") { log.deaths++; return false; } if (sp.enemies.some((e) => !e.gone) || sp.rooms.some((r) => r.on)) { fight(skill); step(); best = 99; stuck = 0; continue; }
+        if (P.state === "dead") { log.deaths++; return false; } if (G.mode === "scene") { /* The ending starts in the last room */ stop(); for (const k of "abxy") set(k, 0); step(); continue; } if (sp.enemies.some((e) => !e.gone) || sp.rooms.some((r) => r.on)) { fight(skill); step(); best = 99; stuck = 0; continue; }
         for (const k of "abxy") set(k, 0); if (G.prompt?.label.includes("Seal")) { stop(); tap("a"); run(3.5); break; }
         // Hanging, swinging, riding: keep pushing forward. The game does the rest
         if (P.ride) { held = null; const n = P.ride.kind; seen[n] = (seen[n] || 0) + 1; if (n === "hang") head(P.pos.x + U.sin(P.yaw) * -4, P.pos.z - U.cos(P.yaw) * 4); else head(0, P.pos.z - 9); step(); if (P.pos.z < best - 0.5) { best = P.pos.z; stuck = 0; } else if (++stuck > 60 * 25) need(false, `stuck ${n} in ${d.id}`); jumpT = 0; continue; }
